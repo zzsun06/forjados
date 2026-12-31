@@ -1,0 +1,21 @@
+:root { color-scheme: dark; --noche: #121212; --hondo: #0a0a0a; --panel: #1e1e1e; --tinta: #f2f2f2; --suave: #b5b5b5; --acento: #8ab4f8; --titulo: 'Grenze Gotisch', 'Palatino Linotype', Georgia, serif; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--noche); color: var(--tinta); font: 500 18px/1.5 'Alegreya Sans', 'Segoe UI', Roboto, sans-serif; }
+h1, h2, h3 { font-family: var(--titulo); line-height: 1.02; margin: 0; text-wrap: balance; }
+h2 { font-size: clamp(32px, 5vw, 46px); } h3 { font-size: 27px; }
+p { margin: 0; max-width: 62ch; } a { color: inherit; } img { display: block; max-width: 100%; }
+:focus-visible { outline: 3px solid var(--acento); outline-offset: 3px; }
+.franja { padding: clamp(40px, 6vw, 80px) max(16px, calc((100vw - 1120px) / 2)); display: grid; gap: 24px; }
+.portada { position: relative; min-height: min(88vh, 760px); align-content: end; isolation: isolate; }
+.portada > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; z-index: -2; }
+.portada::after { content: ''; position: absolute; inset: 35% 0 0; z-index: -1; background: linear-gradient(transparent, #121212d9 60%, var(--noche)); }
+.portada h1 { font-size: clamp(52px, 11vw, 104px); line-height: .9; text-shadow: 0 2px 18px #090909; }
+.portada p { font-size: 21px; }
+.bt { justify-self: start; display: inline-block; background: var(--acento); color: #10151f; font-weight: 800; font-size: 20px; text-decoration: none; border-radius: 10px; padding: 13px 28px; }
+.pronto { background: #2c2c2c; color: var(--tinta); }
+.heroes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.heroes figure { margin: 0; } .heroes img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 12px; } .heroes figcaption { padding-top: 6px; color: var(--suave); }
+.cosas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 32px; } .cosas div { display: grid; gap: 6px; align-content: start; } .cosas p { color: var(--suave); }
+.mundo { padding: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 0; background: var(--panel); } .mundo img { width: 100%; height: 100%; max-height: 520px; object-fit: cover; } .mundo div { padding: clamp(32px, 5vw, 72px); display: grid; gap: 14px; align-content: center; }
+footer { background: var(--hondo); color: var(--suave); font-size: 16px; } footer.franja { gap: 12px; padding-block: 36px; }
+.texto { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; display: grid; gap: 14px; } .texto h1 { font-size: clamp(40px, 8vw, 60px); } .texto h2 { font-size: 28px; margin-top: 16px; } .texto ul { margin: 0; padding-left: 22px; }

@@ -32,7 +32,23 @@ const A_CAMPANAS = {
   async campana_fichero(d) { const de = d.id || null, fs = await eligeFichero(true), f = fs.find(x => !esFoto(x)); if (!fs.length) return; cierraTodo(); await analiza(f ? { nombre: f.name, b64: await b64(f), de } : { fotos: porNombre(fs), de }); },
   campana_pegar() { cierraTodo(); capa(area('texto', '', 12, 'Pega aquí la campaña'), { titulo: 'Pegar una campaña', clase: 'alta', pie: boton('campana_pegar_ok', 'ok', 'Analizar') }); },
   async campana_pegar_ok(d, b) { const texto = lee(b.closest('.capa'), 'texto'); await analiza({ texto }); },
-  campana_editar() { cierraTodo(); formCampana(S.c); }, campana_gente() { A.campana_editar(); setTimeout(() => $('[name=dentro]')?.closest('.campo').scrollIntoView(), 60); },
+  campana_editar() { cierraTodo(); formCampana(S.c); }, 
+  campana_gente() {
+    cierraTodo();
+    const c = S.c, ps = S.r.personajes, otra = p => p.campana && p.campana !== c.id && campana(p.campana);
+    const e = capa(h`${ps.length ? h`<p>Toca a quien la juega. Quien tenga menos nivel sube al ${c.nivel}.</p><div class="juegan">${ps.map(p => h`<label class="juega" style="--c:${p.color}"><input type="checkbox" name="dentro" value="${p.id}" ${p.campana === c.id && new Html('checked')}>${foto(p.svg)}<span><b>${p.nombre}</b><small>${p.clase} ${p.nivel}${otra(p) && ` · Ahora está en ${otra(p).nombre}`}</small></span></label>`)}</div>` : vacio('Todavía no tienes héroes', 'Crea uno y entrará directamente en esta campaña, o importa los que ya tengas.')}<div class="fila centro">${boton('campana_crear', 'crear', 'Crear un héroe', ps.length ? 'suave' : 'grande', { id: c.id })}${boton('importar', 'fichero', 'Importar', 'suave')}</div>${window.CUENTA?.yo && h`<p class="nota">¿Son los héroes de tus amigos? Usa «Jugar con amigos»: cada uno pone el suyo y tú te los traes.</p>`}`, { titulo: 'Quién la juega', pie: ps.length ? h`${boton('cerrar', '', 'Cancelar', 'suave')}${boton('campana_gente_ok', 'ok', 'Guardar')}` : '' });
+    e.c = c;
+  },
+  async campana_gente_ok(d, b) {
+    const e = b.closest('.capa'), c = e.c, antes = Object.fromEntries(S.r.personajes.map(p => [p.id, p.nivel])), dentro = $$('[name=dentro]:checked', e).map(i => i.value);
+    await pide('campana_guardar', { d: { id: c.id, nombre: c.nombre, descripcion: c.descripcion || '', nivel: c.nivel, temas: c.temas, lugares: c.lugares || [], gente: c.gente || [], enemigos: c.enemigos || [] }, dentro });
+    cierraTodo(); S.mid = null;
+    await refresca(); await pinta(true);
+    const suben = S.r.personajes.filter(p => p.nivel > antes[p.id]);
+    aviso(!dentro.length ? 'No la juega nadie.' : `La ${dentro.length > 1 ? 'juegan' : 'juega'} ${dentro.map(i => heroe(i).nombre).join(', ')}.${suben.length > 1 ? ' Algunos han subido de nivel: repasa lo suyo en su ficha.' : ''}`);
+    if (suben.length === 1) await empiezaElegir({ ident: suben[0].id, n: antes[suben[0].id] + 1, modo: 'varios' }); // elige lo de los niveles que ha ganado al entrar
+  },
+  campana_crear(d) { cierraTodo(); S.borr.crear = { ...RAZA0, ...S.borr.crear, campana: d.id }; ve('crear'); },
   async campana_ok(d, b) {
     const e = b.closest('.capa'), c = { id: e.c.id, nueva: e.c.nueva, texto_nuevo: e.c.texto_nuevo, temas: $$('[name=temas]:checked', e).map(i => i.value) };
     for (const k of ['nombre', 'descripcion', 'nivel']) c[k] = lee(e, k);

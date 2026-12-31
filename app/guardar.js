@@ -88,12 +88,26 @@ const G = {
       this.oye(db.collection('data/users/' + id));
     } catch { /* sin nube se sigue igual, guardando aquí */ }
   },
+  // Al unir un móvil a una cuenta, si un héroe está en los dos sitios y no es igual, se queda el del móvil: el de la cuenta va a la papelera, con otra clave
+  async aparta(alla) {
+    for (const k in alla) {
+      if (!k.startsWith('p-') || !this.docs[k] || this.docs[k] === alla[k]) continue;
+      try {
+        const p = JSON.parse(alla[k]), aqui = JSON.parse(this.docs[k]), ordena = x => JSON.stringify(x, (_, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v);
+        if (ordena(p) === ordena(aqui)) continue;
+        const nombre = `${p.nombre} (el de la cuenta)`;
+        await PAPELERA.mete('heroe', nombre, JSON.stringify({ app: 'Creador de personajes', version: 4, personajes: [{ ...p, id: crypto.randomUUID().replace(/-/g, ''), nombre, campana: null }], campanas: [] }));
+      } catch (e) { console.error(e); }
+    }
+  },
   async llega(col, s) {
     const alla = Object.fromEntries(s.docs.map(d => [d.id, d.data().j]).filter(x => typeof x[1] === 'string'));
     const primera = !this.nube, nuevo = {}, fuera = [];
     this.nube = col;
-    if (this.mezcla && alla.o && this.docs.o && alla.o !== this.docs.o) nuevo.o = juntaAjustes(alla.o, this.docs.o); // móvil recién unido a una cuenta que ya tenía cosas
+    const une = this.mezcla;
     this.mezcla = false;
+    if (une && alla.o && this.docs.o && alla.o !== this.docs.o) nuevo.o = juntaAjustes(alla.o, this.docs.o); // móvil recién unido a una cuenta que ya tenía cosas
+    if (une) await this.aparta(alla);
     for (const k in alla) if (alla[k] !== this.docs[k] && !this.pend.has(k) && !this.quitados.has(k)) nuevo[k] = alla[k];
     for (const k in this.docs) if (!(k in alla) && !this.pend.has(k)) fuera.push(k);
     if (primera && this.pend.has('o') && alla.o && Object.keys(this.docs).length <= 1) { this.pend.delete('o'); nuevo.o = alla.o; } // aparato recién estrenado
@@ -103,6 +117,7 @@ const G = {
       await local.con('d', 'readwrite', t => { for (const k in nuevo) t.put(nuevo[k], k); fuera.forEach(k => t.delete(k)); });
       if (M.listo) { clearTimeout(this.luego); this.luego = setTimeout(recarga, 250); }
     }
+    if (une) await local.pon('dueno', une); // hasta aquí no está unido del todo
     this.estado = 'nube';
     $('.reclamo.copia')?.remove();
     pintaNube();

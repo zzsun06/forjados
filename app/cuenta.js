@@ -122,8 +122,8 @@ window.CUENTA = (() => {
   async function enMovil() { // la app ya estaba abierta: ahora se junta lo del móvil con lo de la cuenta
     await M.abierto;
     if (await local.lee('dueno') !== C.yo.uid) { // la primera vez con esta cuenta sube todo lo del móvil, y nada se pierde
-      G.pend = new Set(Object.keys(G.docs)); G.mezcla = true;
-      await G.apunta(); await local.pon('dueno', C.yo.uid);
+      G.pend = new Set(Object.keys(G.docs)); G.quitados = new Set(); G.mezcla = C.yo.uid; // lo que se borró aquí antes de unirse no se borra de la cuenta
+      await G.apunta();
     }
     G.conecta(); window.MESAS?.empieza();
     if (!$('.capa')) await pinta(true);

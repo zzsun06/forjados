@@ -3,7 +3,7 @@
 // todos ven al grupo, el combate y las tiradas al momento. La hoja buena es siempre la del jugador: el máster se trae copias.
 window.MESAS = (() => {
   const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', MINUTO = 6e4;
-  const T = { xs: [], cargadas: false, mios: {}, ver: null, heroes: [], tiradas: [], vivo: null, fondo: '', fotos: {}, ult: {}, extra: {}, sucio: new Set() };
+  const T = { xs: [], cargadas: false, mios: {}, ver: null, heroes: [], tiradas: [], vivo: null, fondo: '', fotos: {}, puestos: false, ult: {}, extra: {}, sucio: new Set() };
   let f, db, yo, suelta = [], luego, turnoCambio = Promise.resolve();
   const M1 = (c, ...x) => f.doc(db, 'mesas', c, ...x), MC = (c, s) => f.collection(db, 'mesas', c, s);
   const mesa = c => T.xs.find(x => x.id === c), dirijo = x => x?.jefe === yo.uid;
@@ -51,7 +51,7 @@ window.MESAS = (() => {
     if (!aunque && T.mios[c]?.[i] === j) return;
     if (T.ver !== c) { const d = await f.getDoc(M1(c, 'heroes', i)); if (d.exists()) (T.extra[c] ||= {})[i] = bolsaDe(d.data().ficha); } // puede haberla cambiado otro aparato
     const g = (await pide('ficha', { ident: i })).f, e = (T.extra[c] ||= {})[i] ||= (await local.lee(`bolsa-${c}-${i}`)) || { bolsa: [], monedas: 0, recib: [] };
-    const ficha = JSON.stringify({ nombre: p.nombre, raza: p.raza, clase: p.clase, nivel: p.nivel, pg: p.pg, pgmax: p.pgmax, ca: p.ca, svg: p.svg, color: p.color, ini: g.iniciativa, vel: g.velocidad, ...e });
+    const ficha = JSON.stringify({ nombre: p.nombre, raza: p.raza, clase: p.clase, nivel: p.nivel, pg: p.pg, pgmax: p.pgmax, ca: p.ca, svg: p.svg, color: p.color, ini: g.iniciativa, vel: g.velocidad, mag: g.conjuros_lista.length, ...e });
     if (j.length + ficha.length > 9e5) throw new Error(`${p.nombre} ocupa demasiado para compartirlo. Prueba a quitarle la foto.`);
     await f.setDoc(M1(c, 'heroes', i), { de: yo.uid, quien: quienSoy(), ficha, j, cuando: f.serverTimestamp() });
     (T.mios[c] ||= {})[i] = j;
@@ -99,21 +99,21 @@ window.MESAS = (() => {
   const activa = () => mesa(localStorage['forjados-partida']), ensena = x => (localStorage['forjados-tiradas-' + x.id] ?? (dirijo(x) ? '0' : '1')) === '1';
   function tirada(t, r, extra) {
     const x = activa();
-    if (!x || !ensena(x) && !PARTIDA.abierta) return;
+    if (!x || !ensena(x)) return; // también en la partida: quien dirige puede tirar en secreto
     const mas = (val(extra || '').match(/<p class="dano">(.*?)<\/p>/) || [])[1] || '';
     f.addDoc(MC(x.id, 'tiradas'), { de: yo.uid, quien: quienSoy(), t: String(t).slice(0, 80), n: r.total, d: (r.detalle || '').slice(0, 200), x: mas.replace(/<[^>]+>/g, '').slice(0, 120), cuando: f.serverTimestamp() }).catch(e => console.error(e));
   }
 
   // ------------------------------------------------------------ ver una partida
-  function cierraVista() { suelta.forEach(g => g()); suelta = []; PARTIDA.cierra(); T.ver = null; T.heroes = []; T.tiradas = []; T.vivo = null; T.fondo = ''; }
+  function cierraVista() { suelta.forEach(g => g()); suelta = []; PARTIDA.cierra(); T.ver = null; T.heroes = []; T.tiradas = []; T.vivo = null; T.fondo = ''; T.fotos = {}; T.puestos = false; }
   function abre(c) {
     if (T.ver === c) return;
     cierraVista();
     T.ver = c; localStorage['forjados-partida'] = c;
     const mal = e => console.error(e);
     suelta = [
-      f.onSnapshot(MC(c, 'heroes'), s => { T.heroes = s.docs.map(d => ({ ...d.data(), id: d.id, x: lee1(d.data().ficha) })).filter(y => y.x); if (!s.metadata?.hasPendingWrites) for (const y of T.heroes) if (y.de === yo.uid && !T.sucio.has(y.id)) (T.extra[c] ||= {})[y.id] = bolsaDe(y.ficha); PARTIDA.heroes(); repinta(['z']); }, mal),
-      f.onSnapshot(f.query(MC(c, 'tiradas'), f.orderBy('cuando', 'desc'), f.limit(60)), s => { T.tiradas = s.docs.map(d => ({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id })); PARTIDA.sucesos(); repinta(['z']); }, mal),
+      f.onSnapshot(MC(c, 'heroes'), s => { T.heroes = s.docs.map(d => ({ ...d.data(), id: d.id, x: lee1(d.data().ficha) })).filter(y => y.x); if (!s.metadata?.hasPendingWrites) for (const y of T.heroes) if (y.de === yo.uid && !T.sucio.has(y.id)) (T.extra[c] ||= {})[y.id] = bolsaDe(y.ficha); const primera = !T.puestos; T.puestos = true; PARTIDA.heroes(); if (primera) PARTIDA.sucesos(); repinta(['z']); }, mal),
+      f.onSnapshot(f.query(MC(c, 'tiradas'), f.orderBy('cuando', 'desc'), f.limit(60)), s => { T.tiradas = s.docs.map(d => ({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id, enviando: !!d.metadata?.hasPendingWrites })); PARTIDA.sucesos(); repinta(['z']); }, mal),
       f.onSnapshot(MC(c, 'vivo'), s => { const y = Object.fromEntries(s.docs.map(d => [d.id, d.data().j])); T.vivo = y.combate ? lee1(y.combate) : null; T.fondo = /^data:image\/jpeg;base64,[\w+/=]+$/.test(y.fondo || '') ? y.fondo : ''; T.fotos = Object.fromEntries(Object.entries(y).filter(([k, v]) => k.startsWith('foto-') && /^data:image\/jpeg;base64,[\w+/=]+$/.test(v)).map(([k, v]) => [k.slice(5), v])); PARTIDA.llega(c, y); repinta(['z']); }, mal),
     ];
     if (dirijo(mesa(c))) f.getDocs(f.query(MC(c, 'tiradas'), f.where('cuando', '<', new Date(Date.now() - 864e5)), f.limit(200))).then(s => s.docs.forEach(d => f.deleteDoc(d.ref))).catch(mal); // las de otros días sobran

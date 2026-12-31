@@ -1,8 +1,9 @@
 'use strict';
 // Los sonidos: no hay ficheros, se fabrican aquí mismo con ruido y notas. Así no pesan, no hacen falta permisos y van sin internet.
 
-const SON = { c: null, efectos: true, ve: .7, va: .5, amb: '', cola: [], nodos: [] };
-const AMBIENTES = { taberna: ['Taberna', 'Fuego, voces y un laúd', 'fuego', 1.9], bosque: ['Bosque', 'Viento, pájaros y un arroyo', 'hoja', 1.7], mazmorra: ['Mazmorra', 'Gotas, ecos y algo que respira', 'puerta', .9], tormenta: ['Tormenta', 'Lluvia y truenos', 'rayo', 1.3], batalla: ['Batalla', 'Tambores de guerra', 'espada', 1.1] };
+const SON = { c: null, efectos: true, auto: true, ve: .7, va: .5, amb: '', cola: [], nodos: [] };
+const AMBIENTES = { taberna: ['Taberna', 'Fuego, voces y un laúd', 'fuego', 1.9], bosque: ['Bosque', 'Viento, pájaros y un arroyo', 'hoja', 1.7], mazmorra: ['Mazmorra', 'Gotas, ecos y algo que respira', 'puerta', .9], tormenta: ['Tormenta', 'Lluvia y truenos', 'rayo', 1.3], batalla: ['Batalla', 'Tambores de guerra', 'espada', 1.1],
+  mar: ['Mar', 'Olas, gaviotas y maderas que crujen', 'viento', 1.4], ventisca: ['Ventisca', 'Viento helado y nieve', 'viento', 1.3], volcan: ['Volcán', 'Lava que burbujea', 'fuego', 1.2], noche: ['Noche', 'Grillos y un búho', 'luna', 1.5], pueblo: ['Pueblo', 'Gente, un yunque y una campana', 'campanas', 1.5] };
 
 function abreSonido(c = new (window.AudioContext || window.webkitAudioContext)()) {
   const s = SON, n = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = n.getChannelData(0);
@@ -47,6 +48,17 @@ const EFECTOS = {
   critico(t) { [523, 659, 784, 1047].forEach((f, i) => campana1(t + i * .09, f, .13)); },
   pifia(t) { [233, 220, 175].forEach((f, i) => nota(t + i * .2, { f, hasta: f * .93, v: .12, dura: i === 2 ? .7 : .19, tipo: 'triangle' })); },
   nivel(t) { [392, 523, 659, 784].forEach((f, i) => { nota(t + i * .13, { f, v: .1, dura: i === 3 ? 1.5 : .3, tipo: 'triangle', sube: .02 }); nota(t + i * .13, { f: f / 2, v: .08, dura: i === 3 ? 1.5 : .3, sube: .02 }); }); for (let i = 0; i < 10; i++) campana1(t + .5 + i * .07, 1047 * [1, 1.25, 1.5, 2, 2.5][i % 5], .03, .7); },
+  espada(t) { soplo(t, { f: 2600, hasta: 900, v: .22, dura: .1 }); [2100, 3170, 4400].forEach((f, i) => nota(t + .05, { f: f * azar(.96, 1.04), v: .07 / (i + 1), dura: .34 - i * .07, tipo: 'triangle' })); },
+  clava(t) { soplo(t, { f: 1500, hasta: 500, v: .28, dura: .07 }); nota(t, { f: 210, hasta: 90, v: .3, dura: .11 }); },
+  fuego(t) { soplo(t, { f: 300, hasta: 1500, q: .7, v: .5, dura: .5, sube: .05 }); soplo(t + .1, { f: 180, tipo: 'lowpass', v: .8, dura: .7, sube: .04 }); for (let i = 0; i < 7; i++) soplo(t + .2 + i * .07, { f: azar(1500, 4000), v: .1, dura: .03 }); },
+  hielo(t) { for (let i = 0; i < 8; i++) nota(t + i * .035, { f: azar(1900, 4600), v: .05, dura: azar(.15, .5), tipo: 'triangle' }); soplo(t, { f: 5200, q: .8, v: .16, dura: .45 }); },
+  trueno(t) { soplo(t, { f: 4200, hasta: 300, q: .5, v: .6, dura: .2 }); soplo(t + .06, { f: 420, hasta: 60, tipo: 'lowpass', v: 1, dura: 1.3, sube: .02 }); },
+  sombra(t) { nota(t, { f: 196, hasta: 92, v: .14, dura: .9, tipo: 'sawtooth', sube: .1 }); soplo(t, { f: 500, hasta: 140, q: 3, v: .3, dura: .9, sube: .2 }); },
+  magia(t) { [740, 988, 1319, 1760].forEach((f, i) => nota(t + i * .045, { f, hasta: f * 1.3, v: .05, dura: .3 })); soplo(t, { f: 2600, q: 1.5, v: .1, dura: .3 }); },
+  ruge(t) { nota(t, { f: 92, hasta: 44, v: .4, dura: 1.3, tipo: 'sawtooth', sube: .12 }); nota(t, { f: 97, hasta: 49, v: .3, dura: 1.2, tipo: 'square', sube: .15 }); soplo(t, { f: 380, hasta: 120, q: 1.2, v: .8, dura: 1.3, sube: .1 }); },
+  paso(t) { soplo(t, { f: azar(240, 420), q: 1.2, v: .1, dura: .05 }); },
+  latido(t) { for (let i = 0; i < 3; i++) for (const x of [0, .19]) nota(t + i * .85 + x, { f: 62, hasta: 38, v: x ? .3 : .42, dura: .16 }); },
+  elige(t) { nota(t, { f: 520, hasta: 780, v: .07, dura: .08, tipo: 'triangle' }); soplo(t, { f: 1800, v: .06, dura: .04 }); },
   golpe(t) { nota(t, { f: 150, hasta: 55, v: .5, dura: .2 }); soplo(t, { f: 700, v: .35, dura: .08 }); },
   cura(t) { [659, 880, 1109].forEach((f, i) => campana1(t + i * .1, f, .07, .9)); },
   combate(t) { [0, .28, .56, .7].forEach((x, i) => parche(t + x, 95, i === 3 ? .55 : .38, SON.fx)); },
@@ -107,6 +119,13 @@ const ESCENAS = {
     cada(.29, .29, t => { const g = [1, 0, .5, 0, .8, .45, 0, .5, 1, 0, .5, .4, .8, 0, .6, .6][i++ % 16]; if (g) parche(t, g > .7 ? 78 : 118, .42 * g, SON.sala); if (i % 64 === 1) [146.8, 220, 174.6].forEach((f, j) => nota(t + j * .58, { f, v: .06, dura: 1.1, tipo: 'sawtooth', sube: .15, a: SON.eco })); }, 0);
   },
 };
+Object.assign(ESCENAS, {
+  mar() { const a = SON.sala; lecho(520, 'lowpass', .4, { vaiven: .85, ritmo: .11 }); lecho(1700, 'bandpass', .07, { vaiven: .95, ritmo: .085 }); cada(4, 12, t => { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) nota(t + i * .3, { f: 1500, hasta: 1050, v: .035, dura: .24, tipo: 'sawtooth', sube: .05, a: SON.eco }); }); cada(3, 9, t => soplo(t, { f: azar(260, 420), hasta: azar(200, 520), q: 14, v: .22, dura: azar(.3, .8), sube: .12, a })); },
+  ventisca() { lecho(620, 'bandpass', .22, { q: 1.6, vaiven: .85, ritmo: .13 }); lecho(980, 'bandpass', .1, { q: 5, vaiven: .95, ritmo: .21 }); lecho(260, 'lowpass', .3, { vaiven: .6, ritmo: .07 }); cada(6, 15, t => soplo(t, { f: 700, hasta: 1250, q: 9, v: .16, dura: azar(1.5, 3), sube: .8, a: SON.eco })); },
+  volcan() { const a = SON.sala; zumbido(46, .22, .09); lecho(150, 'lowpass', .5, { vaiven: .6, ritmo: .17 }); cada(.25, 1.1, t => nota(t, { f: azar(70, 150), hasta: azar(160, 280), v: .12, dura: .12, a })); cada(.06, .5, t => soplo(t, { f: azar(1200, 3800), v: azar(.02, .09), dura: .03, a })); cada(10, 24, t => soplo(t, { f: 210, hasta: 50, tipo: 'lowpass', v: .9, dura: 3, sube: .5, a: SON.eco })); },
+  noche() { const a = SON.sala; lecho(360, 'lowpass', .16, { vaiven: .6, ritmo: .08 }); for (const [f, d] of [[4300, .62], [4750, .83]]) cada(d, d * 1.25, t => { for (let i = 0; i < 3; i++) nota(t + i * .055, { f, v: .014, dura: .04, sube: .01, a }); }); cada(9, 22, t => { nota(t, { f: 370, hasta: 345, v: .07, dura: .4, sube: .1, a: SON.eco }); nota(t + .6, { f: 370, hasta: 330, v: .07, dura: .8, sube: .1, a: SON.eco }); }); cada(25, 60, t => nota(t, { f: 420, hasta: 590, v: .035, dura: 2, sube: .7, a: SON.eco }), 9); },
+  pueblo() { const a = SON.sala; lecho(240, 'lowpass', .2, { vaiven: .3, ritmo: .2 }); [[360, .19], [520, .31]].forEach(([f, r]) => lecho(f, 'bandpass', .035, { q: 4, vaiven: .9, ritmo: r })); cada(.6, 2, t => soplo(t, { f: azar(300, 620), q: 7, v: azar(.05, .13), dura: azar(.12, .3), sube: .05, a })); cada(5, 13, t => { for (let i = 0; i < 3; i++) nota(t + i * .5, { f: 1850, v: .03, dura: .25, tipo: 'triangle', a: SON.eco }); }); cada(28, 60, t => { for (let i = 0; i < 3; i++) campana1(t + i * 1.5, 262, .07, 2.6); }, 8); cada(3, 9, t => { const f = azar(2300, 3600); for (let i = 0; i < 3; i++) nota(t + i * .11, { f: f * azar(.9, 1.1), v: .025, dura: .08, a }); }); },
+});
 function pideSucesos(hasta) { for (const s of SON.cola) while (s.t < hasta) { s.hace(s.t); s.t += azar(s.de, s.a); } }
 function ambiente(que) {
   clearInterval(SON.reloj);
@@ -122,16 +141,17 @@ function ambiente(que) {
 }
 document.addEventListener('visibilitychange', () => { if (SON.c) document.hidden ? SON.c.suspend() : SON.c.resume(); }); // fuera de la app no suena
 
-const guardaSonido = () => local.pon('sonido', { efectos: SON.efectos, ve: SON.ve, va: SON.va });
-async function leeSonido() { const x = await local.lee('sonido'); if (x) Object.assign(SON, { efectos: x.efectos !== false, ve: x.ve ?? .7, va: x.va ?? .5 }); }
+const guardaSonido = () => local.pon('sonido', { efectos: SON.efectos, ve: SON.ve, va: SON.va, auto: SON.auto });
+async function leeSonido() { const x = await local.lee('sonido'); if (x) Object.assign(SON, { efectos: x.efectos !== false, auto: x.auto !== false, ve: x.ve ?? .7, va: x.va ?? .5 }); }
 const listaAmbientes = () => Object.entries(AMBIENTES).map(([k, [t, s, i]]) => h`<button type="button" class="opcion" data-a="ambiente" data-v="${k}" aria-pressed="${SON.amb === k ? 'true' : 'false'}">${new Html(`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONOS[i] || EMBLEMAS[i]}</svg>`)}<span><b>${t}</b><small>${s}</small></span></button>`);
 const A_SONIDOS = {
   sonido() {
-    const e = capa(h`<h3>Ambiente</h3><div class="opciones dos-col ambientes">${listaAmbientes()}</div>${campo('Volumen del ambiente', h`<input type="range" name="va" min="0" max="1" step="0.05" value="${SON.va}">`)}
+    const e = capa(h`<h3>Ambiente</h3><div class="opciones dos-col ambientes">${listaAmbientes()}</div>${marca('auto', 'En el tablero, que cambie solo con el sitio y el combate', SON.auto)}${campo('Volumen del ambiente', h`<input type="range" name="va" min="0" max="1" step="0.05" value="${SON.va}">`)}
     <h3>Efectos</h3>${marca('efectos', 'Dados, golpes, curas y subidas de nivel', SON.efectos)}${campo('Volumen de los efectos', h`<input type="range" name="ve" min="0" max="1" step="0.05" value="${SON.ve}">`)}<p class="nota">El ambiente sigue mientras usas la app y se calla al salir de ella.</p>`, { titulo: 'Sonido' });
     $('[name=va]', e).oninput = ev => { SON.va = +ev.target.value; if (SON.c) SON.fondo.gain.value = SON.va; guardaSonido(); };
     $('[name=ve]', e).oninput = ev => { SON.ve = +ev.target.value; if (SON.c) SON.fx.gain.value = SON.ve; };
     $('[name=ve]', e).onchange = () => { guardaSonido(); suena('dados'); };
+    $('[name=auto]', e).onchange = ev => { SON.auto = ev.target.checked; guardaSonido(); };
     $('[name=efectos]', e).onchange = ev => { SON.efectos = ev.target.checked; guardaSonido(); suena('dados'); };
   },
   ambiente(d, b) { ambiente(SON.amb === d.v ? '' : d.v); $$('[data-a=ambiente]', b.parentElement).forEach(x => x.setAttribute('aria-pressed', x.dataset.v === SON.amb ? 'true' : 'false')); },

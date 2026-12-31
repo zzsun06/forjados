@@ -24,7 +24,7 @@ window.GRUPO = K => {
     const x = datos(f), e = document.createElement('div');
     e.className = 'j-entrada'; e.style.setProperty('--c', x.c);
     e.innerHTML = h`<div class="humo"></div><figure>${foto(x.svg)}</figure><div><small>${lema || 'Jefe final'}</small><h1>${x.n}</h1></div>`.t;
-    $('#juego')?.append(e); suena('combate'); suena('pifia', 0, .9); K.tiembla(true); setTimeout(() => K.tiembla(true), 700); setTimeout(() => e.remove(), 4200);
+    $('#juego')?.append(e); suena('combate'); suena('ruge', 0, .5); K.tiembla(true); setTimeout(() => K.tiembla(true), 700); setTimeout(() => e.remove(), 4200);
   }
   function barraJefe() {
     let e = $('.j-jefe'); const f = J.s.fs.find(y => y.jefe && !y.fuera && K.visible(y));

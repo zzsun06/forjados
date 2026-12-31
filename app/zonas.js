@@ -44,7 +44,7 @@ window.ZONAS = K => {
     setTimeout(() => {
       const e = document.createElement('div'); e.className = 'fx-zona e-' + normal(d.e || 'magia'); e.style.setProperty('--c', c);
       e.innerHTML = xs.map(([x, y]) => `<i style="--x:${x};--y:${y};--d:${(Math.hypot(x - o[0], y - o[1]) * .05).toFixed(2)}s"></i>`).join('');
-      $('.j-fx')?.append(e); setTimeout(() => e.remove(), 2300); K.chispas(d.z[0] === 'radio' || d.z[0] === 'cubo' ? q : p, c, 30); K.tiembla(true); suena('golpe');
+      $('.j-fx')?.append(e); setTimeout(() => e.remove(), 2300); K.chispas(d.z[0] === 'radio' || d.z[0] === 'cubo' ? q : p, c, 30); K.tiembla(true); K.magia(d.z[0] === 'radio' || d.z[0] === 'cubo' ? q : p, d.e, 1); xs.filter((_, i) => i % 4 === 0).forEach(([x, y], i) => setTimeout(() => K.magia2([(x + .5) * J.l, (y + .5) * J.l], d.e), 60 + i * 35));
     }, 650);
   }
   const A = {

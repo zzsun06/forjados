@@ -66,7 +66,7 @@ window.CHARLA = K => {
     pt_chat(d) {
       cierraTodo(); $('.j-susurro')?.remove();
       const g = gente(); con = g.some(y => y[0] === d.u) ? d.u : '';
-      capa(h`<div class="fichas j-con"><button type="button" data-a="pt_charla" data-u="">Todos<i></i></button>${g.map(([u, n]) => h`<button type="button" data-a="pt_charla" data-u="${u}">Susurrar a ${n}<i></i></button>`)}</div><div class="j-charla" aria-live="polite"></div><div class="j-dice"><input name="charla" maxlength="200" autocomplete="off" enterkeyhint="send" aria-label="Mensaje" placeholder="Escribe aquí…">${boton('pt_mandar', 'ok', 'Mandar')}</div>`, { titulo: 'Chat', clase: 'alta' });
+      capa(h`<div class="fichas j-con"><button type="button" data-a="pt_charla" data-u="">Todos<i></i></button>${g.map(([u, n]) => h`<button type="button" data-a="pt_charla" data-u="${u}">Susurrar a ${n}<i></i></button>`)}</div><div class="j-charla" aria-live="polite"></div><div class="j-dice"><input name="charla" maxlength="200" autocomplete="off" enterkeyhint="send" aria-label="Mensaje" placeholder="Escribe aquí…">${boton('pt_mandar', 'ok', 'Mandar')}</div>`, { titulo: 'Chat', clase: 'alta j-chat' });
       lista(); K.pinta1();
     },
     pt_charla(d) { con = d.u; $('.j-charla').innerHTML = ''; lista(); },

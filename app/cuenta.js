@@ -1,0 +1,167 @@
+'use strict';
+// Solo va en la web pública: la puerta de entrada, las cuentas (Firebase) y la nube de cada persona.
+// Quien entra por primera vez queda «en espera» hasta que quien lleva la web le deja pasar. Lo que manda de verdad son
+// las reglas de reglas.firestore: esta pantalla solo las enseña.
+window.CUENTA = (() => {
+  const VER = '13.5.1', DE = n => import(`https://www.gstatic.com/firebasejs/${VER}/firebase-${n}.js`);
+  const C = { bd: null, col: null, yo: null, jefe: false };
+  let au, fs, auth, db, pasa, oye, modo = 'entrar';
+  C.lista = new Promise(si => { pasa = si; });
+
+  // ------------------------------------------------------------ la pantalla de la puerta
+  const puerta = document.createElement('div');
+  puerta.id = 'puerta';
+  document.body.append(puerta);
+  const limpio = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const marco = x => { puerta.innerHTML = `<section><a class="volver" href="../">Forjados en la Taberna</a>${x}<p class="dice" role="alert"></p><small><a href="../privacidad.html">Qué guardamos de ti</a></small></section>`; };
+  const dice = (t, bien) => { const e = puerta.querySelector('.dice'); if (e) { e.textContent = t; e.classList.toggle('bien', !!bien); } };
+  const alPulsar = (s, f) => puerta.querySelector(s)?.addEventListener('click', async ev => {
+    ev.preventDefault();
+    const b = ev.currentTarget;
+    if (b.disabled) return;
+    b.disabled = true; dice('');
+    try { await f(); } catch (e) { dice(enClaro(e)); }
+    b.disabled = false;
+  });
+  const enClaro = e => ({
+    'auth/invalid-credential': 'El correo o la contraseña no son correctos.', 'auth/wrong-password': 'El correo o la contraseña no son correctos.', 'auth/user-not-found': 'El correo o la contraseña no son correctos.',
+    'auth/invalid-email': 'Ese correo no está bien escrito.', 'auth/missing-password': 'Escribe la contraseña.', 'auth/missing-email': 'Escribe tu correo.',
+    'auth/email-already-in-use': 'Ya hay una cuenta con ese correo. Pulsa «Ya tengo cuenta».', 'auth/weak-password': 'Pon una contraseña más larga: 8 letras o números, como poco.', 'auth/password-does-not-meet-requirements': 'Pon una contraseña más larga: 8 letras o números, como poco.',
+    'auth/popup-closed-by-user': 'Has cerrado la ventana de Google antes de terminar.', 'auth/cancelled-popup-request': '', 'auth/popup-blocked': 'El navegador ha cerrado la ventana de Google. Permite las ventanas emergentes y prueba otra vez.',
+    'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos.', 'auth/network-request-failed': 'No hay conexión. Prueba otra vez.', 'auth/user-disabled': 'Esta cuenta está cerrada.', 'auth/user-mismatch': 'Esa es otra cuenta. Elige la misma con la que has entrado.',
+    unavailable: 'No hay conexión. Prueba otra vez.', 'permission-denied': 'Tu cuenta no tiene permiso para eso.',
+  })[e?.code] ?? 'No ha salido bien. Prueba otra vez.';
+
+  const val = n => puerta.querySelector(`[name=${n}]`)?.value.trim() || '';
+  function pideEntrar() {
+    const nueva = modo === 'nueva';
+    marco(`<h1>${nueva ? 'Crear tu cuenta' : 'Entrar'}</h1><p>De momento solo entra la gente invitada. Si es tu primera vez, crea la cuenta y espera a que te dejen pasar.</p>
+      ${window.CON_GOOGLE ? '<button type="button" class="google">Seguir con Google</button><p class="o">o con tu correo</p>' : ''}
+      <form>${nueva ? '<label>Tu nombre<input name="nombre" maxlength="40" autocomplete="nickname" required></label>' : ''}<label>Correo<input name="correo" type="email" maxlength="200" autocomplete="email" required></label>
+      <label>Contraseña<input name="clave" type="password" minlength="8" autocomplete="${nueva ? 'new-password' : 'current-password'}" required></label><button type="submit" class="si">${nueva ? 'Crear la cuenta' : 'Entrar'}</button></form>
+      <div class="otros"><button type="button" class="cambia">${nueva ? 'Ya tengo cuenta' : 'Crear una cuenta'}</button>${nueva ? '' : '<button type="button" class="olvido">He olvidado la contraseña</button>'}</div>`);
+    alPulsar('.google', () => au.signInWithPopup(auth, new au.GoogleAuthProvider()));
+    alPulsar('.cambia', () => { modo = nueva ? 'entrar' : 'nueva'; pideEntrar(); });
+    alPulsar('.olvido', async () => {
+      if (!val('correo')) return dice('Escribe arriba tu correo y vuelve a pulsar.');
+      await au.sendPasswordResetEmail(auth, val('correo')).catch(e => { if (e.code !== 'auth/user-not-found') throw e; });
+      dice('Si hay una cuenta con ese correo, te llegará un mensaje para cambiarla. Mira también en spam.', true);
+    });
+    alPulsar('.si', async () => {
+      if (!puerta.querySelector('form').reportValidity()) return;
+      if (!nueva) return void await au.signInWithEmailAndPassword(auth, val('correo'), puerta.querySelector('[name=clave]').value);
+      const nombre = val('nombre');
+      const { user } = await au.createUserWithEmailAndPassword(auth, val('correo'), puerta.querySelector('[name=clave]').value);
+      await au.updateProfile(user, { displayName: nombre });
+      await au.sendEmailVerification(user);
+    });
+  }
+  function pideCorreo(u) {
+    marco(`<h1>Confirma tu correo</h1><p>Te hemos mandado un mensaje a <b>${limpio(u.email)}</b>. Abre el enlace que lleva y vuelve aquí. Si no lo ves, mira en spam.</p><button type="button" class="si">Ya lo he abierto</button><div class="otros"><button type="button" class="otra">Mandarlo otra vez</button><button type="button" class="salir">Usar otra cuenta</button></div>`);
+    alPulsar('.si', async () => { await u.reload(); if (!auth.currentUser.emailVerified) return dice('Todavía no me consta. Abre el enlace del correo y prueba otra vez.'); await u.getIdToken(true); await comprueba(auth.currentUser); });
+    alPulsar('.otra', async () => { await au.sendEmailVerification(u); dice('Mandado.', true); });
+    alPulsar('.salir', () => au.signOut(auth));
+  }
+  function espera(u, estado) {
+    marco(estado === 'fuera' ? `<h1>Sin acceso</h1><p>La cuenta <b>${limpio(u.email)}</b> no puede entrar. Si crees que es un error, habla con quien te invitó.</p><div class="otros"><button type="button" class="salir">Usar otra cuenta</button></div>`
+      : `<h1>Ya casi estás</h1><p>Has pedido entrar con <b>${limpio(u.email)}</b>. Avisa a quien te invitó para que te deje pasar. En cuanto lo haga, esta página se abre sola.</p><div class="otros"><button type="button" class="salir">Usar otra cuenta</button><button type="button" class="quita">Borrar mi petición</button></div>`);
+    alPulsar('.quita', async () => { oye?.(); oye = null; await fs.deleteDoc(fs.doc(db, 'gente', u.uid)); try { await au.deleteUser(u); } catch { await au.signOut(auth); } });
+    alPulsar('.salir', () => au.signOut(auth));
+  }
+
+  // ------------------------------------------------------------ quién es y si puede pasar
+  const recuerdo = 'forjados-dentro';
+  async function comprueba(u) {
+    oye?.(); oye = null;
+    if (C.yo) { if (u?.uid !== C.yo.uid) location.reload(); return; } // se ha cambiado de cuenta con la app abierta
+    if (!u) return pideEntrar();
+    if (!u.emailVerified) return pideCorreo(u);
+    const ficha = fs.doc(db, 'gente', u.uid);
+    try {
+      C.jefe = (await fs.getDoc(fs.doc(db, 'jefes', u.uid))).exists();
+      if (C.jefe) return entra(u);
+      if (!(await fs.getDoc(ficha)).exists()) await fs.setDoc(ficha, { nombre: (u.displayName || '').slice(0, 40), correo: u.email, estado: 'espera', cuando: fs.serverTimestamp() });
+    } catch (e) {
+      if (e.code === 'unavailable' && localStorage[recuerdo] === u.uid) return entra(u); // sin conexión se sigue con lo que hay en este aparato
+      throw e;
+    }
+    oye = fs.onSnapshot(ficha, s => {
+      const estado = s.data()?.estado;
+      if (estado === 'dentro') { oye?.(); oye = null; entra(u); } else espera(u, estado);
+    }, e => dice(enClaro(e)));
+  }
+  function entra(u) {
+    if (C.yo) return;
+    localStorage[recuerdo] = u.uid;
+    C.yo = u;
+    C.bd = 'forjados-' + u.uid; // cada cuenta, su sitio en este aparato
+    const mios = fs.collection(db, 'datos', u.uid, 'docs');
+    const pronto = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Object.assign(new Error('sin respuesta'), { code: 'unavailable' })), 15000))]);
+    C.col = {
+      doc: k => ({ set: v => pronto(fs.setDoc(fs.doc(mios, k), v)), delete: () => pronto(fs.deleteDoc(fs.doc(mios, k))) }),
+      onSnapshot: (si, no) => fs.onSnapshot(mios, { includeMetadataChanges: true }, si, no),
+    };
+    puerta.remove();
+    pasa();
+  }
+
+  // ------------------------------------------------------------ el trozo de Ajustes
+  C.panel = () => h`<section class="panel"><h2>Tu cuenta</h2><p>${C.yo.displayName ? C.yo.displayName + ' · ' : ''}${C.yo.email}</p><div class="fila">${boton('cuenta_salir', '', 'Salir', 'suave')}${boton('cuenta_borrar', 'borrar', 'Borrar mi cuenta', 'suave')}</div><p class="nota"><a href="../privacidad.html">Qué guardamos de ti</a></p></section>${C.jefe && h`<section class="panel"><h2>Quién puede entrar</h2><p>Aquí sale quien crea una cuenta. Nadie entra hasta que tú lo dejas pasar.</p>${boton('cuenta_gente', 'heroes', 'Ver la gente')}</section>`}`;
+  const fila = x => h`<div class="fila entre persona"><span><b>${x.nombre || 'Sin nombre'}</b><br><small>${x.correo}</small></span>${x.estado === 'dentro' ? boton('cuenta_deja', '', 'Quitar el acceso', 'suave chico', { u: x.id, estado: 'fuera' }) : boton('cuenta_deja', 'ok', 'Dejar entrar', 'chico', { u: x.id, estado: 'dentro' })}</div>`;
+  async function lista() {
+    const xs = (await fs.getDocs(fs.collection(db, 'gente'))).docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (a.cuando?.seconds || 0) - (b.cuando?.seconds || 0));
+    return h`${[['Esperando', 'espera'], ['Dentro', 'dentro'], ['Sin acceso', 'fuera']].map(([t, k]) => { const ys = xs.filter(x => x.estado === k); return ys.length > 0 && h`<h3>${t}</h3>${ys.map(fila)}`; })}${!xs.length && h`<p>Todavía no ha pedido entrar nadie. Pásales la dirección de la web.</p>`}`;
+  }
+  async function otraVez() { // Google y Firebase piden confirmar quién eres antes de borrar una cuenta
+    if (C.yo.providerData.some(p => p.providerId === 'google.com')) return au.reauthenticateWithPopup(C.yo, new au.GoogleAuthProvider());
+    const clave = await new Promise(si => {
+      const e = capa(campo('Tu contraseña', entrada('clave', '', 'type="password"')), { titulo: 'Confirma que eres tú', clase: 'chica', pie: h`${boton('cerrar', '', 'Cancelar', 'suave')}${boton('dicho', '', 'Seguir')}` });
+      e.alCerrar = () => si(null);
+      $('[data-a=dicho]', e).onclick = ev => { ev.stopPropagation(); const v = lee(e, 'clave'); e.alCerrar = null; cierra(e); si(v); };
+    });
+    if (clave === null) return null;
+    return au.reauthenticateWithCredential(C.yo, au.EmailAuthProvider.credential(C.yo.email, clave));
+  }
+  const olvidaAqui = async () => { delete localStorage[recuerdo]; (await local.abre())?.close(); await new Promise(si => { const r = indexedDB.deleteDatabase(C.bd); r.onsuccess = r.onerror = r.onblocked = si; }); };
+  const enEspanol = f => async (...x) => { try { return await f(...x); } catch (e) { throw e.code ? new Error(enClaro(e)) : e; } };
+  C.A = {
+    cuenta_gente: enEspanol(async () => { const x = await lista(); capa(x, { titulo: 'Quién puede entrar', clase: 'alta gente' }); }),
+    cuenta_deja: enEspanol(async (d, b) => { await fs.updateDoc(fs.doc(db, 'gente', d.u), { estado: d.estado }); b.closest('.cuerpo').innerHTML = (await lista()).t; aviso(d.estado === 'dentro' ? 'Ya puede entrar.' : 'Ya no puede entrar.'); }),
+    cuenta_salir: enEspanol(async () => {
+      const falta = G.pend.size + G.quitados.size;
+      if (!await pregunta('¿Salir de tu cuenta?', falta ? 'Hay cambios que todavía no han subido. Si sales ahora, se pierden. Espera a tener conexión.' : 'Tus héroes siguen en tu cuenta. De este aparato se borran.', falta ? 'Salir y perderlos' : 'Salir', falta > 0)) return;
+      await olvidaAqui();
+      await au.signOut(auth);
+      location.reload();
+    }),
+    cuenta_borrar: enEspanol(async () => {
+      if (!await pregunta('¿Borrar tu cuenta?', 'Se borran tu correo, tus héroes y tus campañas, aquí y en la nube. No se puede deshacer. Si quieres conservarlos, guarda antes una copia en «Llevar y traer».', 'Borrar todo', true)) return;
+      if (!await otraVez()) return;
+      G.nube = null;
+      const ds = (await fs.getDocs(fs.collection(db, 'datos', C.yo.uid, 'docs'))).docs;
+      for (let i = 0; i < ds.length; i += 400) { const l = fs.writeBatch(db); ds.slice(i, i + 400).forEach(d => l.delete(d.ref)); await l.commit(); }
+      await fs.deleteDoc(fs.doc(db, 'gente', C.yo.uid));
+      await olvidaAqui();
+      await au.deleteUser(C.yo);
+      location.href = '../';
+    }),
+  };
+
+  // ------------------------------------------------------------ empezar
+  marco('<h1>Un momento</h1><p>Abriendo la puerta de la taberna…</p>');
+  (async () => {
+    try {
+      const [app, a, f] = await Promise.all([DE('app'), DE('auth'), DE('firestore')]);
+      au = a; fs = f;
+      const x = app.initializeApp(window.FIREBASE);
+      auth = au.getAuth(x); auth.languageCode = 'es';
+      db = fs.getFirestore(x);
+      au.onAuthStateChanged(auth, u => comprueba(u).catch(e => { console.error(e); marco('<h1>No he podido abrir</h1><button type="button" class="si">Probar otra vez</button>'); alPulsar('.si', () => location.reload()); dice(enClaro(e)); }));
+    } catch (e) {
+      console.error(e);
+      marco('<h1>No he podido abrir</h1><p>Mira si tienes internet y prueba otra vez.</p><button type="button" class="si">Probar otra vez</button>');
+      alPulsar('.si', () => location.reload());
+    }
+  })();
+  return C;
+})();

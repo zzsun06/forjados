@@ -3,7 +3,7 @@
 // todos ven al grupo, el combate y las tiradas al momento. La hoja buena es siempre la del jugador: el máster se trae copias.
 window.MESAS = (() => {
   const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', MINUTO = 6e4;
-  const T = { xs: [], cargadas: false, mios: {}, ver: null, heroes: [], tiradas: [], vivo: null, fondo: '', ult: {}, extra: {}, sucio: new Set() };
+  const T = { xs: [], cargadas: false, mios: {}, ver: null, heroes: [], tiradas: [], vivo: null, fondo: '', fotos: {}, ult: {}, extra: {}, sucio: new Set() };
   let f, db, yo, suelta = [], luego, turnoCambio = Promise.resolve();
   const M1 = (c, ...x) => f.doc(db, 'mesas', c, ...x), MC = (c, s) => f.collection(db, 'mesas', c, s);
   const mesa = c => T.xs.find(x => x.id === c), dirijo = x => x?.jefe === yo.uid;
@@ -114,7 +114,7 @@ window.MESAS = (() => {
     suelta = [
       f.onSnapshot(MC(c, 'heroes'), s => { T.heroes = s.docs.map(d => ({ ...d.data(), id: d.id, x: lee1(d.data().ficha) })).filter(y => y.x); if (!s.metadata?.hasPendingWrites) for (const y of T.heroes) if (y.de === yo.uid && !T.sucio.has(y.id)) (T.extra[c] ||= {})[y.id] = bolsaDe(y.ficha); PARTIDA.heroes(); repinta(['z']); }, mal),
       f.onSnapshot(f.query(MC(c, 'tiradas'), f.orderBy('cuando', 'desc'), f.limit(60)), s => { T.tiradas = s.docs.map(d => ({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id })); PARTIDA.sucesos(); repinta(['z']); }, mal),
-      f.onSnapshot(MC(c, 'vivo'), s => { const y = Object.fromEntries(s.docs.map(d => [d.id, d.data().j])); T.vivo = y.combate ? lee1(y.combate) : null; T.fondo = /^data:image\/jpeg;base64,[\w+/=]+$/.test(y.fondo || '') ? y.fondo : ''; PARTIDA.llega(c, y); repinta(['z']); }, mal),
+      f.onSnapshot(MC(c, 'vivo'), s => { const y = Object.fromEntries(s.docs.map(d => [d.id, d.data().j])); T.vivo = y.combate ? lee1(y.combate) : null; T.fondo = /^data:image\/jpeg;base64,[\w+/=]+$/.test(y.fondo || '') ? y.fondo : ''; T.fotos = Object.fromEntries(Object.entries(y).filter(([k, v]) => k.startsWith('foto-') && /^data:image\/jpeg;base64,[\w+/=]+$/.test(v)).map(([k, v]) => [k.slice(5), v])); PARTIDA.llega(c, y); repinta(['z']); }, mal),
     ];
     if (dirijo(mesa(c))) f.getDocs(f.query(MC(c, 'tiradas'), f.where('cuando', '<', new Date(Date.now() - 864e5)), f.limit(200))).then(s => s.docs.forEach(d => f.deleteDoc(d.ref))).catch(mal); // las de otros días sobran
   }

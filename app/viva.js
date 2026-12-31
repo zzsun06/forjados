@@ -136,6 +136,7 @@ window.VIVA = K => {
     $('#juego')?.append(e); suena('combate'); setTimeout(() => e.remove(), 2600);
   }
   function resumen(r) {
+    HAZANAS.apunta(r).catch(e => console.error(e));
     const e = document.createElement('div'), xs = Object.entries(r.c || {}).map(([id, c]) => ({ c, h1: heroeDe(id)?.x })).filter(y => y.h1).sort((a, b) => (b.c.d || 0) - (a.c.d || 0));
     e.className = 'j-resumen'; e.innerHTML = h`<div class="rayos"></div><section><small>Fin de la partida</small><h1>${r.t}</h1><div class="j-podio">${xs.map((y, i) => h`<figure class="${!i && 'mejor'}" style="--i:${i};--c:${D().tono(y.h1.color)}">${foto(D().cara(y.h1.svg))}<b>${y.h1.nombre}</b><ul>${[['d', 'de daño'], ['c', 'de curación'], ['k', 'enemigos vencidos', 'enemigo vencido'], ['x', 'críticos', 'crítico'], ['o', 'objetos', 'objeto'], ['m', 'monedas', 'moneda']].filter(([k]) => y.c[k]).map(([k, t, uno]) => h`<li><b>${y.c[k]}</b> ${y.c[k] === 1 && uno || t}</li>`)}</ul></figure>`)}</div>${r.m.length > 0 && h`<p>Misiones cumplidas: ${r.m.join(', ')}.</p>`}<button type="button" class="bt grande">Hasta la próxima</button></section>`.t;
     document.body.append(e); suena('nivel'); $('.bt', e).onclick = () => { e.classList.add('sale'); setTimeout(() => e.remove(), 500); };

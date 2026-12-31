@@ -3,7 +3,7 @@
 // todos ven al grupo, el combate y las tiradas al momento. La hoja buena es siempre la del jugador: el máster se trae copias.
 window.MESAS = (() => {
   const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', MINUTO = 6e4;
-  const T = { xs: [], cargadas: false, mios: {}, ver: null, heroes: [], tiradas: [], vivo: null, fondo: '', fotos: {}, escenas: {}, puestos: false, ult: {}, extra: {}, sucio: new Set() };
+  const T = { xs: [], cargadas: false, mios: {}, ver: null, heroes: [], tiradas: [], vivo: null, fondo: '', fotos: {}, escenas: {}, susurros: [], citas: [], cita: null, puestos: false, ult: {}, extra: {}, sucio: new Set() };
   let f, db, yo, suelta = [], luego, turnoCambio = Promise.resolve();
   const M1 = (c, ...x) => f.doc(db, 'mesas', c, ...x), MC = (c, s) => f.collection(db, 'mesas', c, s);
   const mesa = c => T.xs.find(x => x.id === c), dirijo = x => x?.jefe === yo.uid;
@@ -112,11 +112,12 @@ window.MESAS = (() => {
     const x = activa();
     if (!x || !ensena(x)) return; // también en la partida: quien dirige puede tirar en secreto
     const mas = (val(extra || '').match(/<p class="dano">(.*?)<\/p>/) || [])[1] || '';
-    f.addDoc(MC(x.id, 'tiradas'), { de: yo.uid, quien: quienSoy(), t: String(t).slice(0, 80), n: r.total, d: (r.detalle || '').slice(0, 200), x: mas.replace(/<[^>]+>/g, '').slice(0, 120), cuando: f.serverTimestamp() }).catch(e => console.error(e));
+    const dados = r.ds?.length && r.ds.length <= 12 ? `⟦${r.ds.map(y => y.slice(0, 2).join(':')).join(',')}⟧` : ''; // para que rueden en la pantalla de los demás
+    f.addDoc(MC(x.id, 'tiradas'), { de: yo.uid, quien: quienSoy(), t: String(t).slice(0, 80), n: r.total, d: (r.detalle || '').slice(0, 200), x: mas.replace(/<[^>]+>/g, '').slice(0, 120 - dados.length) + dados, cuando: f.serverTimestamp() }).catch(e => console.error(e));
   }
 
   // ------------------------------------------------------------ ver una partida
-  function cierraVista() { suelta.forEach(g => g()); suelta = []; PARTIDA.cierra(); T.ver = null; T.heroes = []; T.tiradas = []; T.vivo = null; T.fondo = ''; T.fotos = {}; T.escenas = {}; T.puestos = false; }
+  function cierraVista() { suelta.forEach(g => g()); suelta = []; PARTIDA.cierra(); T.ver = null; T.heroes = []; T.tiradas = []; T.vivo = null; T.fondo = ''; T.fotos = {}; T.escenas = {}; T.susurros = []; T.citas = []; T.cita = null; T.puestos = false; }
   function abre(c) {
     if (T.ver === c) return;
     cierraVista();
@@ -124,8 +125,10 @@ window.MESAS = (() => {
     const mal = e => console.error(e);
     suelta = [
       f.onSnapshot(MC(c, 'heroes'), s => { T.heroes = s.docs.map(d => ({ ...d.data(), id: d.id, x: lee1(d.data().ficha) })).filter(y => y.x); if (!s.metadata?.hasPendingWrites) for (const y of T.heroes) if (y.de === yo.uid && !T.sucio.has(y.id)) (T.extra[c] ||= {})[y.id] = bolsaDe(y.ficha); const primera = !T.puestos; T.puestos = true; PARTIDA.heroes(); if (primera) PARTIDA.sucesos(); repinta(['z']); }, mal),
-      f.onSnapshot(f.query(MC(c, 'tiradas'), f.orderBy('cuando', 'desc'), f.limit(60)), s => { T.tiradas = s.docs.map(d => ({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id, enviando: !!d.metadata?.hasPendingWrites })); PARTIDA.sucesos(); repinta(['z']); }, mal),
-      f.onSnapshot(MC(c, 'vivo'), s => { const y = Object.fromEntries(s.docs.map(d => [d.id, d.data().j])); T.vivo = y.combate ? lee1(y.combate) : null; T.fondo = /^data:image\/jpeg;base64,[\w+/=]+$/.test(y.fondo || '') ? y.fondo : ''; T.fotos = Object.fromEntries(Object.entries(y).filter(([k, v]) => k.startsWith('foto-') && /^data:image\/jpeg;base64,[\w+/=]+$/.test(v)).map(([k, v]) => [k.slice(5), v])); T.escenas = Object.fromEntries(Object.entries(y).filter(([k]) => k.startsWith('escena-')).map(([k, v]) => [k.slice(7), lee1(v)]).filter(x => x[1] && Array.isArray(x[1].fs))); PARTIDA.llega(c, y); repinta(['z']); }, mal),
+      f.onSnapshot(f.query(MC(c, 'tiradas'), f.orderBy('cuando', 'desc'), f.limit(60)), s => { T.tiradas = s.docs.map(d => { const y = d.data({ serverTimestamps: 'estimate' }), [, q] = String(y.x || '').match(/⟦([\d:,]+)⟧$/) || []; return { ...y, x: String(y.x || '').replace(/\s*⟦.*$/, ''), ds: q?.split(',').map(z => z.split(':').map(Number)), id: d.id, enviando: !!d.metadata?.hasPendingWrites }; }); PARTIDA.sucesos(); repinta(['z']); }, mal),
+      f.onSnapshot(MC(c, 'vivo'), s => { const y = Object.fromEntries(s.docs.map(d => [d.id, d.data().j])); T.vivo = y.combate ? lee1(y.combate) : null; T.cita = y.cita ? lee1(y.cita) : null; T.fondo = /^data:image\/jpeg;base64,[\w+/=]+$/.test(y.fondo || '') ? y.fondo : ''; T.fotos = Object.fromEntries(Object.entries(y).filter(([k, v]) => k.startsWith('foto-') && /^data:image\/jpeg;base64,[\w+/=]+$/.test(v)).map(([k, v]) => [k.slice(5), v])); T.escenas = Object.fromEntries(Object.entries(y).filter(([k]) => k.startsWith('escena-')).map(([k, v]) => [k.slice(7), lee1(v)]).filter(x => x[1] && Array.isArray(x[1].fs))); PARTIDA.llega(c, y); repinta(['z']); }, mal),
+      f.onSnapshot(f.query(MC(c, 'susurros'), f.where('entre', 'array-contains', yo.uid)), s => { T.susurros = s.docs.map(d => ({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id })); PARTIDA.susurros(); }, mal),
+      f.onSnapshot(MC(c, 'citas'), s => { T.citas = s.docs.map(d => ({ id: d.id, quien: String(d.data().quien), v: String(d.data().v) })); repinta(['z']); }, mal),
     ];
     if (dirijo(mesa(c))) f.getDocs(f.query(MC(c, 'tiradas'), f.where('cuando', '<', new Date(Date.now() - 864e5)), f.limit(200))).then(s => s.docs.forEach(d => f.deleteDoc(d.ref))).catch(mal); // las de otros días sobran
   }
@@ -146,6 +149,7 @@ window.MESAS = (() => {
     return h`<header class="mesa-cab"><a class="redondo" href="#campanas" aria-label="Volver">${ico('atras')}</a><div><h1>${x.nombre}</h1><p>${manda1 ? 'Diriges tú' : `Dirige ${x.quien || 'tu máster'}`}</p></div><button type="button" class="redondo" data-a="dados" aria-label="Tirar dados">${ico('dados')}</button></header>
     ${pendientes(x)}
     ${PARTIDA.boton(x)}
+    ${PARTIDA.cita(x)}
     ${manda1 && h`<section class="panel codigo"><p>Manda la invitación a tus jugadores: con el enlace entran directos. También vale el código, en <b>Campañas</b>, <b>Entrar con un código</b>.</p><b class="clave">${x.id}</b><div class="fila">${boton('mz_copia', 'llevar', 'Mandar la invitación')}</div></section>`}
     ${k && h`<section class="panel"><div class="ronda"><b>Ronda ${k.ronda}</b><span>${toca ? `Le toca a ${toca.n}` : 'Combate en marcha'}</span></div>${vistaMapa(k, true)}<ol class="turnos">${k.filas.map(y => h`<li class="l-${y.lado} ${y.id === k.turno && 'aqui'} ${y.fuera && 'fuera'}" style="${y.color && `--c:${y.color}`}"><b class="ini">${y.ini}</b><div class="cuerpo-t">${foto(y.svg || caraEnemigo(y.f))}<span><b>${y.n}</b>${y.lado !== 'e' && h`${barraVida(y)}<small>${y.pg} de ${y.max}</small>`}${estadosDe(y.est, y.dura)}</span></div></li>`)}</ol></section>`}
     <section class="panel"><div class="fila entre"><h2>El grupo</h2>${boton('mz_heroe', 'heroes', mio.length ? 'Poner o quitar héroes' : 'Poner a mi héroe', mio.length ? 'suave chico' : '')}</div>${T.heroes.length ? h`<div class="grupo">${T.heroes.map(y => h`<div class="ficha-h" style="--c:${tono(y.x.color)}">${foto(cara(y.x.svg))}<span class="quien-es"><b>${y.x.nombre}</b><small>${y.x.clase} ${y.x.nivel} · ${y.quien}</small></span><span class="def">${ico('escudo')}<b>${y.x.ca}</b></span><span class="vidas">${barraVida({ pg: num(y.x.pg, 0, 9999, 0), max: num(y.x.pgmax, 1, 9999, 1) })}<b>${y.x.pg}<small> de ${y.x.pgmax}</small></b></span>${manda1 && y.de !== yo.uid && boton('mz_echar', 'borrar', 'Sacar de la partida', 'suave chico', { u: y.de, n: y.quien })}</div>`)}</div>` : h`<p>Todavía no hay nadie. Cada jugador pone a su héroe con el botón.</p>`}
@@ -238,7 +242,7 @@ window.MESAS = (() => {
   }
   async function borra(c) {
     if (T.ver === c) cierraVista();
-    for (const s of ['heroes', 'tiradas', 'vivo']) for (const d of (await f.getDocs(MC(c, s))).docs) await f.deleteDoc(d.ref);
+    for (const s of ['heroes', 'tiradas', 'vivo', 'citas', 'susurros']) for (const d of (await f.getDocs(s === 'susurros' ? f.query(MC(c, s), f.where('entre', 'array-contains', yo.uid)) : MC(c, s))).docs) await f.deleteDoc(d.ref);
     delete T.mios[c];
     await f.deleteDoc(M1(c));
   }

@@ -122,11 +122,11 @@ window.PARTIDA = (() => {
     for (const ev of xs) {
       const nuevo = !J.vistos.has(ev.id);
       J.vistos.add(ev.id);
-      if (!ev.t?.startsWith('@')) { if (nuevo && !primera && J.abierta) dadoDe(ev.quien, ev.n, ev.t); continue; }
+      if (!ev.t?.startsWith('@')) { if (nuevo && !primera && J.abierta) { dadoDe(ev.quien, ev.n, ev.t); if (ev.de !== D().yo.uid) C.rueda(ev.quien, 'tira ' + ev.t, ev.ds, ev.n); } continue; }
       if (nuevo && !primera && J.abierta) anima(ev).catch(e => console.error(e));
       if (jefe() && ['juego', 'prepara'].includes(J.s.fase) && T().puestos) cumple(ev); // sin los héroes delante no se sabe de quién es cada ficha
     }
-    if (J.abierta) pintaCronica();
+    if (J.abierta) { pintaCronica(); C.lista(); }
   }
   const antesDe = f => ({ ...f, xy: J.antes[f.id] || f.xy }); // la animación la mueve antes de que se compruebe si podía
   const cosas = ev => lee1(ev.d) || {};
@@ -138,7 +138,7 @@ window.PARTIDA = (() => {
     if (J.m.vistos.includes(ev.id) || t && t < J.m.hasta - 9e4) return;
     J.m.vistos = [...J.m.vistos.slice(-90), ev.id]; J.m.hasta = Math.max(J.m.hasta, t);
     const d = cosas(ev), que = ev.t.split(' ')[0], s = J.s;
-    if (que !== '@habla') setTimeout(() => { const { f, M1 } = D(); f.deleteDoc(M1(J.c, 'tiradas', ev.id)).catch(() => {}); }, 25000); // los movimientos no hace falta guardarlos
+    if (que !== '@habla' && que !== '@chat') setTimeout(() => { const { f, M1 } = D(); f.deleteDoc(M1(J.c, 'tiradas', ev.id)).catch(() => {}); }, 25000); // los movimientos no hace falta guardarlos
     if (que === '@mueve' && suyo(ev, d.i)) {
       const f = ficha1(d.i), n = f && Array.isArray(d.p) && (!s.turno || suTurno() === f.id) ? alcanza(antesDe(f))[d.p.join()] : undefined;
       if (n) { const de = J.antes[f.id] || f.xy; f.xy = [+d.p[0], +d.p[1]]; gasta(f, n); V.pisa(f, de); } else if (f) { f.xy = J.antes[f.id] || f.xy; s.rev = (s.rev || 0) + 1; } // no llega: que vuelva a donde estaba en todas las pantallas
@@ -337,7 +337,7 @@ window.PARTIDA = (() => {
   }
   function pintaCab() {
     const s = J.s, t = s.turno;
-    $('.j-cab').innerHTML = h`<button type="button" class="redondo" data-a="pt_sale" aria-label="Salir del tablero">${ico('atras')}</button><div><b>${s.titulo}</b><small>${t ? `Ronda ${t.ronda} · Le toca a ${datos(ficha1(suTurno()) || { t: 'n', n: 'nadie', v: 1 }).n}` : 'Explorando'}</small></div>${boton('pt_misiones', 'escribir', `Misiones${(s.misiones || []).some(m => m.e === 'a') ? ` (${s.misiones.filter(m => m.e === 'a').length})` : ''}`, 'chico suave j-mis')}<button type="button" class="redondo" data-a="pt_zoom" data-n="-1" aria-label="Alejar">−</button><button type="button" class="redondo" data-a="pt_zoom" data-n="1" aria-label="Acercar">+</button><button type="button" class="redondo" data-a="sonido" aria-label="Sonido">${ico('sonido')}</button>`.t;
+    $('.j-cab').innerHTML = h`<button type="button" class="redondo" data-a="pt_sale" aria-label="Salir del tablero">${ico('atras')}</button><div><b>${s.titulo}</b><small>${t ? `Ronda ${t.ronda} · Le toca a ${datos(ficha1(suTurno()) || { t: 'n', n: 'nadie', v: 1 }).n}` : 'Explorando'}</small></div>${boton('pt_misiones', 'escribir', `Misiones${(s.misiones || []).some(m => m.e === 'a') ? ` (${s.misiones.filter(m => m.e === 'a').length})` : ''}`, 'chico suave j-mis')}<button type="button" class="redondo j-chatea" data-a="pt_chat" aria-label="Chat">${ico('chat')}${C.sinLeer() > 0 && h`<i>${C.sinLeer()}</i>`}</button><button type="button" class="redondo" data-a="pt_zoom" data-n="-1" aria-label="Alejar">−</button><button type="button" class="redondo" data-a="pt_zoom" data-n="1" aria-label="Acercar">+</button><button type="button" class="redondo" data-a="sonido" aria-label="Sonido">${ico('sonido')}</button>`.t;
     const xs = t ? t.orden.map(ficha1).filter(f => f && visible(f)) : s.fs.filter(f => f.t === 'h' && visible(f));
     $('.j-grupo').innerHTML = h`${xs.map(f => { const x = datos(f); return h`<button type="button" data-a="pt_mira" data-id="${f.id}" class="${suTurno() === f.id && 'aqui'} ${(f.fuera || x.pg <= 0) && 'fuera'}" style="--c:${x.c}" aria-label="${x.n}">${foto(x.svg)}${barraVida({ pg: x.pg, max: x.max })}</button>`; })}`.t;
   }
@@ -351,7 +351,7 @@ window.PARTIDA = (() => {
   function pintaHud() {
     const f = ficha1(J.elegida), s = J.s, mando = f && (jefe() || mio(f.id)), x = f && visible(f) ? datos(f) : null, nada = f && (f.fuera || x?.pg <= 0);
     const puede = mando && !nada && (!s.turno || jefe() || suTurno() === f.id);
-    $('.j-hud').innerHTML = h`${jefe() && h`<div class="j-master">${accion('pt_lugar', 'campanas', 'Cambiar de mapa', {}, 'viaje')}${s.fase === 'prepara' && accion('pt_empieza', 'espada', 'Empezar con todos', {}, 'ya')}${J.porver.length > 0 && accion('pt_resuelve', 'fuego', `Repartir daño (${J.porver.length})`, {}, 'ya')}${accion('pt_nueva', 'crear', 'Añadir')}${s.turno ? h`${accion('pt_pasa', 'subir', 'Siguiente turno', {}, 'ya')}${accion('pt_paz', 'corazon', 'Acabar combate')}` : accion('pt_combate', 'espada', 'Combate')}${accion('pt_narra', 'escribir', 'Narrar')}${accion('pt_da', 'objetos', 'Dar')}${N.barra()}${accion('pt_niebla', 'ojo' in ICONOS ? 'ojo' : 'luna', s.niebla ? 'Quitar niebla' : 'Niebla')}${accion('pt_trampas', 'rayo', 'Trampas')}${accion('pt_escenas', 'copiar', 'Mis escenas')}${accion('pt_auto', 'azar', J.m?.auto ? 'Enemigos: solos' : 'Enemigos: tú', {}, J.m?.auto ? 'puesta' : '')}${s.fase !== 'prepara' && accion('pt_fin', 'luna', 'Guardar y acabar')}</div>`}
+    $('.j-hud').innerHTML = h`${jefe() && h`<div class="j-master">${accion('pt_lugar', 'campanas', 'Cambiar de mapa', {}, 'viaje')}${s.fase === 'prepara' && accion('pt_empieza', 'espada', 'Empezar con todos', {}, 'ya')}${J.porver.length > 0 && accion('pt_resuelve', 'fuego', `Repartir daño (${J.porver.length})`, {}, 'ya')}${accion('pt_nueva', 'crear', 'Añadir')}${s.turno ? h`${accion('pt_pasa', 'subir', 'Siguiente turno', {}, 'ya')}${accion('pt_paz', 'corazon', 'Acabar combate')}` : accion('pt_combate', 'espada', 'Combate')}${accion('pt_narra', 'escribir', 'Narrar')}${accion('pt_da', 'objetos', 'Dar')}${N.barra()}${C.barra(accion)}${accion('pt_niebla', 'ojo' in ICONOS ? 'ojo' : 'luna', s.niebla ? 'Quitar niebla' : 'Niebla')}${accion('pt_trampas', 'rayo', 'Trampas')}${accion('pt_escenas', 'copiar', 'Mis escenas')}${accion('pt_auto', 'azar', J.m?.auto ? 'Enemigos: solos' : 'Enemigos: tú', {}, J.m?.auto ? 'puesta' : '')}${s.fase !== 'prepara' && accion('pt_fin', 'luna', 'Guardar y acabar')}</div>`}
       ${x ? h`<div class="j-yo" style="--c:${x.c}"><div class="j-ret">${foto(x.svg)}${x.ca != null && h`<em>${ico('escudo')}${x.ca}</em>`}</div><div class="j-quien"><b>${x.n}</b><small>${x.sub}</small>${barraVida({ pg: x.pg, max: x.max })}${(f.t === 'h' || jefe()) && h`<span>${x.pg} de ${x.max}</span>`}</div></div>
       ${mando && h`<div class="j-acciones">${nada && f.t === 'h' ? h`<p>Ha caído. Que alguien lo cure.</p>${accion('dados', 'dados', 'Dados')}` : h`${puede && accion('pt_mueve', 'bota', 'Moverse', {}, J.modo?.que === 'mueve' ? 'puesta' : '')}${jefe() && accion('pt_coloca', 'campanas', 'Colocar', {}, J.modo?.que === 'coloca' ? 'puesta' : '')}${puede && s.turno && !s.turno.corre?.includes(f.id) && accion('pt_corre', 'rayo', 'Correr')}${puede && accion('pt_ataca', 'espada', 'Atacar')}${puede && f.t === 'h' && mio(f.id) && heroeDe(f.id)?.x.mag !== 0 && accion('pt_magia', 'hechizos', 'Hechizos')}${accion('pt_habla', 'ayuda', 'Hablar')}`}${f.t === 'h' ? h`${mio(f.id) && accion('pt_bolsa', 'objetos', 'Bolsa', { id: f.id })}${!nada && accion('dados', 'dados', 'Dados')}` : h`${accion('pt_decide', 'azar', 'Qué hace')}${accion('pt_pregunta', 'heroes', 'Preguntar')}${!nada && accion('pt_sola', 'rayo', 'Que juegue')}${accion('pt_foto', 'heroes', 'Foto')}${accion('pt_ajusta', 'editar', 'Cambiar')}`}${jefe() && f.t === 'h' && accion('pt_ajusta', 'corazon', 'Vida')}${jefe() && accion('pt_estados', 'fuego', 'Estados')}${N.deTodos(f)}${jefe() && N.deMaster(f)}${s.turno && suTurno() === f.id && !jefe() && accion('pt_termina', 'ok', 'Terminar turno', {}, 'ya')}</div>`}${!mando && h`<div class="j-acciones">${N.deTodos(f)}</div>`}${nada && f.t !== 'h' && !f.sq && mias().length > 0 && h`<div class="j-acciones">${accion('pt_registra', 'objetos', 'Registrar', {}, 'ya')}</div>`}` : h`<p class="j-vacia">${jefe() ? 'Toca una ficha para moverla o hacer que actúe.' : mias().length ? 'Toca a tu héroe para jugar con él.' : 'Todavía no has puesto a tu héroe. Sal del tablero y toca «Poner a mi héroe».'}</p>`}
       ${J.modo && h`<div class="j-modo"><span>${{ mueve: f && quedan(f) ? `Toca un cuadro azul. ${s.turno ? 'Este turno le quedan' : 'Cada vez anda hasta'} ${metros(quedan(f))}.` : 'Este turno ya no puede moverse más.', coloca: 'Toca dónde lo pones, sin límite.', trampa: 'Toca dónde escondes la trampa.', ataque: `Toca a quién ataca con ${J.modo.n}.`, magia: `Toca a quién le lanza ${J.modo.n}.` }[J.modo.que]}</span>${boton('pt_nada', 'cerrar', 'Dejarlo', 'suave chico')}</div>`}`.t;
@@ -359,8 +359,8 @@ window.PARTIDA = (() => {
   function pintaCronica() {
     const e = $('.j-cron');
     if (!e) return;
-    const xs = T().tiradas.filter(y => y.t.startsWith('@habla') || !y.t.startsWith('@')).slice(0, 4).reverse();
-    e.innerHTML = h`${xs.map(y => y.t.startsWith('@habla') ? h`<p>${y.x ? h`<b>${y.x}:</b> «${y.d}»` : h`<i>${y.d}</i>`}</p>` : h`<p><b>${y.quien}</b> tira ${y.t}: <b>${y.n}</b></p>`)}`.t;
+    const xs = T().tiradas.filter(y => /^@(habla|chat)/.test(y.t) || !y.t.startsWith('@')).slice(0, 4).reverse();
+    e.innerHTML = h`${xs.map(y => y.t === '@chat' ? h`<p class="chat"><b>${y.quien}:</b> ${y.d}</p>` : y.t.startsWith('@habla') ? h`<p>${y.x ? h`<b>${y.x}:</b> «${y.d}»` : h`<i>${y.d}</i>`}</p>` : h`<p><b>${y.quien}</b> tira ${y.t}: <b>${y.n}</b></p>`)}`.t;
   }
   function pintaDial() { // hablar con un personaje: su cara, lo que dice y qué le contestáis
     const e = $('.j-dial'), d = J.s.dial;
@@ -404,6 +404,7 @@ window.PARTIDA = (() => {
     if (!a || !b || !suyo(ev, d.de)) return;
     const p = medio(a), q = medio(b), dx = q[0] - p[0], dy = q[1] - p[1], largo = Math.hypot(dx, dy), giro = Math.atan2(dy, dx), color = ELEMENTOS[d.e] || (d.k === 'cura' ? ELEMENTOS.cura : '#b9c8ff'), quien = datos(a).n;
     if (d.r === 20) setTimeout(() => { if (!J.abierta) return; const c = document.createElement('div'); c.className = 'j-critico'; c.innerHTML = '<b>¡CRÍTICO!</b>'; $('#juego').append(c); suena('critico'); setTimeout(() => c.remove(), 1500); }, 350);
+    if (d.r) C.rueda(quien, `ataca con ${ev.x}`, [[20, +d.r]], ev.n || d.n || d.r);
     dadoDe(quien, ev.n || d.n || '✦', que === '@magia' ? ev.x : `Ataca con ${ev.x}`);
     if (d.k === 'golpe') {
       J.ocupado['fx' + d.a] = Date.now() + 420;
@@ -567,9 +568,10 @@ window.PARTIDA = (() => {
       }
       cierraTodo(); guarda();
     },
-    pt_combate() {
+    async pt_combate() {
       const xs = J.s.fs.filter(f => visible(f) && !f.fuera && f.k !== 'neutral'), ini = f => 1 + Math.floor(Math.random() * 20) + (f.t === 'h' ? +heroeDe(f.id)?.x.ini || 0 : J.m.pers[f.id]?.ini || 0);
       if (!xs.some(f => f.k === 'enemigo')) throw new Error('Añade antes algún enemigo.');
+      if (!await C.seguro()) return;
       const orden = xs.map(f => [ini(f), f.id]).sort((a, b) => b[0] - a[0]).map(y => y[1]);
       J.s.turno = { orden, i: 0, ronda: 1 }; V.versus(); suceso('@habla *', '', '¡Empieza el combate!'); guarda();
     },
@@ -661,7 +663,8 @@ window.PARTIDA = (() => {
   }
   const V = VIVA({ J, dejaSitio, T, D, jefe, ficha1, todas, visible, datos, heroeDe, mio, suTurno, guarda, suceso, efecto, aplica, hueco, llegada, banda, chispas, pon1, medio, tiembla, alcanza, gasta, camino, lejos, nuevoId, entre, espera1, pinta1, caido, pasaTurno, golpea, ELEMENTOS, LEJOS });
   const N = GRUPO({ J, T, D, V, jefe, ficha1, visible, datos, heroeDe, mio, guarda, suceso, lejos, nuevoId, entre, caido, extra, hueco, alTurno, chispas, medio, tiembla });
-  Object.assign(A, N.A);
+  const C = CHARLA({ J, T, D, jefe, suceso, pinta1: () => pinta1(), repinta: () => pinta(true) });
+  Object.assign(A, N.A, C.A);
   Object.assign(A, V.A);
   const quita1 = (e, i) => { const o = e.bolsa[i]; if (!o) return; if (--o.c <= 0) e.bolsa = e.bolsa.filter(y => y !== o); };
   document.addEventListener('change', ev => { const e = ev.target; if (e.dataset.pt === 'monedas') { extra(e.dataset.id).monedas = entre(parseInt(e.value) || 0, 0, 999999); guardaBolsa(e.dataset.id).catch(x => aviso(x.message, true)); } });
@@ -674,6 +677,7 @@ window.PARTIDA = (() => {
       if (i) i.click(); else if (J.modo) A.pt_nada(); else A.pt_sale().catch(e => console.error(e));
       return true;
     },
+    cita: x => C.cita(x), susurros: () => C.llegaSusurro(),
     boton(x) { // en la sala de espera
       const s = J.c === x.id && J.s, va = s?.fase === 'juego' || s?.fase === 'prepara' && D().dirijo(x);
       return D().dirijo(x) ? h`<section class="panel j-llama"><h2>${va ? 'La partida está en marcha' : s ? 'Tenéis una partida guardada' : 'Empezar a jugar'}</h2><p>${va || s ? 'El tablero, los personajes y la bolsa de cada uno están como los dejasteis.' : 'Se abre el tablero en la pantalla de todos. Tú mueves a los personajes y a los enemigos, y cada jugador a su héroe.'}</p>${boton(va ? 'pt_vuelve' : 'pt_empieza', 'espada', va ? 'Volver al tablero' : s ? 'Seguir la partida' : 'Empezar la partida', 'grande')}${!va && boton('pt_prepara', 'editar', 'Preparar el tablero a solas', 'suave')}</section>`

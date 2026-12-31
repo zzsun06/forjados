@@ -60,6 +60,7 @@ const T = {
   },
   historia(x, f) {
     return h`<section class="panel"><h2>${x.campana_nombre || 'Sin campaña'}</h2>${f.gancho ? h`<p class="cuento">${f.gancho}</p>` : h`<p>Mételo en una campaña y se adapta a ella.</p>`}${boton('mover', 'campanas', x.campana ? 'Cambiar de campaña' : 'Meter en una campaña', 'suave')}</section>
+    ${HAZANAS.panel(x)}
     <section class="panel"><h2>Consejos</h2>${x.consejos.length ? x.consejos.map((c, i) => h`<div class="consejo"><p>${c.t}</p>${c.a && boton('consejo', 'crear', c.a[0] === 'objeto' ? 'Añadir' : 'Aprender', 'chico', { i })}</div>`) : h`<p>Va muy bien preparado.</p>`}</section>
     <section class="panel" id="f-notas"><h2>Notas</h2>${area('notas', f.notas, 5, 'Lo que quieras recordar')}${boton('notas', 'ok', 'Guardar notas', 'suave')}<p class="nota">Trasfondo: ${f.trasfondo_hoja || f.trasfondo}. Alineamiento: ${f.alineamiento}.</p>${x.original && boton('original', 'fichero', 'Ver lo que importé', 'suave chico')}</section>`;
   },

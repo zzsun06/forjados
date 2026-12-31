@@ -20,7 +20,7 @@ const ICONOS = {
   espada: '<path d="M19 4l-9 10M19 4l-1 5-7 6M19 4l-5 1-6 7M7 12l5 5M9 15l-5 5"/>', escudo: '<path d="M12 3l7 3v6c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6z"/>', corazon: '<path d="M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500c0 3-2 6.500-9 11.500z"/>',
   bota: '<path d="M7 4h6v8l6 3v4H7z"/>', rayo: '<path d="M13 3L6 13h5l-1 8 8-11h-5z"/>', luna: '<path d="M19 14A8 8 0 0 1 10 5a8 8 0 1 0 9 9z"/>', fuego: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 2.500 1.500 2.500C12 9 11 6 12 3z"/>',
   sonido: '<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/>',
-  escribir: '<path d="M4 20c6 0 8-3 9-6M8 14C9 8 13 4 20 4c0 7-4 11-10 11"/>', fichero: '<path d="M4 6h6l2 2h8v11H4z"/>', ok: '<path d="M5 13l4 4L19 7"/>',
+  chat: '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>', escribir: '<path d="M4 20c6 0 8-3 9-6M8 14C9 8 13 4 20 4c0 7-4 11-10 11"/>', fichero: '<path d="M4 6h6l2 2h8v11H4z"/>', ok: '<path d="M5 13l4 4L19 7"/>',
 };
 const ico = n => new Html(`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONOS[n]}</svg>`);
 

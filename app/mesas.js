@@ -14,6 +14,7 @@ window.MESAS = (() => {
   const bien = g => async (...x) => { try { return await g(...x); } catch (e) { throw e?.code ? new Error(CUENTA.enClaro(e)) : e; } };
 
   function empieza() {
+    if (!CUENTA.yo || f) return;
     f = CUENTA.fs; db = CUENTA.db; yo = CUENTA.yo;
     f.onSnapshot(f.query(f.collection(db, 'mesas'), f.where('miembros', 'array-contains', yo.uid)), s => {
       T.xs = s.docs.map(d => ({ ...d.data(), id: d.id }));
@@ -116,6 +117,7 @@ window.MESAS = (() => {
   const hace = c => { const s = (Date.now() - (c?.toMillis?.() ?? Date.now())) / MINUTO; return s < 1 ? 'ahora' : s < 60 ? `hace ${Math.floor(s)} min` : `hace ${Math.floor(s / 60)} h`; };
   function ver(c) {
     const x = mesa(c);
+    if (!yo) return vacio('Primero entra en tu cuenta', 'Las partidas con amigos la necesitan.', boton('ir', 'ajustes', 'Ir a Ajustes', '', { r: 'ajustes' }));
     if (!x) return T.cargadas ? vacio('No estás en esta partida', 'Pide el código a quien dirige y entra con él.', boton('mz_entrar', 'llevar', 'Entrar con un código'), boton('ir', 'campanas', 'Ver mis campañas', 'suave', { r: 'campanas' })) : vacio('Un momento', 'Buscando la partida…');
     abre(c);
     const k = combateDe(T.vivo), manda1 = dirijo(x), toca = k?.filas.find(y => y.id === k.turno), mio = T.heroes.filter(y => y.de === yo.uid);
@@ -144,8 +146,8 @@ window.MESAS = (() => {
   return {
     empieza, cambio, tirada, despierta, V: { z: ver },
     avisos: () => h`${T.xs.map(pendientes)}`,
-    seccion: () => h`<section class="banda"><div class="fila entre"><h2>Partidas con amigos</h2>${boton('mz_entrar', 'llevar', 'Entrar con un código', 'suave')}</div>${T.xs.length ? h`<div class="lista2">${T.xs.map(filaMesa)}</div>` : h`<p class="nota">Si diriges tú, abre tu campaña y toca «Jugar con amigos». Si juegas, pide el código a quien dirige.</p>`}</section>`,
-    deCampana: c => { const x = T.xs.find(y => y.camp === c && dirijo(y)); return x ? boton('ir', 'heroes', 'La partida con amigos', 'suave', { r: 'z-' + x.id }) : boton('mz_crear', 'heroes', 'Jugar con amigos', 'suave', { id: c }); },
+    seccion: () => CUENTA.yo && h`<section class="banda"><div class="fila entre"><h2>Partidas con amigos</h2>${boton('mz_entrar', 'llevar', 'Entrar con un código', 'suave')}</div>${T.xs.length ? h`<div class="lista2">${T.xs.map(filaMesa)}</div>` : h`<p class="nota">Si diriges tú, abre tu campaña y toca «Jugar con amigos». Si juegas, pide el código a quien dirige.</p>`}</section>`,
+    deCampana: c => { if (!yo) return ''; const x = T.xs.find(y => y.camp === c && dirijo(y)); return x ? boton('ir', 'heroes', 'La partida con amigos', 'suave', { r: 'z-' + x.id }) : boton('mz_crear', 'heroes', 'Jugar con amigos', 'suave', { id: c }); },
     async olvida() { // al borrar la cuenta: mis partidas fuera, y yo fuera de las de los demás
       for (const x of (await f.getDocs(f.query(f.collection(db, 'mesas'), f.where('miembros', 'array-contains', yo.uid)))).docs) await (x.data().jefe === yo.uid ? borra(x.id) : sale(x.id));
     },
@@ -164,7 +166,7 @@ window.MESAS = (() => {
         if (!x.data().miembros.includes(yo.uid)) await f.updateDoc(M1(k), { miembros: f.arrayUnion(yo.uid) });
         cierraTodo(); ve('z-' + k);
       },
-      async mz_copia() { const x = laDeAhora(); await navigator.clipboard.writeText(`Juega conmigo a «${x.nombre}» en Forjados en la Taberna: ${new URL('../', location.href).href}\nCódigo de la partida: ${x.id}`); aviso('Copiada. Pégala en vuestro chat.'); },
+      async mz_copia() { const x = laDeAhora(); await navigator.clipboard.writeText(`Juega conmigo a «${x.nombre}» en Forjados en la Taberna: https://zzsun06.github.io/forjados/\nCódigo de la partida: ${x.id}`); aviso('Copiada. Pégala en vuestro chat.'); },
       async mz_heroe() {
         const x = laDeAhora(), ya = await mios(x.id);
         if (!S.r.personajes.length) { aviso('Primero crea un héroe.'); return ve('crear'); }

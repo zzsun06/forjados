@@ -79,7 +79,7 @@ const G = {
   },
   oye(col) { col.onSnapshot(s => { if (!s.metadata.fromCache && !s.metadata.hasPendingWrites) this.llega(col, s); }, () => { this.nube = null; this.estado = 'aqui'; pintaNube(); }); },
   async conecta() {
-    if (window.CUENTA) return this.oye(CUENTA.col); // la web pública, con cuentas
+    if (window.CUENTA) { if (CUENTA.col) this.oye(CUENTA.col); return; } // la web pública y la APK, con cuentas
     if (!window.claude?.use) return;
     try {
       const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
@@ -92,6 +92,8 @@ const G = {
     const alla = Object.fromEntries(s.docs.map(d => [d.id, d.data().j]).filter(x => typeof x[1] === 'string'));
     const primera = !this.nube, nuevo = {}, fuera = [];
     this.nube = col;
+    if (this.mezcla && alla.o && this.docs.o && alla.o !== this.docs.o) nuevo.o = juntaAjustes(alla.o, this.docs.o); // móvil recién unido a una cuenta que ya tenía cosas
+    this.mezcla = false;
     for (const k in alla) if (alla[k] !== this.docs[k] && !this.pend.has(k) && !this.quitados.has(k)) nuevo[k] = alla[k];
     for (const k in this.docs) if (!(k in alla) && !this.pend.has(k)) fuera.push(k);
     if (primera && this.pend.has('o') && alla.o && Object.keys(this.docs).length <= 1) { this.pend.delete('o'); nuevo.o = alla.o; } // aparato recién estrenado
@@ -107,6 +109,12 @@ const G = {
     this.sube();
   },
 };
+// Los ajustes llevan también lo inventado (objetos, subclases): al unir dos aparatos se queda lo de los dos
+function juntaAjustes(a, b) {
+  const clave = x => x && typeof x === 'object' ? x.id || [x.clase, x.nombre].join('·') : x;
+  const junta = (x, y) => Array.isArray(x) && Array.isArray(y) ? [...y, ...x.filter(q => !y.some(z => clave(z) === clave(q)))] : x && y && typeof x === 'object' && typeof y === 'object' && !Array.isArray(x) && !Array.isArray(y) ? Object.fromEntries([...new Set([...Object.keys(x), ...Object.keys(y)])].map(k => [k, k in x && k in y ? junta(x[k], y[k]) : k in y ? y[k] : x[k]])) : y;
+  return JSON.stringify(junta(JSON.parse(a), JSON.parse(b)));
+}
 const NUBE = { nube: ['Guardado en tu cuenta', 'Lo tienes en todos tus aparatos.'], espera: ['Guardado aquí', 'Se subirá a tu cuenta cuando haya conexión.'], aqui: ['Guardado en este aparato', 'Para llevarlo a otro, usa Llevar y traer.'] };
 const pintaNube = () => $$('.nube').forEach(e => { e.innerHTML = h`<i class="n-${G.estado}"></i><span><b>${NUBE[G.estado][0]}</b><small>${NUBE[G.estado][1]}</small></span>`.t; });
 
@@ -135,15 +143,15 @@ const PAPELERA = {
   async aqui() { return await local.lee('papelera') || []; },
   async mete(que, nombre, j) {
     const x = { id: crypto.randomUUID?.() || String(Date.now()), que, nombre: String(nombre).slice(0, 120), j, cuando: Date.now() };
-    if (window.CUENTA && j.length < 9e5) try { await CUENTA.papelera.mete(x); return x.id; } catch (e) { console.error(e); }
+    if (window.CUENTA?.yo && j.length < 9e5) try { await CUENTA.papelera.mete(x); return x.id; } catch (e) { console.error(e); }
     await local.pon('papelera', [...await this.aqui(), x]);
     return x.id;
   },
   async lista() {
-    const vale = x => Date.now() - x.cuando < 30 * DIA, aqui = await this.aqui(), alla = window.CUENTA ? await CUENTA.papelera.lista().catch(() => []) : [];
+    const vale = x => Date.now() - x.cuando < 30 * DIA, aqui = await this.aqui(), alla = window.CUENTA?.yo ? await CUENTA.papelera.lista().catch(() => []) : [];
     if (aqui.some(x => !vale(x))) await local.pon('papelera', aqui.filter(vale));
     for (const x of alla) if (!vale(x)) CUENTA.papelera.saca(x.id).catch(() => {});
     return [...aqui, ...alla].filter(vale).sort((a, b) => b.cuando - a.cuando);
   },
-  async saca(id) { const xs = await this.aqui(); if (xs.some(x => x.id === id)) return local.pon('papelera', xs.filter(x => x.id !== id)); if (window.CUENTA) await CUENTA.papelera.saca(id); },
+  async saca(id) { const xs = await this.aqui(); if (xs.some(x => x.id === id)) return local.pon('papelera', xs.filter(x => x.id !== id)); if (window.CUENTA?.yo) await CUENTA.papelera.saca(id); },
 };

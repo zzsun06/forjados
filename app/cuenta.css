@@ -11,7 +11,7 @@
 #puerta .o { text-align: center; color: var(--suave); }
 #puerta .otros { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
 #puerta .otros button, #puerta small a { color: var(--acento); text-decoration: underline; font-weight: 500; }
-#puerta small { text-align: center; }
+#puerta small { text-align: center; } #puerta .cierra { justify-self: end; min-height: 40px; color: var(--acento); }
 #puerta .dice { color: var(--malo); } #puerta .dice.bien { color: var(--verde); } #puerta .dice:empty { display: none; }
 .persona { padding: 10px 0; border-bottom: 1px solid var(--linea); } .persona span { min-width: 0; overflow-wrap: anywhere; } .panel .nota a { text-decoration: underline; }
 

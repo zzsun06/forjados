@@ -3,7 +3,7 @@
 // todos ven al grupo, el combate y las tiradas al momento. La hoja buena es siempre la del jugador: el máster se trae copias.
 window.MESAS = (() => {
   const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', MINUTO = 6e4;
-  const T = { xs: [], cargadas: false, mios: {}, ver: null, heroes: [], tiradas: [], vivo: null, fondo: '', fotos: {}, puestos: false, ult: {}, extra: {}, sucio: new Set() };
+  const T = { xs: [], cargadas: false, mios: {}, ver: null, heroes: [], tiradas: [], vivo: null, fondo: '', fotos: {}, escenas: {}, puestos: false, ult: {}, extra: {}, sucio: new Set() };
   let f, db, yo, suelta = [], luego, turnoCambio = Promise.resolve();
   const M1 = (c, ...x) => f.doc(db, 'mesas', c, ...x), MC = (c, s) => f.collection(db, 'mesas', c, s);
   const mesa = c => T.xs.find(x => x.id === c), dirijo = x => x?.jefe === yo.uid;
@@ -24,7 +24,18 @@ window.MESAS = (() => {
       if (T.ver && !mesa(T.ver)) cierraVista();
       repinta(['inicio', 'campanas', 'c', 'z']);
       cambio();
+      invitado();
     }, e => console.error(e));
+  }
+  // Quien llega con el enlace de una partida (…/app/?p=CODIGO) entra en ella sin escribir nada. Se guarda por si antes tiene que crear su cuenta
+  const pide1 = new URLSearchParams(location.search).get('p');
+  if (/^[A-Z2-9]{8}$/.test(pide1 || '')) { localStorage['forjados-invita'] = pide1; history.replaceState(null, '', location.pathname + location.hash); }
+  async function invitado() { const k = localStorage['forjados-invita']; if (!k) return; delete localStorage['forjados-invita']; try { await unirse(k); aviso('Ya estás en la partida. Pon a tu héroe.'); } catch (e) { aviso(e?.code ? CUENTA.enClaro(e) : e.message, true); } }
+  async function unirse(k) {
+    const x = await f.getDoc(M1(k));
+    if (!x.exists()) throw new Error('No hay ninguna partida con ese código.');
+    if (!x.data().miembros.includes(yo.uid)) await f.updateDoc(M1(k), { miembros: f.arrayUnion(yo.uid) });
+    cierraTodo(); ve('z-' + k);
   }
   async function mios(c) { // qué héroes tengo puestos en esa partida
     if (T.mios[c]) return T.mios[c];
@@ -105,7 +116,7 @@ window.MESAS = (() => {
   }
 
   // ------------------------------------------------------------ ver una partida
-  function cierraVista() { suelta.forEach(g => g()); suelta = []; PARTIDA.cierra(); T.ver = null; T.heroes = []; T.tiradas = []; T.vivo = null; T.fondo = ''; T.fotos = {}; T.puestos = false; }
+  function cierraVista() { suelta.forEach(g => g()); suelta = []; PARTIDA.cierra(); T.ver = null; T.heroes = []; T.tiradas = []; T.vivo = null; T.fondo = ''; T.fotos = {}; T.escenas = {}; T.puestos = false; }
   function abre(c) {
     if (T.ver === c) return;
     cierraVista();
@@ -114,7 +125,7 @@ window.MESAS = (() => {
     suelta = [
       f.onSnapshot(MC(c, 'heroes'), s => { T.heroes = s.docs.map(d => ({ ...d.data(), id: d.id, x: lee1(d.data().ficha) })).filter(y => y.x); if (!s.metadata?.hasPendingWrites) for (const y of T.heroes) if (y.de === yo.uid && !T.sucio.has(y.id)) (T.extra[c] ||= {})[y.id] = bolsaDe(y.ficha); const primera = !T.puestos; T.puestos = true; PARTIDA.heroes(); if (primera) PARTIDA.sucesos(); repinta(['z']); }, mal),
       f.onSnapshot(f.query(MC(c, 'tiradas'), f.orderBy('cuando', 'desc'), f.limit(60)), s => { T.tiradas = s.docs.map(d => ({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id, enviando: !!d.metadata?.hasPendingWrites })); PARTIDA.sucesos(); repinta(['z']); }, mal),
-      f.onSnapshot(MC(c, 'vivo'), s => { const y = Object.fromEntries(s.docs.map(d => [d.id, d.data().j])); T.vivo = y.combate ? lee1(y.combate) : null; T.fondo = /^data:image\/jpeg;base64,[\w+/=]+$/.test(y.fondo || '') ? y.fondo : ''; T.fotos = Object.fromEntries(Object.entries(y).filter(([k, v]) => k.startsWith('foto-') && /^data:image\/jpeg;base64,[\w+/=]+$/.test(v)).map(([k, v]) => [k.slice(5), v])); PARTIDA.llega(c, y); repinta(['z']); }, mal),
+      f.onSnapshot(MC(c, 'vivo'), s => { const y = Object.fromEntries(s.docs.map(d => [d.id, d.data().j])); T.vivo = y.combate ? lee1(y.combate) : null; T.fondo = /^data:image\/jpeg;base64,[\w+/=]+$/.test(y.fondo || '') ? y.fondo : ''; T.fotos = Object.fromEntries(Object.entries(y).filter(([k, v]) => k.startsWith('foto-') && /^data:image\/jpeg;base64,[\w+/=]+$/.test(v)).map(([k, v]) => [k.slice(5), v])); T.escenas = Object.fromEntries(Object.entries(y).filter(([k]) => k.startsWith('escena-')).map(([k, v]) => [k.slice(7), lee1(v)]).filter(x => x[1] && Array.isArray(x[1].fs))); PARTIDA.llega(c, y); repinta(['z']); }, mal),
     ];
     if (dirijo(mesa(c))) f.getDocs(f.query(MC(c, 'tiradas'), f.where('cuando', '<', new Date(Date.now() - 864e5)), f.limit(200))).then(s => s.docs.forEach(d => f.deleteDoc(d.ref))).catch(mal); // las de otros días sobran
   }
@@ -135,7 +146,7 @@ window.MESAS = (() => {
     return h`<header class="mesa-cab"><a class="redondo" href="#campanas" aria-label="Volver">${ico('atras')}</a><div><h1>${x.nombre}</h1><p>${manda1 ? 'Diriges tú' : `Dirige ${x.quien || 'tu máster'}`}</p></div><button type="button" class="redondo" data-a="dados" aria-label="Tirar dados">${ico('dados')}</button></header>
     ${pendientes(x)}
     ${PARTIDA.boton(x)}
-    ${manda1 && h`<section class="panel codigo"><p>Pasa este código a tus jugadores. Lo ponen en <b>Campañas</b>, <b>Entrar con un código</b>.</p><b class="clave">${x.id}</b><div class="fila">${boton('mz_copia', 'copiar', 'Copiar la invitación', 'suave')}</div></section>`}
+    ${manda1 && h`<section class="panel codigo"><p>Manda la invitación a tus jugadores: con el enlace entran directos. También vale el código, en <b>Campañas</b>, <b>Entrar con un código</b>.</p><b class="clave">${x.id}</b><div class="fila">${boton('mz_copia', 'llevar', 'Mandar la invitación')}</div></section>`}
     ${k && h`<section class="panel"><div class="ronda"><b>Ronda ${k.ronda}</b><span>${toca ? `Le toca a ${toca.n}` : 'Combate en marcha'}</span></div>${vistaMapa(k, true)}<ol class="turnos">${k.filas.map(y => h`<li class="l-${y.lado} ${y.id === k.turno && 'aqui'} ${y.fuera && 'fuera'}" style="${y.color && `--c:${y.color}`}"><b class="ini">${y.ini}</b><div class="cuerpo-t">${foto(y.svg || caraEnemigo(y.f))}<span><b>${y.n}</b>${y.lado !== 'e' && h`${barraVida(y)}<small>${y.pg} de ${y.max}</small>`}${estadosDe(y.est, y.dura)}</span></div></li>`)}</ol></section>`}
     <section class="panel"><div class="fila entre"><h2>El grupo</h2>${boton('mz_heroe', 'heroes', mio.length ? 'Poner o quitar héroes' : 'Poner a mi héroe', mio.length ? 'suave chico' : '')}</div>${T.heroes.length ? h`<div class="grupo">${T.heroes.map(y => h`<div class="ficha-h" style="--c:${tono(y.x.color)}">${foto(cara(y.x.svg))}<span class="quien-es"><b>${y.x.nombre}</b><small>${y.x.clase} ${y.x.nivel} · ${y.quien}</small></span><span class="def">${ico('escudo')}<b>${y.x.ca}</b></span><span class="vidas">${barraVida({ pg: num(y.x.pg, 0, 9999, 0), max: num(y.x.pgmax, 1, 9999, 1) })}<b>${y.x.pg}<small> de ${y.x.pgmax}</small></b></span>${manda1 && y.de !== yo.uid && boton('mz_echar', 'borrar', 'Sacar de la partida', 'suave chico', { u: y.de, n: y.quien })}</div>`)}</div>` : h`<p>Todavía no hay nadie. Cada jugador pone a su héroe con el botón.</p>`}
     ${manda1 && T.heroes.length > 0 && h`<div class="fila">${boton('mz_subir', 'subir', 'Subir nivel a todos')}${campana(x.camp) && boton('mz_traer', 'llevar', 'Traerlos a mi campaña', 'suave')}</div><p class="nota">Al subir de nivel, cada jugador recibe un aviso y elige lo suyo. Tráelos a tu campaña para meterlos en los combates, y otra vez cuando cambien.</p>`}</section>
@@ -174,12 +185,9 @@ window.MESAS = (() => {
       async mz_entrar_ok(d, b) {
         const k = lee(b.closest('.capa'), 'codigo').toUpperCase().replace(/[^A-Z0-9]/g, '');
         if (k.length !== 8) throw new Error('El código tiene 8 letras y números.');
-        const x = await f.getDoc(M1(k));
-        if (!x.exists()) throw new Error('No hay ninguna partida con ese código.');
-        if (!x.data().miembros.includes(yo.uid)) await f.updateDoc(M1(k), { miembros: f.arrayUnion(yo.uid) });
-        cierraTodo(); ve('z-' + k);
+        await unirse(k);
       },
-      async mz_copia() { const x = laDeAhora(); await navigator.clipboard.writeText(`Juega conmigo a «${x.nombre}» en Forjados en la Taberna: https://zzsun06.github.io/forjados/\nCódigo de la partida: ${x.id}`); aviso('Copiada. Pégala en vuestro chat.'); },
+      async mz_copia() { const x = laDeAhora(); const t = `Juega conmigo a «${x.nombre}» en Forjados en la Taberna: https://zzsun06.github.io/forjados/app/?p=${x.id}\nSi te pide un código, es ${x.id}`; if (navigator.share && innerWidth < 900) try { return await navigator.share({ text: t }); } catch (e) { if (e.name === 'AbortError') return; } await navigator.clipboard.writeText(t); aviso('Copiada. Pégala en vuestro chat.'); },
       async mz_heroe() {
         const x = laDeAhora(), ya = await mios(x.id);
         if (!S.r.personajes.length) { aviso('Primero crea un héroe.'); return ve('crear'); }

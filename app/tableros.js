@@ -144,7 +144,17 @@ window.TABLEROS = (() => {
     cada((x, y, q) => { if (!PISA.includes(q) || visto.has(y * W + x)) return; const z = new Set([y * W + x]), cola = [[x, y]]; while (cola.length) { const [a, b] = cola.pop(); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (b + j) * W + a + i; if (en(a + i, b + j) && !z.has(k) && PISA.includes(g[b + j][a + i])) { z.add(k); cola.push([a + i, b + j]); } } } z.forEach(k => visto.add(k)); if (z.size > mejor.size) mejor = z; });
     if (['cueva', 'salas', 'laberinto'].includes(d.t)) cada((x, y, q) => { if (PISA.includes(q) && !mejor.has(y * W + x)) g[y][x] = '#'; });
     let entrada = null; for (let x = 1; x < W && !entrada; x++) for (const y of [10, 11, 9, 12, 8, 13, 7, 14, 6, 15, 5, 16]) if (mejor.has(y * W + x)) { entrada = [x, y]; break; } // por la izquierda, a media altura
-    return hechos[id] = { ...d, g, cosas: cosas.filter(c => c[0]), casas, zona: mejor, entrada, cols: W, filas: H };
+    // puertas: huecos estrechos en un muro que dan a un sitio más ancho
+    const puertas = [];
+    if (['salas', 'interior', 'celdas'].includes(d.t)) {
+      const prueba = (celdas, lados) => { if (puertas.length < 9 && celdas.every(([x, y]) => ver(x, y) === '.' && x > 0 && x < W - 1 && y > 0 && y < H - 1) && lados.every(xs => xs.every(([x, y]) => PISA.includes(ver(x, y)))) && puertas.every(q => q.every(([a, b]) => celdas.every(([x, y]) => Math.abs(a - x) + Math.abs(b - y) > 4)))) puertas.push(celdas); };
+      for (let x = 2; x < W - 2; x++) for (let y = 1; y < H - 1; y++) for (const n of [1, 2, 3]) {
+        const col = Array.from({ length: n }, (_, i) => [x, y + i]), fila = Array.from({ length: n }, (_, i) => [x + i, y]);
+        if (ver(x, y - 1) === '#' && ver(x, y + n) === '#' && (PISA.includes(ver(x + 1, y - 1)) || PISA.includes(ver(x - 1, y - 1)))) prueba(col, [col.map(([a, b]) => [a - 1, b]), col.map(([a, b]) => [a + 1, b])]);
+        if (ver(x - 1, y) === '#' && ver(x + n, y) === '#' && (PISA.includes(ver(x - 1, y + 1)) || PISA.includes(ver(x - 1, y - 1)))) prueba(fila, [fila.map(([a, b]) => [a, b - 1]), fila.map(([a, b]) => [a, b + 1])]);
+      }
+    }
+    return hechos[id] = { ...d, puertas, g, cosas: cosas.filter(c => c[0]), casas, zona: mejor, entrada, cols: W, filas: H };
   }
   const libre = (id, x, y) => { const p = plano(id); return !p || PISA.includes(p.g[y]?.[x] ?? '#'); };
 
@@ -213,5 +223,23 @@ window.TABLEROS = (() => {
     for (let k = 1; k <= n && ahora.length; k++) { const luego = []; for (const [x, y] of ahora) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const q = `${x + a},${y + b}`; if (!a && !b || q in out || !pasa(x + a, y + b) || a && b && !libre(id, x + a, y) && !libre(id, x, y + b)) continue; out[q] = k; luego.push([x + a, y + b]); } ahora = luego; }
     return out;
   }
-  return { LISTA: LISTA.map(([g, xs]) => [g, xs.map(([id, n]) => [id, n])]), hay: id => id in POR, plano, libre, dibuja, imagen, alcance, W, H };
+  // Por dónde ha ido de un sitio a otro: los cuadros, en orden, sin contar el de salida
+  function camino(id, cols, filas, de, a, ocupado) {
+    const out = alcance(id, cols, filas, de, 40, ocupado); let k = out[a.join()], [x, y] = a; if (!k) return [a];
+    const xs = [[x, y]];
+    while (--k > 0) { let mejor = null; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) if (out[`${x + i},${y + j}`] === k && (!mejor || Math.abs(i) + Math.abs(j) < mejor[2]) && !(i && j && !libre(id, x + i, y) && !libre(id, x, y + j))) mejor = [x + i, y + j, Math.abs(i) + Math.abs(j)]; if (!mejor) break; [x, y] = mejor; xs.unshift([x, y]); }
+    return xs;
+  }
+  // Lo que se ve desde un cuadro, hasta r de distancia: los muros, las casas y lo que diga «tapa» cortan la vista
+  function ve(id, cols, filas, [x0, y0], r, tapa) {
+    const p = plano(id), xs = new Set(), corta = (x, y) => { const q = p?.g[y]?.[x]; return q === '#' || q === 'c' || tapa(x, y); };
+    for (let y = Math.max(0, y0 - r); y <= Math.min(filas - 1, y0 + r); y++) for (let x = Math.max(0, x0 - r); x <= Math.min(cols - 1, x0 + r); x++) {
+      if ((x - x0) ** 2 + (y - y0) ** 2 > (r + .5) ** 2) continue;
+      const n = Math.max(Math.abs(x - x0), Math.abs(y - y0)); let bien = true;
+      for (let i = 1; i < n && bien; i++) if (corta(Math.round(x0 + (x - x0) * i / n), Math.round(y0 + (y - y0) * i / n))) bien = false;
+      if (bien) xs.add(y * cols + x);
+    }
+    return xs;
+  }
+  return { camino, ve, LISTA: LISTA.map(([g, xs]) => [g, xs.map(([id, n]) => [id, n])]), hay: id => id in POR, plano, libre, dibuja, imagen, alcance, W, H };
 })();

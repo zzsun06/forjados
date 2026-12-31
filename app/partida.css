@@ -6,7 +6,7 @@ body.jugando { overflow: hidden; }
 .j-suelo, .j-pasos, .j-fichas, .j-fx { position: absolute; inset: 0; } .j-fx, .j-pasos { pointer-events: none; }
 .j-suelo { background: #3f5a30 0 0 / 100% 100%; }
 .j-suelo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0004 1px, transparent 1px) 0 0 / var(--l) var(--l), linear-gradient(90deg, #0004 1px, transparent 1px) 0 0 / var(--l) var(--l); }
-.j-pasos i { position: absolute; left: calc(var(--x) * var(--l)); top: calc(var(--y) * var(--l)); width: calc(var(--w) * var(--l)); height: calc(var(--h) * var(--l)); border: 2px solid #8ab4f8; border-radius: 10px; background: #8ab4f826; box-shadow: inset 0 0 30px #8ab4f855; animation: j-late 1.4s infinite alternate ease-in-out; } @keyframes j-late { from { opacity: .55; } }
+.j-pasos { animation: j-late 1.4s infinite alternate ease-in-out; } .j-pasos i { position: absolute; left: calc(var(--x) * var(--l) + 1px); top: calc(var(--y) * var(--l) + 1px); width: calc(var(--l) - 2px); height: calc(var(--l) - 2px); border: 1px solid #a8c8ff; border-radius: 5px; background: #6fa4ff4d; } @keyframes j-late { from { opacity: .55; } }
 
 /* las fichas */
 .j-f { position: absolute; left: calc(var(--x) * var(--l)); top: calc(var(--y) * var(--l)); width: var(--l); height: var(--l); padding: 3px; z-index: 2; transition: left .3s ease-in-out, top .3s ease-in-out; }
@@ -69,3 +69,6 @@ body.jugando { overflow: hidden; }
 @media (max-height: 480px) and (min-width: 560px) { .j-hud { grid-template-columns: 220px 1fr; align-items: center; gap: 6px 10px; padding-top: 12px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); } .j-master, .j-modo, .j-vacia { grid-column: 1 / -1; } .j-yo { padding: 5px 8px 5px 5px; } .j-ret img, .j-ret svg:not(.ico) { width: 46px; height: 46px; } .j-quien b { font-size: 18px; } .j-quien small { display: none; } .j-a { min-height: 54px; } .j-master .j-a { min-height: 38px; } .j-modo { padding-block: 3px; } .j-dial { bottom: 84px; } } /* el móvil tumbado */
 body.jugando #aviso { bottom: auto; top: 26%; }
 @media (max-width: 700px) { .j-cron { width: 50vw; font-size: 13.5px; } .j-dados > div { max-width: 42vw; } }
+/* elegir mapa */
+.j-ancha > section { max-width: 1000px; } .j-mapas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 12px; margin-top: 12px; } .j-mapas button { padding: 6px; border-radius: 12px; background: var(--alto); border: 2px solid transparent; } .j-mapas .aqui { border-color: #ffd479; } .j-mapas span { display: block; aspect-ratio: 2; border-radius: 8px; overflow: hidden; background: #101010; } .j-mapas canvas { width: 100%; height: 100%; display: block; animation: aparece .3s; } .j-mapas b { display: block; padding: 7px 5px 3px; }
+.j-ancha .cuerpo { overflow-x: hidden; } .j-suelo { transition: filter .5s; } .j-tab.espera .j-suelo { filter: brightness(0); }

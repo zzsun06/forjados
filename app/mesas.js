@@ -187,7 +187,7 @@ window.MESAS = (() => {
         if (k.length !== 8) throw new Error('El código tiene 8 letras y números.');
         await unirse(k);
       },
-      async mz_copia() { const x = laDeAhora(); const t = `Juega conmigo a «${x.nombre}» en Forjados en la Taberna: https://zzsun06.github.io/forjados/app/?p=${x.id}\nSi te pide un código, es ${x.id}`; if (navigator.share && innerWidth < 900) try { return await navigator.share({ text: t }); } catch (e) { if (e.name === 'AbortError') return; } await navigator.clipboard.writeText(t); aviso('Copiada. Pégala en vuestro chat.'); },
+      async mz_copia() { const x = laDeAhora(); const t = `Juega conmigo a «${x.nombre}» en Forjados en la Taberna: https://zzsun06.github.io/forjados/app/?p=${x.id}\nSi te pide un código, es ${x.id}`; if (window.Movil?.comparteTexto?.(t)) return; if (navigator.share && innerWidth < 900) try { return await navigator.share({ text: t }); } catch (e) { if (e.name === 'AbortError') return; } await navigator.clipboard.writeText(t); aviso('Copiada. Pégala en vuestro chat.'); },
       async mz_heroe() {
         const x = laDeAhora(), ya = await mios(x.id);
         if (!S.r.personajes.length) { aviso('Primero crea un héroe.'); return ve('crear'); }

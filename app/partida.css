@@ -119,3 +119,4 @@ body.jugando #aviso { bottom: auto; top: 26%; }
 .j-estados { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px; margin-bottom: 12px; } .j-estados button { display: flex; align-items: center; gap: 11px; padding: 9px 11px; border-radius: 11px; background: var(--alto); border: 2px solid transparent; } .j-estados [aria-pressed=true] { border-color: var(--k); background: color-mix(in srgb, var(--k) 25%, var(--alto)); } .j-estados i { font-style: normal; font-size: 25px; } .j-estados b, .j-estados small { display: block; line-height: 1.2; }
 .j-escena { display: grid; gap: 5px; } .j-escena small { display: block; padding: 0 5px 4px; }
 @media (max-width: 700px) { .j-cab .j-mis span { font-size: 13px; } .j-cab .j-mis .ico, .j-cab [data-a=sonido] { display: none; } }
+.j-master .j-a.viaje { background: #2f6f4a; border-color: #7fd08a; }

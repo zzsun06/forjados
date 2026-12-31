@@ -5,4 +5,4 @@ window.FIREBASE = {
   projectId: 'forjados-en-la-taberna',
   appId: '1:796215587959:web:e0702a5b08fd921f1b0272',
 };
-window.CON_GOOGLE = false; // el botón de Google: antes hay que activarlo en la consola, en Authentication
+window.CON_GOOGLE = true; // el botón de Google. También tiene que estar activado en la consola, en Authentication

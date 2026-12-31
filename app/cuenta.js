@@ -35,12 +35,12 @@ window.CUENTA = (() => {
   const val = n => puerta.querySelector(`[name=${n}]`)?.value.trim() || '';
   function pideEntrar() {
     const nueva = modo === 'nueva';
-    marco(`<h1>${nueva ? 'Crear tu cuenta' : 'Entrar'}</h1><p>De momento solo entra la gente invitada. Si es tu primera vez, crea la cuenta y espera a que te dejen pasar.</p>
+    marco(`<h1>${nueva ? 'Crear tu cuenta' : 'Entrar'}</h1><p>De momento solo entra la gente invitada. Si es tu primera vez, espera a que te dejen pasar. En este aparato solo tendrás que entrar una vez.</p>
       ${window.CON_GOOGLE ? '<button type="button" class="google">Seguir con Google</button><p class="o">o con tu correo</p>' : ''}
       <form>${nueva ? '<label>Tu nombre<input name="nombre" maxlength="40" autocomplete="nickname" required></label>' : ''}<label>Correo<input name="correo" type="email" maxlength="200" autocomplete="email" required></label>
       <label>Contraseña<input name="clave" type="password" minlength="8" autocomplete="${nueva ? 'new-password' : 'current-password'}" required></label><button type="submit" class="si">${nueva ? 'Crear la cuenta' : 'Entrar'}</button></form>
       <div class="otros"><button type="button" class="cambia">${nueva ? 'Ya tengo cuenta' : 'Crear una cuenta'}</button>${nueva ? '' : '<button type="button" class="olvido">He olvidado la contraseña</button>'}</div>`);
-    alPulsar('.google', () => au.signInWithPopup(auth, new au.GoogleAuthProvider()));
+    alPulsar('.google', () => { const g = new au.GoogleAuthProvider(); g.setCustomParameters({ prompt: 'select_account' }); return au.signInWithPopup(auth, g); }); // siempre deja elegir la cuenta, por si el aparato es de varios
     alPulsar('.cambia', () => { modo = nueva ? 'entrar' : 'nueva'; pideEntrar(); });
     alPulsar('.olvido', async () => {
       if (!val('correo')) return dice('Escribe arriba tu correo y vuelve a pulsar.');

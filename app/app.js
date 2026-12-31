@@ -187,8 +187,11 @@ document.addEventListener('keydown', ev => {
 
 // ------------------------------------------------------------ la app instalada en Android: botón de atrás y ficheros que mandan otras apps
 window.atras = () => {
+  const p = $('#puerta .cierra');
+  if (p) { p.click(); return true; }
   const c = $$('.capa').pop();
   if (c) { if (!c.classList.contains('quieta')) cierra(c); return true; }
+  if (window.PARTIDA?.atras()) return true;
   if (!S.ruta || S.ruta[0] === 'inicio') return false;
   if (S.ruta[0] === 'crear' && S.borr.crear?.modo === 'dibujos' && S.borr.crear.raza) { A.crear_atras(); return true; }
   if (history.length > 1) history.back(); else ve('inicio');

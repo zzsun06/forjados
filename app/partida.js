@@ -130,7 +130,7 @@ window.PARTIDA = (() => {
     if (!p) return;
     if (!a) { J.porver.shift(); return pinta1(); }
     const cerca = todas().filter(f => visible(f) && (f.id === p.a || p.z && lejos(f, a) <= 4)).sort((q, r) => lejos(q, a) - lejos(r, a));
-    const e = capa(h`<p><b>${p.quien}</b> lanza <b>${p.nombre}</b>: ${p.n} de daño${p.e && ` de ${p.e}`}. ${p.cd && `Quien tenga que salvarse necesita ${p.cd} o más.`}</p><div class="j-reparte">${cerca.map(f => { const x = datos(f); return h`<label>${foto(x.svg)}<span><b>${x.n}</b><small>${f.id === p.a ? 'Es a quien apunta' : `A ${metros(lejos(f, a))}`}</small></span>${elige('d-' + f.id, [['1', 'Todo'], ['.5', 'La mitad'], ['0', 'Nada']], f.id === p.a || x.k === 'enemigo' && f.k !== undefined ? '1' : '0')}</label>`; })}</div>`, { titulo: 'Reparte el daño', pie: h`${boton('cerrar', '', 'Luego', 'suave')}${boton('pt_reparte', 'ok', 'Aplicar')}` });
+    const e = capa(h`<p><b>${p.quien}</b> lanza <b>${p.nombre}</b>: ${p.n} de daño${p.e && ` de ${p.e}`}. ${p.cd > 0 && `Quien tenga que salvarse necesita ${p.cd} o más.`}</p><div class="j-reparte">${cerca.map(f => { const x = datos(f); return h`<label>${foto(x.svg)}<span><b>${x.n}</b><small>${f.id === p.a ? 'Es a quien apunta' : `A ${metros(lejos(f, a))}`}</small></span>${elige('d-' + f.id, [['1', 'Todo'], ['.5', 'La mitad'], ['0', 'Nada']], f.id === p.a || x.k === 'enemigo' && f.k !== undefined ? '1' : '0')}</label>`; })}</div>`, { titulo: 'Reparte el daño', pie: h`${boton('cerrar', '', 'Luego', 'suave')}${boton('pt_reparte', 'ok', 'Aplicar')}` });
     e.p = p;
   }
   function pasaTurno() {
@@ -263,9 +263,12 @@ window.PARTIDA = (() => {
     }
     p.style.setProperty('--x', x); p.style.setProperty('--y', y);
   }
+  const medioLibre = () => [$('.j-campo').clientWidth / 2, Math.max(150, ($('.j-hud').offsetTop + 130) / 2)]; // el centro de lo que se ve, entre la cabecera y el menú de abajo
   function centra(id, ya) {
-    const f = ficha1(id) || J.s?.fs[0], c = $('.j-campo');
-    if (f && c) c.scrollTo({ left: (f.xy[0] + .5) * J.l - c.clientWidth / 2, top: (f.xy[1] + .5) * J.l - c.clientHeight / 2 + 40, behavior: ya ? 'auto' : 'smooth' });
+    const f = ficha1(id) || J.s?.fs[0], c = $('.j-campo'), t = $('.j-tab');
+    if (!f || !c) return;
+    const [x, y] = medioLibre();
+    c.scrollTo({ left: t.offsetLeft + (f.xy[0] + .5) * J.l - x, top: t.offsetTop + (f.xy[1] + .5) * J.l - y, behavior: ya ? 'auto' : 'smooth' });
   }
   function pintaCab() {
     const s = J.s, t = s.turno;
@@ -408,7 +411,7 @@ window.PARTIDA = (() => {
     async pt_vuelve() { J.salida = ''; await entra(false); recoge(); },
     pt_sale() { J.salida = J.s.ini; cierraJuego(); return pinta(true); },
     async pt_fin() { if (!await pregunta('¿Acabar por hoy?', 'Se guarda todo: el tablero, los personajes y la bolsa de cada uno. Otro día tocas «Seguir la partida».', 'Guardar y acabar')) return; J.s.fase = 'fin'; J.s.dial = null; await guarda(true); cierraJuego(); await pinta(true); aviso('Partida guardada.'); },
-    pt_zoom(d) { const c = $('.j-campo'), k = J.l; J.l = entre(J.l + 12 * d.n, 28, 110); const px = (c.scrollLeft + c.clientWidth / 2) / k, py = (c.scrollTop + c.clientHeight / 2) / k; pinta1(); c.scrollTo(px * J.l - c.clientWidth / 2, py * J.l - c.clientHeight / 2); },
+    pt_zoom(d) { const c = $('.j-campo'), e = $('.j-tab'), k = J.l, [x, y] = medioLibre(), px = (c.scrollLeft + x - e.offsetLeft) / k, py = (c.scrollTop + y - e.offsetTop) / k; J.l = entre(J.l + 12 * d.n, 28, 110); pinta1(); c.scrollTo(e.offsetLeft + px * J.l - x, e.offsetTop + py * J.l - y); },
     pt_mira(d) { J.elegida = d.id; J.modo = null; pinta1(); centra(d.id); },
     pt_nada() { J.modo = null; pinta1(); },
     pt_mueve() { J.modo = J.modo?.que === 'mueve' ? null : { que: 'mueve', id: J.elegida }; pinta1(); },
@@ -464,7 +467,7 @@ window.PARTIDA = (() => {
       const e = b.closest('.capa'), base = lee(e, 'f'), k = lee(e, 'k'), n = lee(e, 'n').trim() || base || 'Alguien', cuantos = entre(parseInt(lee(e, 'c')) || 1, 1, 12), oculta = $('[name=oculta]', e).checked;
       const x = base ? await pide('mesa_ficha', { ident: x1().camp, nombre: base }) : { ca: 10, pg: 10, vel: '9 m', ataques: [] };
       if (J.s.fs.length + J.m.ocultas.length + cuantos > 90) throw new Error('El tablero está lleno. Quita a alguien antes.');
-      const c = $('.j-campo'), cx = entre(Math.floor((c.scrollLeft + c.clientWidth / 2) / J.l), 0, J.s.cols - 1), cy = entre(Math.floor((c.scrollTop + c.clientHeight / 2) / J.l) - 2, 0, J.s.filas - 1);
+      const c = $('.j-campo'), z = $('.j-tab'), [mx, my] = medioLibre(), cx = entre(Math.floor((c.scrollLeft + mx - z.offsetLeft) / J.l), 0, J.s.cols - 1), cy = entre(Math.floor((c.scrollTop + my - z.offsetTop) / J.l) - 2, 0, J.s.filas - 1);
       for (let i = 1; i <= cuantos; i++) {
         const f = { id: nuevoId(), t: 'n', n: cuantos > 1 ? `${n} ${i}` : n, f: base || n, k, v: 1, xy: hueco(entre(cx + (cuantos > 1 ? (i - 1) % 4 * 2 - 3 : 0), 0, J.s.cols - 1), entre(cy + Math.floor((i - 1) / 4) * 2, 0, J.s.filas - 1)) };
         J.m.pers[f.id] = { pg: x.pg, max: x.pg, ca: x.ca, vel: x.vel, at: x.ataques, ini: x.car?.find(y => y[0] === 'DES')?.[3] || 0 };
@@ -522,6 +525,12 @@ window.PARTIDA = (() => {
 
   return {
     llega, heroes, sucesos, cierra: () => { cierraJuego(); J.c = null; J.s = null; J.m = null; }, get abierta() { return J.abierta; },
+    atras() { // el botón de atrás de Android: quita lo que hay por encima y, si no hay nada, sale del tablero sin acabar la partida
+      if (!J.abierta) return false;
+      const i = $('.j-intro:not(.sale)');
+      if (i) i.click(); else if (J.modo) A.pt_nada(); else A.pt_sale().catch(e => console.error(e));
+      return true;
+    },
     boton(x) { // en la sala de espera
       const s = J.c === x.id && J.s, va = s?.fase === 'juego';
       return D().dirijo(x) ? h`<section class="panel j-llama"><h2>${va ? 'La partida está en marcha' : s ? 'Tenéis una partida guardada' : 'Empezar a jugar'}</h2><p>${va || s ? 'El tablero, los personajes y la bolsa de cada uno están como los dejasteis.' : 'Se abre el tablero en la pantalla de todos. Tú mueves a los personajes y a los enemigos, y cada jugador a su héroe.'}</p>${boton(va ? 'pt_vuelve' : 'pt_empieza', 'espada', va ? 'Volver al tablero' : s ? 'Seguir la partida' : 'Empezar la partida', 'grande')}</section>`

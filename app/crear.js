@@ -15,7 +15,7 @@ function asistente() {
   if (paso === 'final') {
     const l = r.linajes.find(x => x.k === w.linaje), cara = w.cara || caraDe(l || r, w);
     return h`${cab}${migas}<section class="estreno" style="--c:${c.color}"><div class="rayos"></div>${foto(cara, 'retrato')}${foto(c.svg, 'emblema')}</section>
-    <section class="panel" id="f-crear">${campo('Nombre', entrada('nombre', w.nombre, 'maxlength="60" placeholder="Si lo dejas vacío, lo pone la app"'))}<div class="dos">${campo('Nivel', h`<div class="mas-menos"><button type="button" data-a="crear_nivel" data-n="-1" aria-label="Menos">−</button>${entrada('nivel', w.nivel, 'inputmode="numeric" maxlength="2"')}<button type="button" data-a="crear_nivel" data-n="1" aria-label="Más">+</button></div>`)}${donde}</div>${boton('crear_ok', 'ok', 'Crear personaje', 'grande ancho')}<p class="nota">La subclase la eliges tú al llegar al nivel 3.</p></section>`;
+    <section class="panel" id="f-crear">${campo('Nombre', entrada('nombre', w.nombre, 'maxlength="60" placeholder="Si lo dejas vacío, lo pone la app"'))}<div class="dos">${campo('Nivel', h`<div class="mas-menos"><button type="button" data-a="crear_nivel" data-n="-1" aria-label="Menos">−</button>${entrada('nivel', w.nivel, 'inputmode="numeric" maxlength="2"')}<button type="button" data-a="crear_nivel" data-n="1" aria-label="Más">+</button></div>`)}${donde}</div>${boton('crear_ok', 'ok', 'Crear personaje', 'grande ancho')}<p class="nota">Si empieza por encima del nivel 1, eliges lo de cada nivel, uno a uno.</p></section>`;
   }
   const xs = (paso === 'raza' ? T.razas : paso === 'linaje' ? r.linajes : T.clases).filter(x => fans || !x.extra);
   const una = x => paso === 'clase' ? h`<button type="button" class="pieza clase" style="--c:${x.color}" data-a="crear_pon" data-k="clase" data-v="${x.k}">${foto(x.cara)}<b>${w.fem ? x.fem : x.k}${x.extra && ' ★'}</b><small>${x.frase}</small></button>` : h`<button type="button" class="pieza" data-a="crear_pon" data-k="${paso}" data-v="${x.k}">${foto(caraDe(x, w))}<b>${w.fem && x.fem ? x.fem : x.k}${x.extra && ' ★'}</b></button>`;
@@ -31,7 +31,7 @@ async function estrena(r) {
   const p = heroe(r.id);
   aviso(`${p.nombre} ya está en tu archivador.${r.avisos?.length ? ' ' + r.avisos.join(' ') : ''}`);
   if (r.cambios?.length) S.nuevas = { id: r.id, t: `Adaptado a ${campana(p.campana)?.nombre}`, xs: r.cambios };
-  if (r.falta) empiezaElegir({ ident: r.id, n: 3, clave: 'subclase' });
+  if (r.desde) empiezaElegir({ ident: r.id, n: r.desde, modo: 'varios' });
 }
 
 // ------------------------------------------------------------ elegir paso a paso (subclase, subir de nivel, repasar)
@@ -44,6 +44,8 @@ async function empiezaElegir(d) {
 }
 function pintaPaso(d) {
   E.d = d;
+  $('header h2', E.capa).textContent = d.titulo_v;
+  if (d.clave === 'nivel') return pintaNivel(d);
   E.m = new Set(d.ahora);
   E.a = [];
   E.b = '';
@@ -56,6 +58,14 @@ function pintaPaso(d) {
   $('footer', c).innerHTML = h`${d.atras && boton('paso_atras', 'atras', 'Atrás', 'suave')}<span class="cuenta"></span>${d.solo && boton('paso_solo', 'azar', 'Elige por mí', 'suave')}${boton('paso_ok', 'ok', k === 'subclase' ? 'Elegir' : d.paso === d.total ? 'Listo' : 'Siguiente')}`.t;
   $('.cuerpo', c).scrollTop = 0;
   pintaOpciones();
+}
+// Lo que se gana, en tarjetas: lo que cambia de número y lo que hace cada cosa nueva
+const tarjetas = xs => h`<ul class="logros">${xs.map((x, i) => h`<li class="${x.b != null ? 'num-l' : x.mejora ? 'mejora-l' : ''}" style="--i:${Math.min(i, 14)}"><i>${ico(x.i)}</i><span><b>${x.t}</b>${x.d && h`<small>${x.d}</small>`}</span>${x.b != null ? h`<em><s>${x.a}</s>${x.b}</em>` : x.mejora ? h`<em>Mejora</em>` : x.n > 0 ? h`<em>Nivel ${x.n}</em>` : x.nuevo && h`<em>Nuevo</em>`}</li>`)}</ul>`;
+function pintaNivel(d) { // al empezar con más de un nivel, cada uno se abre con lo que trae
+  const c = E.capa;
+  $('.cuerpo', c).innerHTML = h`<div class="abre-nivel">${foto(d.svg, 'retrato')}<div class="numerazo" role="img" aria-label="Nivel ${d.n}"><s>${d.n - 1}</s><b>${d.n}</b></div><h3>Llega al nivel ${d.n}</h3><p>${d.quedan ? `Esto lo ganas solo. Después eliges ${d.quedan === 1 ? 'una cosa' : `${d.quedan} cosas`}.` : 'En este nivel no hay nada que elegir, pero ganas todo esto.'}</p></div>${tarjetas(d.logros)}`.t;
+  $('footer', c).innerHTML = h`${d.atras && boton('paso_atras', 'atras', 'Atrás', 'suave')}<span class="cuenta">${d.hasta > 2 && `Nivel ${d.n} de ${d.hasta}`}</span>${boton('paso_todo', 'azar', 'Elige todo por mí', 'suave')}${boton('paso_nivel', 'ok', d.quedan ? 'Elegir' : d.n < d.hasta ? 'Siguiente nivel' : 'Listo')}`.t;
+  $('.cuerpo', c).scrollTop = 0;
 }
 function pintaOpciones() {
   const d = E.d, k = d.clave, C = S.t.caract, b = normal(E.b);
@@ -111,8 +121,8 @@ async function acaba(r, id) {
 }
 function fiesta(r, { color, clase }) {
   suena('nivel');
-  const e = capa(h`<div class="fiesta">${fondo(clase)}<div class="haces"></div>${Array.from({ length: 22 }, (_, i) => h`<i style="--a:${i * 360 / 22}deg;--d:${(i % 5) * 60}ms"></i>`)}<div class="rayos"></div>${foto(r.svg, 'retrato')}${r.nivel && h`<div class="numerazo" role="img" aria-label="Nivel ${r.nivel}">${r.sube && r.nivel > 1 && h`<s>${r.nivel - 1}</s>`}<b>${r.nivel}</b></div>`}<h2>${r.titulo}</h2><ul>${r.cambios.slice(0, 7).map((c, i) => h`<li style="--i:${i}">${c}</li>`)}</ul>${boton('cerrar', '', 'Seguir', 'grande')}</div>`, { titulo: r.titulo, clase: 'fiestaza', color });
-  $('.bt', e).focus();
+  const e = capa(h`<div class="fiesta">${fondo(clase)}<div class="haces"></div>${Array.from({ length: 22 }, (_, i) => h`<i style="--a:${i * 360 / 22}deg;--d:${(i % 5) * 60}ms"></i>`)}<div class="rayos"></div>${foto(r.svg, 'retrato')}${r.nivel && h`<div class="numerazo" role="img" aria-label="Nivel ${r.nivel}">${r.sube && r.nivel > 1 && h`<s>${r.nivel - 1}</s>`}<b>${r.nivel}</b></div>`}<h2>${r.titulo}</h2>${r.tramos?.length ? (r.tramos.length === 1 ? tarjetas(r.tramos[0].xs) : r.tramos.map(t => h`<details class="tramo" ${r.tramos.length < 5 && new Html('open')}><summary>Nivel ${t.n}</summary>${tarjetas(t.xs)}</details>`)) : h`<ul>${r.cambios.slice(0, 7).map((c, i) => h`<li style="--i:${i}">${c}</li>`)}</ul>`}</div>`, { titulo: r.titulo, clase: 'fiestaza', color, pie: boton('cerrar', '', 'Seguir', 'grande ancho') });
+  $('.bt', e).focus({ preventScroll: true });
 }
 
 const A_CREAR = {
@@ -132,5 +142,5 @@ const A_CREAR = {
   asi_modo(d) { E.modo = d.v; pintaOpciones(); }, asi_dote(d) { E.dote = d.v; pintaOpciones(); }, dote_car(d) { E.dcar = d.v; pintaOpciones(); },
   asi(d) { if (+d.n > 0) E.sube.push(d.v); else E.sube.splice(E.sube.indexOf(d.v), 1); pintaOpciones(); },
   trueque(d) { E.par[+d.i] = d.v; pintaOpciones(); }, trueque_no() { E.par = [null, null]; pintaOpciones(); },
-  async paso_ok() { await sigue(await pide('elegido', { clave: E.d.clave, datos: recoge() })); }, async paso_solo() { await sigue(await pide('elegir_solo')); }, async paso_atras() { pintaPaso(await pide('elegir_atras')); },
+  async paso_ok() { await sigue(await pide('elegido', { clave: E.d.clave, datos: recoge() })); }, async paso_nivel() { await sigue(await pide('elegido', { clave: 'nivel', datos: {} })); }, async paso_todo() { await sigue(await pide('elegir_solo', { todo: true })); }, async paso_solo() { await sigue(await pide('elegir_solo')); }, async paso_atras() { pintaPaso(await pide('elegir_atras')); },
 };

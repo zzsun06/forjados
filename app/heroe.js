@@ -103,7 +103,7 @@ const A_HEROE = {
   async foto_quita() { cierraTodo(); await cambia(pide('poner_foto', { ident: id() })); },
   repasar_lista() { cierraTodo(); capa(h`<p>¿Qué nivel quieres repasar?</p><div class="fichas suelta">${S.f.niveles.map(n => h`<button type="button" data-a="repasar" data-n="${n}">Nivel ${n}</button>`)}</div>`, { titulo: 'Repasar elecciones' }); },
   mover() { cierraTodo(); capa(h`<div class="opciones">${S.r.campanas.map(c => opcion('mover_a', 'campanas', c.nombre, `Nivel ${c.nivel}. ${c.temas.join(', ')}`, { v: c.id }, S.f.campana === c.id && 'aqui'))}${opcion('mover_a', 'cerrar', 'Sin campaña', '', { v: '' }, !S.f.campana && 'aqui')}</div>${!S.r.campanas.length && boton('campana_nueva', 'crear', 'Nueva campaña')}`, { titulo: '¿A qué campaña va?' }); },
-  async mover_a(d) { const i = id(), r = await pide('mover', { ident: i, campana: d.v || null }); cierraTodo(); if (r.cambios.length) S.nuevas = { id: i, t: r.titulo, xs: r.cambios }; await refresca(); await pinta(true); aviso(r.titulo + '.'); if (r.falta) await empiezaElegir({ ident: i, n: 3, clave: 'subclase' }); },
+  async mover_a(d) { const i = id(), r = await pide('mover', { ident: i, campana: d.v || null }); cierraTodo(); if (r.cambios.length) S.nuevas = { id: i, t: r.titulo, xs: r.cambios }; await refresca(); await pinta(true); aviso(r.titulo + '.'); if (r.desde) await empiezaElegir({ ident: i, n: r.desde, modo: 'varios' }); },
   async duplicar() { const r = await pide('duplicar', { ident: id() }); cierraTodo(); await refresca(); ve('h-' + r.id); aviso(r.dice); },
   async borrar() {
     const x = S.f;

@@ -98,7 +98,7 @@ const A_FICHEROS = {
   async copiar(d, b) { const c = b.closest('.capa'); try { await navigator.clipboard.writeText(c.texto); aviso('Copiado.'); } catch { $('textarea', c).select(); aviso('Está seleccionado: cópialo con el menú del móvil.'); } },
   // importar
   async importar() { const fs = await eligeFichero(true); if (!fs.length) return; cierraTodo(); await importaVarios(fs); },
-  async ejemplos() { await importa({ texto: await (await fetch('ejemplos.json')).text() }); },
+  async ejemplos() { await importa({ texto: window.CUENTA?.extra?.ejemplos || await (await fetch('ejemplos.json')).text() }); },
   async importar_modo(d, b) { const c = b.closest('.capa'), si = c.alCerrar; if (!!d.v === (c.datos.conservar !== false)) return; c.alCerrar = null; const n = await importa({ ...c.datos, conservar: !!d.v }); cierra(c); if (n) n.alCerrar = si; },
   importar_pegar() { cierraTodo(); capa(area('texto', '', 12, 'Pega una hoja de personaje, cuenta cómo es o pega una copia de la app'), { titulo: 'Pegar un personaje', clase: 'alta', pie: boton('importar_pegar_ok', 'ok', 'Analizar') }); },
   async importar_pegar_ok(d, b) { const e = b.closest('.capa'), c = await importa({ texto: lee(e, 'texto') }); if (c) cierra(e); },

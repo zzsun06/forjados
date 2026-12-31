@@ -8,6 +8,7 @@ const M = {
     return new Promise(async (si, no) => {
       try {
         const r = await fetch('motor.json'), ficheros = await r.json();
+        await window.CUENTA?.trae(ficheros); // en la web, lo que solo se ve con cuenta
         let dado = null, guion = 'trabajo.js';
         if (window.Movil) {
           const trae = async n => (await fetch(n)).blob(), ns = ['pyodide.js', 'pyodide.asm.js', 'pyodide.asm.wasm.bin', 'python_stdlib.zip.bin'];
@@ -42,6 +43,7 @@ const M = {
     return r.r;
   },
 };
+const hayEjemplos = () => !window.CUENTA?.web || !!CUENTA.extra; // en la web llegan con la cuenta
 const pide = (n, d) => M.pide(n, d);
 function progreso(etapa, parte) {
   const x = etapa === 'motor' ? parte * .6 : etapa === 'reglas' ? .62 + parte * .3 : 1;

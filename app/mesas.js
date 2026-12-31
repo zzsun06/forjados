@@ -23,7 +23,7 @@ window.MESAS = (() => {
       T.xs.forEach(x => mios(x.id).catch(() => {}));
       if (T.ver && !mesa(T.ver)) cierraVista();
       repinta(['inicio', 'campanas', 'c', 'z']);
-      cambio();
+      cambio(); PARTIDA.heroes();
       invitado();
     }, e => console.error(e));
   }

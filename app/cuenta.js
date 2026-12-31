@@ -119,6 +119,19 @@ window.CUENTA = (() => {
     pasa();
   }
 
+  // Lo que no va en los ficheros de la web, que los puede bajar cualquiera: los resúmenes de los libros y los héroes de ejemplo.
+  // Se pide una vez con la cuenta ya aprobada, se guarda en el aparato y después se renueva por detrás para la próxima vez
+  C.trae = async ficheros => {
+    if (MOVIL) return;
+    const baja = async () => { const j = (await fs.getDoc(fs.doc(db, 'contenido', 'libros'))).data()?.j; if (j) await local.pon('libros', j); return j; };
+    let j = await local.lee('libros');
+    if (j) baja().catch(e => console.warn(e));
+    else j = await Promise.race([baja().catch(e => console.warn(e)), new Promise(s => setTimeout(s, 12000))]);
+    if (!j) return;
+    C.extra = JSON.parse(j);
+    for (const f of ficheros) if (C.extra.ficheros[f.nombre]) f.texto = C.extra.ficheros[f.nombre];
+  };
+
   async function enMovil() { // la app ya estaba abierta: ahora se junta lo del móvil con lo de la cuenta
     while (!M.abierto) await new Promise(s => setTimeout(s, 50)); // por si la cuenta contesta antes de que la app arranque
     await M.abierto;

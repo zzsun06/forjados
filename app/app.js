@@ -188,6 +188,7 @@ document.addEventListener('keydown', ev => {
 // ------------------------------------------------------------ la app instalada en Android: botón de atrás y ficheros que mandan otras apps
 window.atras = () => {
   if ($('#tuto')) { TUTO.cierra(); return true; }
+  if ($('#taller') && !$('.capa')) { A.tl_sale(); return true; }
   const fin = $('.j-resumen:not(.sale) .bt'); // el resumen del final de la partida tapa todo lo demás
   if (fin) { fin.click(); return true; }
   const p = $('#puerta .cierra');

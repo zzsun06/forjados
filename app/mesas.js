@@ -3,7 +3,7 @@
 // todos ven al grupo, el combate y las tiradas al momento. La hoja buena es siempre la del jugador: el máster se trae copias.
 window.MESAS = (() => {
   const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', MINUTO = 6e4;
-  const T = { xs: [], cargadas: false, mios: {}, ver: null, heroes: [], tiradas: [], vivo: null, fondo: '', fotos: {}, escenas: {}, susurros: [], citas: [], cita: null, puestos: false, ult: {}, extra: {}, sucio: new Set() };
+  const T = { xs: [], cargadas: false, mios: {}, ver: null, heroes: [], tiradas: [], vivo: null, fondo: '', fotos: {}, escenas: {}, mapas: {}, susurros: [], citas: [], cita: null, puestos: false, ult: {}, extra: {}, sucio: new Set() };
   let f, db, yo, suelta = [], luego, turnoCambio = Promise.resolve();
   const M1 = (c, ...x) => f.doc(db, 'mesas', c, ...x), MC = (c, s) => f.collection(db, 'mesas', c, s);
   const mesa = c => T.xs.find(x => x.id === c), dirijo = x => x?.jefe === yo.uid;
@@ -117,7 +117,7 @@ window.MESAS = (() => {
   }
 
   // ------------------------------------------------------------ ver una partida
-  function cierraVista() { suelta.forEach(g => g()); suelta = []; PARTIDA.cierra(); T.ver = null; T.heroes = []; T.tiradas = []; T.vivo = null; T.fondo = ''; T.fotos = {}; T.escenas = {}; T.susurros = []; T.citas = []; T.cita = null; T.puestos = false; }
+  function cierraVista() { suelta.forEach(g => g()); suelta = []; PARTIDA.cierra(); T.ver = null; T.heroes = []; T.tiradas = []; T.vivo = null; T.fondo = ''; T.fotos = {}; T.escenas = {}; T.mapas = {}; T.susurros = []; T.citas = []; T.cita = null; T.puestos = false; }
   function abre(c) {
     if (T.ver === c) return;
     cierraVista();
@@ -126,7 +126,7 @@ window.MESAS = (() => {
     suelta = [
       f.onSnapshot(MC(c, 'heroes'), s => { T.heroes = s.docs.map(d => ({ ...d.data(), id: d.id, x: lee1(d.data().ficha) })).filter(y => y.x); if (!s.metadata?.hasPendingWrites) for (const y of T.heroes) if (y.de === yo.uid && !T.sucio.has(y.id)) (T.extra[c] ||= {})[y.id] = bolsaDe(y.ficha); const primera = !T.puestos; T.puestos = true; PARTIDA.heroes(); if (primera) PARTIDA.sucesos(); repinta(['z']); }, mal),
       f.onSnapshot(f.query(MC(c, 'tiradas'), f.orderBy('cuando', 'desc'), f.limit(60)), s => { T.tiradas = s.docs.map(d => { const y = d.data({ serverTimestamps: 'estimate' }), [, q] = String(y.x || '').match(/⟦([\d:,]+)⟧$/) || []; return { ...y, x: String(y.x || '').replace(/\s*⟦.*$/, ''), ds: q?.split(',').map(z => z.split(':').map(Number)), id: d.id, enviando: !!d.metadata?.hasPendingWrites }; }); PARTIDA.sucesos(); repinta(['z']); }, mal),
-      f.onSnapshot(MC(c, 'vivo'), s => { const y = Object.fromEntries(s.docs.map(d => [d.id, d.data().j])); T.vivo = y.combate ? lee1(y.combate) : null; T.cita = y.cita ? lee1(y.cita) : null; T.fondo = /^data:image\/jpeg;base64,[\w+/=]+$/.test(y.fondo || '') ? y.fondo : ''; T.fotos = Object.fromEntries(Object.entries(y).filter(([k, v]) => k.startsWith('foto-') && /^data:image\/jpeg;base64,[\w+/=]+$/.test(v)).map(([k, v]) => [k.slice(5), v])); T.escenas = Object.fromEntries(Object.entries(y).filter(([k]) => k.startsWith('escena-')).map(([k, v]) => [k.slice(7), lee1(v)]).filter(x => x[1] && Array.isArray(x[1].fs))); PARTIDA.llega(c, y); repinta(['z']); }, mal),
+      f.onSnapshot(MC(c, 'vivo'), s => { const y = Object.fromEntries(s.docs.map(d => [d.id, d.data().j])); T.vivo = y.combate ? lee1(y.combate) : null; T.cita = y.cita ? lee1(y.cita) : null; T.fondo = /^data:image\/jpeg;base64,[\w+/=]+$/.test(y.fondo || '') ? y.fondo : ''; T.fotos = Object.fromEntries(Object.entries(y).filter(([k, v]) => k.startsWith('foto-') && /^data:image\/jpeg;base64,[\w+/=]+$/.test(v)).map(([k, v]) => [k.slice(5), v])); T.escenas = Object.fromEntries(Object.entries(y).filter(([k]) => k.startsWith('escena-')).map(([k, v]) => [k.slice(7), lee1(v)]).filter(x => x[1] && Array.isArray(x[1].fs))); T.mapas = Object.fromEntries(Object.entries(y).filter(([k]) => k.startsWith('mapa-')).map(([k, v]) => [k.slice(5), lee1(v)]).filter(x => x[1] && TABLEROS.descifra(x[1].id) && Array.isArray(x[1].tr))); PARTIDA.llega(c, y); repinta(['z']); }, mal),
       f.onSnapshot(f.query(MC(c, 'susurros'), f.where('entre', 'array-contains', yo.uid)), s => { T.susurros = s.docs.map(d => ({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id })); PARTIDA.susurros(); }, mal),
       f.onSnapshot(MC(c, 'citas'), s => { T.citas = s.docs.map(d => ({ id: d.id, quien: String(d.data().quien), v: String(d.data().v) })); repinta(['z']); }, mal),
     ];
@@ -173,7 +173,7 @@ window.MESAS = (() => {
   return {
     empieza, cambio, tirada, despierta, V: { z: ver }, dentro: { T, mesa, dirijo, cara, tono, M1, MC, mios, pon, quienSoy, subeFondo, get f() { return f; }, get yo() { return yo; } }, // para partida.js
     avisos: () => h`${T.xs.map(pendientes)}`,
-    seccion: () => CUENTA.yo && h`<section class="banda"><div class="fila entre"><h2>Partidas con amigos</h2>${boton('mz_entrar', 'llevar', 'Entrar con un código', 'suave')}</div>${T.xs.length ? h`<div class="lista2">${T.xs.map(filaMesa)}</div>` : h`<p class="nota">Si diriges tú, abre tu campaña y toca «Jugar con amigos». Si juegas, pide el código a quien dirige.</p>`}</section>`,
+    seccion: () => CUENTA.yo && h`<section class="banda"><div class="fila entre"><h2>Partidas con amigos</h2><div class="fila">${boton('av_lista', 'campanas', 'Aventuras listas', 'suave')}${boton('mz_entrar', 'llevar', 'Entrar con un código', 'suave')}</div></div>${T.xs.length ? h`<div class="lista2">${T.xs.map(filaMesa)}</div>` : h`<p class="nota">Si diriges tú, abre tu campaña y toca «Jugar con amigos». Si juegas, pide el código a quien dirige.</p>`}</section>`,
     deCampana: c => { if (!yo) return ''; const x = T.xs.find(y => y.camp === c && dirijo(y)); return x ? boton('ir', 'heroes', 'La partida con amigos', 'suave', { r: 'z-' + x.id }) : boton('mz_crear', 'heroes', 'Jugar con amigos', 'suave', { id: c }); },
     async olvida() { // al borrar la cuenta: mis partidas fuera, y yo fuera de las de los demás
       empieza();

@@ -94,5 +94,5 @@ window.GRUPO = K => {
     pt_descanso() { if (J.s.turno) throw new Error('En pleno combate no se puede descansar.'); capa(h`<div class="opciones">${opcion('pt_descanso_ok', 'fuego', 'Descanso corto', 'Una hora. Recuperan lo que vuelve con un descanso corto', { l: 0 })}${opcion('pt_descanso_ok', 'luna', 'Descanso largo', 'Toda la noche. Recuperan la vida y los hechizos', { l: 1 })}</div>`, { titulo: '¿Descansa el grupo?', clase: 'chica' }); },
     async pt_descanso_ok(d) { const l = +d.l; cierraTodo(); buzon(T().heroes.map(y => ({ para: y.id, que: 'descansa', n: l ? 'largo' : 'corto' }))); if (l) for (const f of J.s.fs) if (f.t === 'h') delete f.est; guarda(); await suceso('@descansa', '', { l }); },
   };
-  return { A, fases, cumple, anima, recoge, deTodos, deMaster, barra, pinta: barraJefe };
+  return { surtido: k => leeGenero(GENERO[k].join('\n')), A, fases, cumple, anima, recoge, deTodos, deMaster, barra, pinta: barraJefe };
 };

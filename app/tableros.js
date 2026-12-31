@@ -51,9 +51,21 @@ window.TABLEROS = (() => {
   // ------------------------------------------------------------ qué hay en cada cuadro
   // '.' suelo, ':' camino, '=' puente, '#' muro, 'a' líquido, 't' árbol, 'c' casa, 'o' cosa que estorba. Lo que se pisa: . : =
   const PISA = '.:=', hechos = {};
+  // Los mapas que dibuja quien dirige caben en su propio nombre: «mio|nombre|tema|cuadros», así les llegan a todos sin subir nada
+  const TEMAS = { pradera: ['Pradera', { s: 'hierba', a: 'rio', arb: 'hierba' }], bosque: ['Bosque', { s: 'bosque', a: 'rio', arb: 'bosque' }], nieve: ['Nieve', { s: 'nieve', a: 'hielo', arb: 'nieve' }], desierto: ['Desierto', { s: 'arena', a: 'rio', arb: 'palma' }], pantano: ['Pantano', { s: 'barro', a: 'pantano', arb: 'muerto' }], mazmorra: ['Mazmorra', { s: 'losa', a: 'oscura', arb: 'muerto' }], cueva: ['Cueva', { s: 'roca', a: 'oscura', arb: 'muerto' }], volcan: ['Volcán', { s: 'ceniza', a: 'lava', arb: 'muerto' }], casa: ['Casa de madera', { s: 'madera', a: 'rio', arb: 'hierba' }] };
+  const PIEZA = { C: 'cofre', M: 'mesa', L: 'columna', H: 'hoguera', E: 'estatua' }, leidos = {};
+  const cifra = (n, tema, g) => `mio|${n.replace(/[|\x00-\x1f]/g, ' ').slice(0, 40)}|${tema}|${g.replace(/(.)\1*/g, m => m[0] + (m.length > 1 ? m.length : ''))}`;
+  function descifra(id) { // null si no es uno de esos o está mal
+    if (typeof id !== 'string' || !id.startsWith('mio|') || id.length > 4000) return null;
+    if (id in leidos) return leidos[id];
+    const [, n, tema, q = ''] = id.split('|'); let g = '';
+    if (/^(?:[.:#atPCMLHE]\d{0,3})+$/.test(q)) for (const [, c, k] of q.matchAll(/(\D)(\d*)/g)) g += c.repeat(k === '' ? 1 : +k);
+    return leidos[id] = Object.hasOwn(TEMAS, tema) && g.length === W * H ? { id, n: n || 'Mi mapa', t: 'propio', tema, p: TEMAS[tema][1], g } : null;
+  }
+  const temaDe = id => { const p = plano(id); return p.tema || Object.keys(TEMAS).find(k => TEMAS[k][1].s === p.p.s) || { salas: 'mazmorra', celdas: 'mazmorra', nave: 'mazmorra', cueva: 'cueva', interior: 'casa' }[p.t] || 'pradera'; };
   function plano(id) {
-    if (hechos[id]) return hechos[id];
-    const d = POR[id];
+    if (Object.hasOwn(hechos, id)) return hechos[id];
+    const d = Object.hasOwn(POR, id) ? POR[id] : descifra(id);
     if (!d) return null;
     const al = semilla('tablero nuevo ' + id), p = d.p, g = Array.from({ length: H }, () => Array(W).fill('.')), cosas = [], casas = [];
     const en = (x, y) => x >= 0 && y >= 0 && x < W && y < H, ver = (x, y) => en(x, y) ? g[y][x] : '#', pon = (x, y, c) => { if (en(x, y)) g[y][x] = c; }, ent = (a, b) => a + Math.floor(al() * (b - a + 1));
@@ -64,7 +76,9 @@ window.TABLEROS = (() => {
     const pasillo = (x0, y0, x1, y1, w = 2, c = '.') => { const t = al() > .5, q = (a, b, l, v) => { for (let i = 0; i <= l; i++) for (let k = 0; k < w; k++) v ? pon(a + k, b + i, c) : pon(a + i, b + k, c); }; const xa = Math.min(x0, x1), ya = Math.min(y0, y1); if (t) { q(xa, y0, Math.abs(x1 - x0) + w - 1, 0); q(x1, ya, Math.abs(y1 - y0) + w - 1, 1); } else { q(x0, ya, Math.abs(y1 - y0) + w - 1, 1); q(xa, y1, Math.abs(x1 - x0) + w - 1, 0); } };
     const senda = (f, ancho, c = ':') => { for (let x = 0; x < W; x++) for (let k = 0; k < ancho; k++) { const y = Math.round(f(x)) + k; if (ver(x, y) !== 'a') pon(x, y, c); } };
     const hazCasa = (x, y, w, h, rota) => { if (rota) { borde(x, y, w, h, '#'); for (let i = 0; i < 7; i++) { const l = ent(0, 3); pon(l < 2 ? ent(x, x + w - 1) : l === 2 ? x : x + w - 1, l > 1 ? ent(y, y + h - 1) : l ? y : y + h - 1, '.'); } } else { caja(x, y, w, h, 'c'); casas.push([x, y, w, h, Math.floor(al() * 5)]); } };
+    const suyas = [];
     const T = {
+      propio() { cada((x, y) => { const q = d.g[y * W + x]; g[y][x] = PIEZA[q] || q === 'P' ? '.' : q; if (PIEZA[q]) cosas.push([PIEZA[q], x, y, al()]); if (q === 'P') suyas.push([[x, y]]); }); },
       campo() {
         if (p.camino) { senda(onda(H / 2 - 1, 3), p.camino + 1); if (p.camino > 1) { const cx = ent(16, 27); for (let y = 0; y < H; y++) for (let k = 0; k < 2; k++) pon(cx + k + Math.round(Math.sin(y * .5)), y, ':'); } }
         if (p.circulo) for (const [cx, r] of [[11, 5], [30, 7]]) for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; if (i % 4) cosas.push(['menhir', Math.round(cx + r * Math.cos(a)), Math.round(H / 2 + r * .9 * Math.sin(a))]); }
@@ -145,7 +159,7 @@ window.TABLEROS = (() => {
     if (['cueva', 'salas', 'laberinto'].includes(d.t)) cada((x, y, q) => { if (PISA.includes(q) && !mejor.has(y * W + x)) g[y][x] = '#'; });
     let entrada = null; for (let x = 1; x < W && !entrada; x++) for (const y of [10, 11, 9, 12, 8, 13, 7, 14, 6, 15, 5, 16]) if (mejor.has(y * W + x)) { entrada = [x, y]; break; } // por la izquierda, a media altura
     // puertas: huecos estrechos en un muro que dan a un sitio más ancho
-    const puertas = [];
+    const puertas = suyas;
     if (['salas', 'interior', 'celdas'].includes(d.t)) {
       const prueba = (celdas, lados) => { if (puertas.length < 9 && celdas.every(([x, y]) => ver(x, y) === '.' && x > 0 && x < W - 1 && y > 0 && y < H - 1) && lados.every(xs => xs.every(([x, y]) => PISA.includes(ver(x, y)))) && puertas.every(q => q.every(([a, b]) => celdas.every(([x, y]) => Math.abs(a - x) + Math.abs(b - y) > 4)))) puertas.push(celdas); };
       for (let x = 2; x < W - 2; x++) for (let y = 1; y < H - 1; y++) for (const n of [1, 2, 3]) {
@@ -241,5 +255,5 @@ window.TABLEROS = (() => {
     }
     return xs;
   }
-  return { camino, ve, LISTA: LISTA.map(([g, xs]) => [g, xs.map(([id, n]) => [id, n])]), hay: id => id in POR, plano, libre, dibuja, imagen, alcance, W, H };
+  return { camino, ve, LISTA: LISTA.map(([g, xs]) => [g, xs.map(([id, n]) => [id, n])]), hay: id => Object.hasOwn(POR, String(id)) || !!descifra(id), TEMAS: Object.entries(TEMAS).map(([k, x]) => [k, x[0]]), colores: k => [SUELO[TEMAS[k][1].s][0], AGUA[TEMAS[k][1].a][0]], cifra, descifra, temaDe, plano, libre, dibuja, imagen, alcance, W, H };
 })();

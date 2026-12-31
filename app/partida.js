@@ -484,7 +484,7 @@ window.PARTIDA = (() => {
       if (J.c !== T().ver || !J.c) throw new Error('Un momento, todavía estoy abriendo la partida.');
       const x = x1(), antes = J.s;
       J.s = antes ? { ...antes, ini: nuevoId(), fase: 'juego', titulo: x.nombre, veces: (antes.veces || 1) + 1 } : { ini: nuevoId(), fase: 'juego', titulo: x.nombre, veces: 1, fondo: 'claro', cols: TABLEROS.W, filas: TABLEROS.H, fs: [], turno: null, dial: null, buzon: [] };
-      J.m = { pers: {}, ocultas: [], ...J.m, vistos: T().tiradas.map(y => y.id), hasta: 0, nube: 1 }; // lo que ya había no cuenta
+      J.m = { pers: {}, ocultas: [], ...J.m, vistos: T().tiradas.map(y => y.id), hasta: 0, nube: 1 }; sucesos(); // lo que ya había no cuenta
       await V.traeMisiones().catch(e => console.error(e));
       heroes(); cierraJuego();
       await guarda(true);
@@ -494,7 +494,7 @@ window.PARTIDA = (() => {
       if (J.c !== T().ver || !J.c) throw new Error('Un momento, todavía estoy abriendo la partida.');
       const x = x1();
       J.s = { titulo: x.nombre, veces: 0, fondo: 'claro', cols: TABLEROS.W, filas: TABLEROS.H, fs: [], turno: null, dial: null, buzon: [], ...J.s, ini: nuevoId(), fase: 'prepara' };
-      J.m = { pers: {}, ocultas: [], ...J.m, vistos: T().tiradas.map(y => y.id), hasta: 0, nube: 1 };
+      J.m = { pers: {}, ocultas: [], ...J.m, vistos: T().tiradas.map(y => y.id), hasta: 0, nube: 1 }; sucesos();
       await V.traeMisiones().catch(e => console.error(e));
       heroes(); await guarda(true); await entra(false); aviso('Solo lo ves tú. Cuando esté listo, toca «Empezar con todos».');
     },
@@ -586,19 +586,19 @@ window.PARTIDA = (() => {
       J.s.buzon = J.s.buzon.slice(-80); cierraTodo(); guarda(); recoge();
     },
     pt_lugar() {
-      const L = TABLEROS.LISTA, g = J.grupo, propio = g >= L.length;
+      const L = TABLEROS.LISTA, g = J.grupo, propio = g > L.length, mios = g === L.length;
       cierraTodo();
-      const e = capa(h`<p>Viajan los héroes y sus aliados. Los demás se quedan, y si volvéis estarán como los dejasteis.</p><div class="fichas" role="group">${[...L.map(y => y[0]), 'Pequeños y tuyos'].map((n, i) => h`<button type="button" data-a="pt_grupo" data-i="${i}" aria-pressed="${i === g ? 'true' : 'false'}">${n}</button>`)}</div>
+      const e = capa(h`<p>Viajan los héroes y sus aliados. Los demás se quedan, y si volvéis estarán como los dejasteis.</p><div class="fichas" role="group">${[...L.map(y => y[0]), 'Mis mapas', 'Pequeños y fotos'].map((n, i) => h`<button type="button" data-a="pt_grupo" data-i="${i}" aria-pressed="${i === g ? 'true' : 'false'}">${n}</button>`)}</div>
         ${propio ? h`<div class="opciones">${FONDOS.map(([k, t]) => opcion('pt_fondo', 'campanas', t, '24 × 16 cuadros, sin muros', { v: k }, J.s.fondo === k && 'aqui'))}${opcion('pt_imagen', 'fichero', 'Una imagen mía', 'Un mapa tuyo. Lo ven todos', {}, J.s.fondo === 'mia' && 'aqui')}</div>${!TABLEROS.hay(J.s.fondo) && h`<h3>Tamaño</h3><div class="fichas suelta">${[[24, 16, 'Mediano'], [36, 24, 'Grande'], [44, 22, 'Largo']].map(([c, f, t]) => h`<button type="button" data-a="pt_talla" data-c="${c}" data-f="${f}" aria-pressed="${J.s.cols === c ? 'true' : 'false'}">${t}: ${c} × ${f}</button>`)}</div>`}`
-          : h`<div class="j-mapas">${L[g][1].map(([k, t]) => h`<button type="button" data-a="pt_fondo" data-v="${k}" class="${J.s.fondo === k && 'aqui'}"><span data-mapa="${k}"></span><b>${t}${J.s.fondo === k ? ' · Estáis aquí' : J.m.sitios?.[k] ? ' · Ya visitado' : ''}</b></button>`)}</div>`}`, { titulo: 'Cambiar de mapa', clase: 'alta j-ancha', pie: boton('pt_azar', 'azar', 'Uno al azar', 'suave') });
-      (async () => { for (const s of $$('[data-mapa]', e)) { await espera1(20); if (!e.isConnected) return; const c = TABLEROS.dibuja(s.dataset.mapa, .16); c.setAttribute('aria-hidden', 'true'); s.append(c); } })().catch(x => console.error(x)); // las miniaturas, de una en una para no congelar la pantalla
+          : mios ? O.lista() : h`<div class="j-mapas">${L[g][1].map(([k, t]) => h`<button type="button" data-a="pt_fondo" data-v="${k}" class="${J.s.fondo === k && 'aqui'}"><span data-mapa="${k}"></span><b>${t}${J.s.fondo === k ? ' · Estáis aquí' : J.m.sitios?.[k] ? ' · Ya visitado' : ''}</b></button>`)}</div>`}`, { titulo: 'Cambiar de mapa', clase: 'alta j-ancha', pie: boton('pt_azar', 'azar', 'Uno al azar', 'suave') });
+      minis(e);
     },
     pt_fondo(d) { // de un sitio a otro viajan los héroes y sus aliados. Lo demás se queda, y si volvéis está como lo dejasteis
       const s = J.s, m = J.m, nuevo = TABLEROS.hay(d.v);
       if (d.v === s.fondo) { cierraTodo(); return aviso('Ya estáis en ese mapa.'); }
       const van = dejaSitio(), y = m.sitios?.[d.v], vuelve = JSON.parse(JSON.stringify(y || { fs: [], oc: [], tr: [], puertas: {}, abiertos: {}, saltadas: [], visto: '' }));
       Object.assign(s, { fondo: d.v, cols: nuevo ? TABLEROS.W : 24, filas: nuevo ? TABLEROS.H : 16, fs: vuelve.fs, puertas: vuelve.puertas, abiertos: vuelve.abiertos, saltadas: vuelve.saltadas, visto: vuelve.visto, turno: null, dial: null });
-      m.ocultas = vuelve.oc; m.trampas = vuelve.tr; J.modo = null; J.porver = [];
+      m.ocultas = vuelve.oc; m.trampas = y ? vuelve.tr : O.trampas(d.v); J.modo = null; J.porver = [];
       for (const f of van) { f.xy = [-9, -9]; s.fs.push(f); f.xy = hueco(...llegada()); }
       if (!ficha1(J.elegida)) J.elegida = van[0]?.id || '';
       cierraTodo(); guarda(); centra(van[0]?.id);
@@ -656,15 +656,18 @@ window.PARTIDA = (() => {
     for (const y of [...J.s.fs, ...J.m.ocultas]) if (y.id === id || todos && y.t !== 'h' && base(y.n) === base(f.n)) { if (v) y.foto = v; else delete y.foto; }
     cierraTodo(); guarda();
   }
+  // las miniaturas de los mapas, de una en una para no congelar la pantalla
+  async function minis(e) { for (const s of $$('[data-mapa]', e)) { await espera1(20); if (!s.isConnected || s.firstChild) continue; try { const c = TABLEROS.dibuja(s.dataset.mapa, .16); c.setAttribute('aria-hidden', 'true'); s.append(c); } catch (x) { console.error(x); } } }
   function dejaSitio() { // guarda cómo queda el mapa del que os vais y devuelve a los que viajan: los héroes y sus aliados
     const s = J.s, m = J.m, viaja = f => f.t === 'h' || f.k === 'amigo' && !f.fuera;
     if (s.fondo !== 'mia') m.sitios = { ...m.sitios, [s.fondo]: { fs: s.fs.filter(f => !viaja(f)), oc: m.ocultas, tr: m.trampas || [], puertas: s.puertas || {}, abiertos: s.abiertos || {}, saltadas: s.saltadas || [], visto: s.visto || '' } };
     return s.fs.filter(viaja);
   }
-  const V = VIVA({ J, dejaSitio, T, D, jefe, ficha1, todas, visible, datos, heroeDe, mio, suTurno, guarda, suceso, efecto, aplica, hueco, llegada, banda, chispas, pon1, medio, tiembla, alcanza, gasta, camino, lejos, nuevoId, entre, espera1, pinta1, caido, pasaTurno, golpea, ELEMENTOS, LEJOS });
+  const V = VIVA({ guion: k => O.guion(k), J, dejaSitio, T, D, jefe, ficha1, todas, visible, datos, heroeDe, mio, suTurno, guarda, suceso, efecto, aplica, hueco, llegada, banda, chispas, pon1, medio, tiembla, alcanza, gasta, camino, lejos, nuevoId, entre, espera1, pinta1, caido, pasaTurno, golpea, ELEMENTOS, LEJOS });
   const N = GRUPO({ J, T, D, V, jefe, ficha1, visible, datos, heroeDe, mio, guarda, suceso, lejos, nuevoId, entre, caido, extra, hueco, alTurno, chispas, medio, tiembla });
   const C = CHARLA({ J, T, D, jefe, suceso, pinta1: () => pinta1(), repinta: () => pinta(true) });
-  Object.assign(A, N.A, C.A);
+  const O = TALLER({ J, T, D, N, nuevoId, suceso, lugares: g => { if (g != null) J.grupo = g; return A.pt_lugar(); }, minis: () => minis(document), crea: id => MESAS.A.mz_crear({ id }) });
+  Object.assign(A, N.A, C.A, O.A);
   Object.assign(A, V.A);
   const quita1 = (e, i) => { const o = e.bolsa[i]; if (!o) return; if (--o.c <= 0) e.bolsa = e.bolsa.filter(y => y !== o); };
   document.addEventListener('change', ev => { const e = ev.target; if (e.dataset.pt === 'monedas') { extra(e.dataset.id).monedas = entre(parseInt(e.value) || 0, 0, 999999); guardaBolsa(e.dataset.id).catch(x => aviso(x.message, true)); } });

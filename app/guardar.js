@@ -88,14 +88,23 @@ const G = {
       this.oye(db.collection('data/users/' + id));
     } catch { /* sin nube se sigue igual, guardando aquí */ }
   },
-  // Al unir un móvil a una cuenta, si un héroe está en los dos sitios y no es igual, se queda el del móvil: el de la cuenta va a la papelera, con otra clave
+  // Al unir un móvil a una cuenta, si un héroe o una campaña está en los dos sitios y no es igual, se queda lo del móvil: lo de la cuenta va a la papelera, con otra clave
   async aparta(alla) {
+    const ordena = x => JSON.stringify(x, (_, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v), igual = (a, b) => a === b || ordena(JSON.parse(a)) === ordena(JSON.parse(b));
     for (const k in alla) {
+      if (k.startsWith('c-') && this.docs[k]) { // una campaña va en varias fichas: la suya, su texto y sus listas
+        try {
+          const id = k.slice(2), suyas = Object.fromEntries(Object.entries(alla).filter(([q]) => q === k || q.slice(1).startsWith(`-${id}-`)));
+          if (Object.keys(suyas).every(q => !this.docs[q] || igual(suyas[q], this.docs[q]))) continue;
+          const nombre = `${JSON.parse(alla[k]).nombre} (la de la cuenta)`;
+          await PAPELERA.mete('campana', nombre, await pide('apartar', { docs: suyas, ident: id, nombre }));
+        } catch (e) { console.error(e); }
+        continue;
+      }
       if (!k.startsWith('p-') || !this.docs[k] || this.docs[k] === alla[k]) continue;
       try {
-        const p = JSON.parse(alla[k]), aqui = JSON.parse(this.docs[k]), ordena = x => JSON.stringify(x, (_, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v);
-        if (ordena(p) === ordena(aqui)) continue;
-        const nombre = `${p.nombre} (el de la cuenta)`;
+        if (igual(alla[k], this.docs[k])) continue;
+        const p = JSON.parse(alla[k]), nombre = `${p.nombre} (el de la cuenta)`;
         await PAPELERA.mete('heroe', nombre, JSON.stringify({ app: 'Creador de personajes', version: 4, personajes: [{ ...p, id: crypto.randomUUID().replace(/-/g, ''), nombre, campana: null }], campanas: [] }));
       } catch (e) { console.error(e); }
     }
@@ -122,6 +131,7 @@ const G = {
     $('.reclamo.copia')?.remove();
     pintaNube();
     this.sube();
+    window.MESAS?.cambio();
   },
 };
 // Los ajustes llevan también lo inventado (objetos, subclases): al unir dos aparatos se queda lo de los dos

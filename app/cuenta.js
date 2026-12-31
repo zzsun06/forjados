@@ -120,6 +120,7 @@ window.CUENTA = (() => {
   }
 
   async function enMovil() { // la app ya estaba abierta: ahora se junta lo del móvil con lo de la cuenta
+    while (!M.abierto) await new Promise(s => setTimeout(s, 50)); // por si la cuenta contesta antes de que la app arranque
     await M.abierto;
     if (await local.lee('dueno') !== C.yo.uid) { // la primera vez con esta cuenta sube todo lo del móvil, y nada se pierde
       G.pend = new Set(Object.keys(G.docs)); G.quitados = new Set(); G.mezcla = C.yo.uid; // lo que se borró aquí antes de unirse no se borra de la cuenta
@@ -183,8 +184,8 @@ window.CUENTA = (() => {
     cuenta_gente: enEspanol(async () => { const x = await lista(); capa(x, { titulo: 'Quién puede entrar', clase: 'alta gente' }); }),
     cuenta_deja: enEspanol(async (d, b) => { await fs.updateDoc(fs.doc(db, 'gente', d.u), { estado: d.estado }); b.closest('.cuerpo').innerHTML = (await lista()).t; aviso(d.estado === 'dentro' ? 'Ya puede entrar.' : 'Ya no puede entrar.'); }),
     cuenta_salir: enEspanol(async () => {
-      const falta = G.pend.size + G.quitados.size;
-      if (!await pregunta('¿Salir de tu cuenta?', MOVIL ? 'Tus héroes se quedan en este móvil y en tu cuenta, pero dejan de ponerse al día.' : falta ? 'Hay cambios que todavía no han subido. Si sales ahora, se pierden. Espera a tener conexión.' : 'Tus héroes siguen en tu cuenta. De este aparato se borran.', falta && !MOVIL ? 'Salir y perderlos' : 'Salir', falta > 0 && !MOVIL)) return;
+      const falta = G.pend.size + G.quitados.size, mapas = !MOVIL && ((await local.con('x', 'readonly', t => t.getAllKeys())) || []).some(k => /^(mapa|mundo)-/.test(k)) ? ' Los mapas con tu propia imagen solo están en este aparato: esas imágenes se pierden.' : '';
+      if (!await pregunta('¿Salir de tu cuenta?', MOVIL ? 'Tus héroes se quedan en este móvil y en tu cuenta, pero dejan de ponerse al día.' : falta ? 'Hay cambios que todavía no han subido. Si sales ahora, se pierden. Espera a tener conexión.' : 'Tus héroes siguen en tu cuenta. De este aparato se borran.' + mapas, falta && !MOVIL ? 'Salir y perderlos' : 'Salir', falta > 0 && !MOVIL)) return;
       if (MOVIL) delete localStorage[recuerdo]; else await olvidaAqui();
       await au.signOut(auth);
       location.reload();

@@ -19,6 +19,7 @@ window.MESAS = (() => {
     f.onSnapshot(f.query(f.collection(db, 'mesas'), f.where('miembros', 'array-contains', yo.uid)), s => {
       T.xs = s.docs.map(d => ({ ...d.data(), id: d.id }));
       T.cargadas = true;
+      for (const c in T.mios) if (!mesa(c)) delete T.mios[c]; // si me sacan y vuelvo a entrar, se mira otra vez qué hay
       T.xs.forEach(x => mios(x.id).catch(() => {}));
       if (T.ver && !mesa(T.ver)) cierraVista();
       repinta(['inicio', 'campanas', 'c', 'z']);
@@ -51,11 +52,11 @@ window.MESAS = (() => {
   }
   const quienSoy = () => (S.r?.nombre || yo.displayName || 'Alguien').slice(0, 40);
   async function manda() {
-    if (!M.listo || !S.r) return;
+    if (!M.listo || !S.r || G.estado === 'aqui') return; // hasta que no llega lo de la cuenta, lo de este aparato puede ser viejo o no estar
     for (const x of T.xs) {
       for (const i of Object.keys(T.mios[x.id] || {})) {
         if (heroe(i)) await pon(x.id, i);
-        else { await f.deleteDoc(M1(x.id, 'heroes', i)); delete T.mios[x.id][i]; }
+        else if (!(`p-${i}` in G.docs)) { await f.deleteDoc(M1(x.id, 'heroes', i)); delete T.mios[x.id][i]; }
       }
       if (dirijo(x) && campana(x.camp)) await mandaCombate(x);
     }
@@ -117,6 +118,7 @@ window.MESAS = (() => {
   const hace = c => { const s = (Date.now() - (c?.toMillis?.() ?? Date.now())) / MINUTO; return s < 1 ? 'ahora' : s < 60 ? `hace ${Math.floor(s)} min` : `hace ${Math.floor(s / 60)} h`; };
   function ver(c) {
     const x = mesa(c);
+    if (!yo && CUENTA.yo) return vacio('Un momento', 'Abriendo la partida…');
     if (!yo) return vacio('Primero entra en tu cuenta', 'Las partidas con amigos la necesitan.', boton('ir', 'ajustes', 'Ir a Ajustes', '', { r: 'ajustes' }));
     if (!x) return T.cargadas ? vacio('No estás en esta partida', 'Pide el código a quien dirige y entra con él.', boton('mz_entrar', 'llevar', 'Entrar con un código'), boton('ir', 'campanas', 'Ver mis campañas', 'suave', { r: 'campanas' })) : vacio('Un momento', 'Buscando la partida…');
     abre(c);
@@ -149,6 +151,7 @@ window.MESAS = (() => {
     seccion: () => CUENTA.yo && h`<section class="banda"><div class="fila entre"><h2>Partidas con amigos</h2>${boton('mz_entrar', 'llevar', 'Entrar con un código', 'suave')}</div>${T.xs.length ? h`<div class="lista2">${T.xs.map(filaMesa)}</div>` : h`<p class="nota">Si diriges tú, abre tu campaña y toca «Jugar con amigos». Si juegas, pide el código a quien dirige.</p>`}</section>`,
     deCampana: c => { if (!yo) return ''; const x = T.xs.find(y => y.camp === c && dirijo(y)); return x ? boton('ir', 'heroes', 'La partida con amigos', 'suave', { r: 'z-' + x.id }) : boton('mz_crear', 'heroes', 'Jugar con amigos', 'suave', { id: c }); },
     async olvida() { // al borrar la cuenta: mis partidas fuera, y yo fuera de las de los demás
+      empieza();
       for (const x of (await f.getDocs(f.query(f.collection(db, 'mesas'), f.where('miembros', 'array-contains', yo.uid)))).docs) await (x.data().jefe === yo.uid ? borra(x.id) : sale(x.id));
     },
     A: Object.fromEntries(Object.entries({
@@ -178,7 +181,9 @@ window.MESAS = (() => {
         cierraTodo(); await pinta(true);
       },
       async mz_subir() {
-        const x = laDeAhora(), n = Math.min(20, Math.max(x.nivel || 0, ...T.heroes.map(y => num(y.x.nivel, 1, 20, 1))) + 1);
+        const x = laDeAhora();
+        if (T.heroes.every(y => num(y.x.nivel, 1, 20, 1) >= 20)) return aviso('Ya están todos en el nivel 20, el máximo.');
+        const n = Math.min(20, Math.max(x.nivel || 0, ...T.heroes.map(y => num(y.x.nivel, 1, 20, 1))) + 1);
         const n1 = Math.min(...T.heroes.map(y => num(y.x.nivel, 1, 20, 1))) < (x.nivel || 0) ? x.nivel : n;
         if (n1 === x.nivel) return aviso(`Todavía hay quien no ha subido al nivel ${n1}. Espera a que lo hagan.`);
         if (!await pregunta(`¿Subir a todos al nivel ${n1}?`, 'Cada jugador recibe el aviso en su pantalla y elige lo suyo.', 'Subir')) return;

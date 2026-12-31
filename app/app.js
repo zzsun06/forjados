@@ -6,7 +6,8 @@ const S = { r: null, t: null, f: null, tab: 'hoja', q: {}, borr: {}, dados: [] }
 const heroe = id => S.r.personajes.find(p => p.id === id), campana = id => S.r.campanas.find(c => c.id === id);
 async function refresca() { S.r = await pide('resumen'); local.pon('resumen', S.r); }
 async function recarga() {
-  try { S.mid = null; S.r = await pide('cargar', { docs: G.docs }); local.pon('resumen', S.r); if (!$('.capa')) await pinta(); } catch (e) { aviso(e.message, true); }
+  if (M.faltan.size || $('.capa')) { clearTimeout(G.luego); G.luego = setTimeout(recarga, 400); return; } // lo de otro aparato espera a que acabes lo que tienes abierto: si no, se perdería
+  try { S.mid = null; S.r = await pide('cargar', { docs: G.docs }); local.pon('resumen', S.r); if (!$('.capa')) await pinta(true); window.MESAS?.cambio(); } catch (e) { aviso(e.message, true); }
 }
 
 // ------------------------------------------------------------ menú y rutas
@@ -148,7 +149,7 @@ const A = {
   ...AC,
   ...window.CUENTA?.A,
   ...window.MESAS?.A,
-  async papelera_vuelve(d) { const x = (await PAPELERA.lista()).find(y => y.id === d.id); if (!x) return; await pide('importar', { texto: x.j }); await PAPELERA.saca(d.id); S.mid = null; await refresca(); await pinta(true); aviso(`Ha vuelto: ${x.nombre}.`); },
+  async papelera_vuelve(d) { const x = (await PAPELERA.lista()).find(y => y.id === d.id); if (!x) return; const r = await pide('importar', { texto: x.j }); if (r.repetidos?.length) throw new Error(`Ya tienes «${r.repetidos[0]}». Para recuperar este, borra antes el que tienes.`); await PAPELERA.saca(d.id); S.mid = null; await refresca(); await pinta(true); aviso(`Ha vuelto: ${x.nombre}.`); },
   async ajustes_ok() { const e = $('#ajustes'); S.r = await pide('opciones', { nombre: lee(e, 'nombre').trim(), fans: $('[name=fans]', e).checked }); local.pon('resumen', S.r); aviso('Guardado.'); },
 };
 function vigila(e, f) { let t; for (const ev of ['input', 'change']) e.addEventListener(ev, () => { clearTimeout(t); t = setTimeout(() => f().catch(x => aviso(x.message, true)), 350); }); }

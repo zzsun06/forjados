@@ -108,14 +108,15 @@ const A_HEROE = {
   async borrar() {
     const x = S.f;
     cierraTodo();
-    if (!await pregunta(`¿Borrar a ${x.nombre}?`, `${x.clase} de nivel ${x.nivel}. Podrás deshacerlo solo durante unos segundos.`, 'Borrar', true)) return;
+    if (!await pregunta(`¿Borrar a ${x.nombre}?`, `${x.clase} de nivel ${x.nivel}. Podrás recuperarlo durante 30 días en la papelera.`, 'Borrar', true)) return;
     const r = await pide('borrar', { ident: x.id });
     S.copia = r.copia;
+    S.papel = await PAPELERA.mete('heroe', x.nombre, r.copia);
     await refresca();
     ve('heroes');
     aviso(r.dice, false, { a: 'deshacer', t: 'Deshacer' });
   },
-  async deshacer() { if (!S.copia) return; const c = S.copia; S.copia = null; await pide('importar', { texto: c }); await refresca(); await pinta(true); aviso('Ha vuelto.'); },
+  async deshacer() { if (!S.copia) return; const c = S.copia; S.copia = null; await pide('importar', { texto: c }); await PAPELERA.saca(S.papel); await refresca(); await pinta(true); aviso('Ha vuelto.'); },
   async editar() {
     cierraTodo();
     const d = await pide('editar_datos', { ident: id() }), p = d.p;

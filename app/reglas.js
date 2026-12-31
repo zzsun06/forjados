@@ -38,7 +38,7 @@ const M = {
     const r = await new Promise(si => { this.faltan.set(id, si); this.t.postMessage({ id, nombre, datos: JSON.stringify(datos) }); });
     if (r.error) console.error(r.error);
     if (!r.bien) throw new Error(r.dice);
-    if (r.cambios) await G.guarda(r.cambios);
+    if (r.cambios) { await G.guarda(r.cambios); window.MESAS?.cambio(); }
     return r.r;
   },
 };

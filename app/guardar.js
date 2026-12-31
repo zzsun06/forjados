@@ -129,3 +129,21 @@ const COPIA = {
     return `Última copia: ${n <= 0 ? 'hoy' : n === 1 ? 'ayer' : 'el ' + f.toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })}.${this.cambios.size ? ' Desde entonces has cambiado cosas.' : ' Está al día.'}`;
   },
 };
+
+// ------------------------------------------------------------ papelera: lo borrado se queda 30 días, en la cuenta si la hay y si no aquí
+const PAPELERA = {
+  async aqui() { return await local.lee('papelera') || []; },
+  async mete(que, nombre, j) {
+    const x = { id: crypto.randomUUID?.() || String(Date.now()), que, nombre: String(nombre).slice(0, 120), j, cuando: Date.now() };
+    if (window.CUENTA && j.length < 9e5) try { await CUENTA.papelera.mete(x); return x.id; } catch (e) { console.error(e); }
+    await local.pon('papelera', [...await this.aqui(), x]);
+    return x.id;
+  },
+  async lista() {
+    const vale = x => Date.now() - x.cuando < 30 * DIA, aqui = await this.aqui(), alla = window.CUENTA ? await CUENTA.papelera.lista().catch(() => []) : [];
+    if (aqui.some(x => !vale(x))) await local.pon('papelera', aqui.filter(vale));
+    for (const x of alla) if (!vale(x)) CUENTA.papelera.saca(x.id).catch(() => {});
+    return [...aqui, ...alla].filter(vale).sort((a, b) => b.cuando - a.cuando);
+  },
+  async saca(id) { const xs = await this.aqui(); if (xs.some(x => x.id === id)) return local.pon('papelera', xs.filter(x => x.id !== id)); if (window.CUENTA) await CUENTA.papelera.saca(id); },
+};

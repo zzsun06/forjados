@@ -5,7 +5,15 @@
 window.CUENTA = (() => {
   const VER = '13.5.1', DE = n => import(`https://www.gstatic.com/firebasejs/${VER}/firebase-${n}.js`);
   const C = { bd: null, col: null, yo: null, jefe: false };
-  let au, fs, auth, db, pasa, oye, modo = 'entrar';
+  let au, fs, auth, db, pasa, oye, instala, modo = 'entrar';
+  C.esperan = []; C.fallos = [];
+  const visto = []; // los últimos errores, por si alguien pulsa «Algo falla»
+  const apunta = x => { visto.push(`${new Date().toLocaleTimeString('es')} ${String(x?.stack || x).slice(0, 600)}`); if (visto.length > 5) visto.shift(); };
+  const dicho = console.error.bind(console);
+  console.error = (...x) => { x.forEach(apunta); dicho(...x); };
+  addEventListener('error', e => apunta(e.error || e.message));
+  addEventListener('unhandledrejection', e => apunta(e.reason));
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); instala = e; });
   C.lista = new Promise(si => { pasa = si; });
 
   // ------------------------------------------------------------ la pantalla de la puerta
@@ -76,6 +84,7 @@ window.CUENTA = (() => {
     if (C.yo) { if (u?.uid !== C.yo.uid) location.reload(); return; } // se ha cambiado de cuenta con la app abierta
     if (!u) return pideEntrar();
     if (!u.emailVerified) return pideCorreo(u);
+    if (!navigator.onLine && localStorage[recuerdo] === u.uid) return entra(u); // sin internet, directamente a lo de este aparato
     const ficha = fs.doc(db, 'gente', u.uid);
     try {
       C.jefe = (await fs.getDoc(fs.doc(db, 'jefes', u.uid))).exists();
@@ -101,12 +110,35 @@ window.CUENTA = (() => {
       doc: k => ({ set: v => pronto(fs.setDoc(fs.doc(mios, k), v)), delete: () => pronto(fs.deleteDoc(fs.doc(mios, k))) }),
       onSnapshot: (si, no) => fs.onSnapshot(mios, { includeMetadataChanges: true }, si, no),
     };
+    C.fs = fs; C.db = db; C.enClaro = enClaro;
+    if (C.jefe) vigila1();
     puerta.remove();
     pasa();
   }
 
+  function vigila1() { // a quien lleva la web se le avisa de quién espera y de los fallos que mandan
+    const repinta = () => { if (S.r && ['inicio', 'ajustes'].includes(S.ruta?.[0]) && !$('.capa')) pinta(true); };
+    let primera = true;
+    fs.onSnapshot(fs.query(fs.collection(db, 'gente'), fs.where('estado', '==', 'espera')), s => {
+      const antes = new Set(C.esperan.map(x => x.id));
+      C.esperan = s.docs.map(d => ({ ...d.data(), id: d.id }));
+      const nuevos = C.esperan.filter(x => !antes.has(x.id));
+      if (!primera && nuevos.length) aviso(`${nuevos.map(x => x.nombre || x.correo).join(', ')} quiere entrar.`, false, { a: 'cuenta_gente', t: 'Ver' });
+      primera = false;
+      repinta();
+    }, e => console.error(e));
+    fs.onSnapshot(fs.query(fs.collection(db, 'fallos'), fs.orderBy('cuando', 'desc'), fs.limit(50)), s => { C.fallos = s.docs.map(d => ({ ...d.data(), id: d.id })); repinta(); }, e => console.error(e));
+  }
+  C.avisos = () => C.esperan.length > 0 && h`<div class="reclamo"><p><b>${plural(C.esperan.length, 'persona quiere', 'personas quieren')} entrar:</b> ${C.esperan.map(x => x.nombre || x.correo).join(', ')}.</p>${boton('cuenta_gente', 'heroes', 'Ver')}</div>`;
+  const PP = (...x) => fs.collection(db, 'datos', C.yo.uid, 'papelera', ...x);
+  C.papelera = {
+    mete: ({ id, ...x }) => fs.setDoc(fs.doc(PP(), id), x),
+    lista: async () => (await fs.getDocs(PP())).docs.map(d => ({ ...d.data(), id: d.id })),
+    saca: id => fs.deleteDoc(fs.doc(PP(), id)),
+  };
+
   // ------------------------------------------------------------ el trozo de Ajustes
-  C.panel = () => h`<section class="panel"><h2>Tu cuenta</h2><p>${C.yo.displayName ? C.yo.displayName + ' · ' : ''}${C.yo.email}</p><div class="fila">${boton('cuenta_salir', '', 'Salir', 'suave')}${boton('cuenta_borrar', 'borrar', 'Borrar mi cuenta', 'suave')}</div><p class="nota"><a href="../privacidad.html">Qué guardamos de ti</a></p></section>${C.jefe && h`<section class="panel"><h2>Quién puede entrar</h2><p>Aquí sale quien crea una cuenta. Nadie entra hasta que tú lo dejas pasar.</p>${boton('cuenta_gente', 'heroes', 'Ver la gente')}</section>`}`;
+  C.panel = () => h`<section class="panel"><h2>Tu cuenta</h2><p>${C.yo.displayName ? C.yo.displayName + ' · ' : ''}${C.yo.email}</p><div class="fila">${instala && boton('cuenta_instala', 'llevar', 'Instalar en este aparato')}${boton('cuenta_fallo', 'ayuda', 'Algo falla', 'suave')}${boton('cuenta_salir', '', 'Salir', 'suave')}${boton('cuenta_borrar', 'borrar', 'Borrar mi cuenta', 'suave')}</div><p class="nota"><a href="../privacidad.html">Qué guardamos de ti</a></p></section>${C.jefe && h`<section class="panel"><h2>Quién puede entrar</h2><p>Aquí sale quien crea una cuenta. Nadie entra hasta que tú lo dejas pasar.</p><div class="fila">${boton('cuenta_gente', 'heroes', C.esperan.length ? `Ver la gente (${C.esperan.length} esperando)` : 'Ver la gente')}${boton('cuenta_fallos', 'ayuda', `Fallos que han mandado (${C.fallos.length})`, 'suave')}</div></section>`}`;
   const fila = x => h`<div class="fila entre persona"><span><b>${x.nombre || 'Sin nombre'}</b><br><small>${x.correo}</small></span>${x.estado === 'dentro' ? boton('cuenta_deja', '', 'Quitar el acceso', 'suave chico', { u: x.id, estado: 'fuera' }) : boton('cuenta_deja', 'ok', 'Dejar entrar', 'chico', { u: x.id, estado: 'dentro' })}</div>`;
   async function lista() {
     const xs = (await fs.getDocs(fs.collection(db, 'gente'))).docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (a.cuando?.seconds || 0) - (b.cuando?.seconds || 0));
@@ -125,6 +157,16 @@ window.CUENTA = (() => {
   const olvidaAqui = async () => { delete localStorage[recuerdo]; (await local.abre())?.close(); await new Promise(si => { const r = indexedDB.deleteDatabase(C.bd); r.onsuccess = r.onerror = r.onblocked = si; }); };
   const enEspanol = f => async (...x) => { try { return await f(...x); } catch (e) { throw e.code ? new Error(enClaro(e)) : e; } };
   C.A = {
+    async cuenta_instala() { const e = instala; instala = null; await e.prompt(); await pinta(true); },
+    cuenta_fallo() { cierraTodo(); capa(h`<p>Cuenta qué estabas haciendo y qué ha pasado. Con el mensaje van tu nombre, tu navegador y los últimos errores de la app. Tus héroes no se mandan.</p>${area('texto', '', 6, 'He tocado «Subir de nivel» y se ha quedado en blanco')}`, { titulo: 'Algo falla', pie: h`${boton('cerrar', '', 'Cancelar', 'suave')}${boton('cuenta_fallo_ok', 'ok', 'Mandar')}` }); },
+    cuenta_fallo_ok: enEspanol(async (d, b) => {
+      const texto = lee(b.closest('.capa'), 'texto').trim();
+      if (!texto) throw new Error('Escribe qué ha pasado.');
+      await fs.addDoc(fs.collection(db, 'fallos'), { de: C.yo.uid, quien: (C.yo.displayName || C.yo.email).slice(0, 80), texto: texto.slice(0, 2000), donde: location.hash.slice(0, 80), aparato: navigator.userAgent.slice(0, 300), errores: visto.join('\n').slice(0, 4000), cuando: fs.serverTimestamp() });
+      cierraTodo(); aviso('Mandado. ¡Gracias!');
+    }),
+    cuenta_fallos() { capa(C.fallos.length ? h`${C.fallos.map(x => h`<div class="persona"><b>${x.quien}</b> <small>${x.cuando?.toDate?.().toLocaleString('es') || ''} · ${x.donde}</small><p>${x.texto}</p>${x.errores && h`<details><summary>Detalles</summary><pre>${x.errores}\n${x.aparato}</pre></details>`}${boton('cuenta_fallo_quita', 'ok', 'Arreglado', 'suave chico', { id: x.id })}</div>`)}` : h`<p>Nadie ha mandado ninguno.</p>`, { titulo: 'Fallos', clase: 'alta' }); },
+    cuenta_fallo_quita: enEspanol(async (d, b) => { await fs.deleteDoc(fs.doc(db, 'fallos', d.id)); b.closest('.persona').remove(); }),
     cuenta_gente: enEspanol(async () => { const x = await lista(); capa(x, { titulo: 'Quién puede entrar', clase: 'alta gente' }); }),
     cuenta_deja: enEspanol(async (d, b) => { await fs.updateDoc(fs.doc(db, 'gente', d.u), { estado: d.estado }); b.closest('.cuerpo').innerHTML = (await lista()).t; aviso(d.estado === 'dentro' ? 'Ya puede entrar.' : 'Ya no puede entrar.'); }),
     cuenta_salir: enEspanol(async () => {
@@ -138,6 +180,8 @@ window.CUENTA = (() => {
       if (!await pregunta('¿Borrar tu cuenta?', 'Se borran tu correo, tus héroes y tus campañas, aquí y en la nube. No se puede deshacer. Si quieres conservarlos, guarda antes una copia en «Llevar y traer».', 'Borrar todo', true)) return;
       if (!await otraVez()) return;
       G.nube = null;
+      await window.MESAS?.olvida();
+      for (const d of [...(await fs.getDocs(PP())).docs, ...(await fs.getDocs(fs.query(fs.collection(db, 'fallos'), fs.where('de', '==', C.yo.uid)))).docs]) await fs.deleteDoc(d.ref);
       const ds = (await fs.getDocs(fs.collection(db, 'datos', C.yo.uid, 'docs'))).docs;
       for (let i = 0; i < ds.length; i += 400) { const l = fs.writeBatch(db); ds.slice(i, i + 400).forEach(d => l.delete(d.ref)); await l.commit(); }
       await fs.deleteDoc(fs.doc(db, 'gente', C.yo.uid));
@@ -146,6 +190,14 @@ window.CUENTA = (() => {
       location.href = '../';
     }),
   };
+
+  // ------------------------------------------------------------ sin internet: sw.js guarda la app en el aparato
+  if ('serviceWorker' in navigator) {
+    const habia = navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia) setTimeout(() => { if (typeof aviso === 'function' && C.yo) aviso('Hay una versión nueva de la app.', false, { a: 'cuenta_recarga', t: 'Abrirla' }); }, 500); });
+    addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.error(e)));
+  }
+  C.A.cuenta_recarga = () => location.reload();
 
   // ------------------------------------------------------------ empezar
   marco('<h1>Un momento</h1><p>Abriendo la puerta de la taberna…</p>');

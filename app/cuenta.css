@@ -14,3 +14,7 @@
 #puerta small { text-align: center; }
 #puerta .dice { color: var(--malo); } #puerta .dice.bien { color: var(--verde); } #puerta .dice:empty { display: none; }
 .persona { padding: 10px 0; border-bottom: 1px solid var(--linea); } .persona span { min-width: 0; overflow-wrap: anywhere; } .panel .nota a { text-decoration: underline; }
+
+/* partidas con amigos */
+.clave { font: 800 34px/1.1 Consolas, Menlo, monospace; letter-spacing: .12em; overflow-wrap: anywhere; } .codigo { display: grid; gap: 10px; }
+.v-z .peon { pointer-events: none; } .v-z .peon.l-e .vida { display: none; } .v-z .mapa { max-width: 760px; } .v-z .turnos .cuerpo-t { cursor: default; } .v-z .turnos .ini { display: grid; place-items: center; }

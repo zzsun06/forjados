@@ -13,15 +13,15 @@ async function recarga() {
 const SECCIONES = [['inicio', 'Inicio'], ['heroes', 'Héroes'], ['crear', 'Crear'], ['campanas', 'Campañas'], ['menu', 'Menú']];
 const MENU = [['master', 'Pantalla del máster', 'El grupo, los combates y el diario'], ['hechizos', 'Libro de hechizos', 'Todos, con lo que hacen'], ['objetos', 'Objetos', 'Los de las reglas y los tuyos'], ['subclases', 'Subclases', 'Oficiales, de fans y tuyas'], ['dados', 'Dados', 'De 4 a 100 caras'], ['llevar', 'Llevar y traer', 'Importar, pasar y copiar'], ['ajustes', 'Ajustes', 'Tu nombre y el contenido'], ['ayuda', 'Cómo se usa', 'Lo básico en un minuto'], ['creditos', 'Créditos', 'Autores y licencias']];
 function pintaMenu() {
-  const r = S.ruta[0], arriba = r === 'h' ? 'heroes' : r === 'c' || r === 'w' ? 'campanas' : r === 'm' ? 'master' : r, movil = SECCIONES.some(s => s[0] === arriba) ? arriba : 'menu';
+  const r = S.ruta[0], arriba = r === 'h' ? 'heroes' : r === 'c' || r === 'w' || r === 'z' ? 'campanas' : r === 'm' ? 'master' : r, movil = SECCIONES.some(s => s[0] === arriba) ? arriba : 'menu';
   $('#menu').innerHTML = h`<a class="marca-app" href="#inicio">${new Html(dado(20))}<b>Forjados en la Taberna</b></a>${SECCIONES.map(([k, t]) => h`<a href="#${k}" class="sec s-${k} ${k === movil && 'movil'} ${k === arriba && 'aqui'}" ${k === arriba && new Html('aria-current="page"')}>${ico(k)}<span>${t}</span></a>`)}<div class="resto">${MENU.map(([k, t]) => h`<a href="#${k}" class="sec ${k === arriba && 'aqui'}">${ico(k)}<span>${t}</span></a>`)}</div>`.t;
 }
 const ve = r => { if (location.hash === '#' + r) return pinta(); location.hash = r; };
 let turno = 0;
 async function pinta(quieto) {
-  const yo = ++turno, m = (location.hash.slice(1) || 'inicio').match(/^(h|c|m|w)-(.+)$/);
+  const yo = ++turno, m = (location.hash.slice(1) || 'inicio').match(/^(h|c|m|w|z)-(.+)$/);
   const antes = S.ruta?.join(), arriba = scrollY;
-  S.ruta = m ? [m[1], m[2]] : [V[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio'];
+  S.ruta = m && V[m[1]] ? [m[1], m[2]] : [V[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio'];
   pintaMenu();
   let x;
   try { x = await V[S.ruta[0]](S.ruta[1]); } catch (e) { x = vacio('No está aquí', e.message, boton('ir', 'heroes', 'Ver mis héroes', '', { r: 'heroes' })); }
@@ -32,7 +32,8 @@ async function pinta(quieto) {
   v.innerHTML = val(x);
   if (S.ruta.join() === antes || quieto) scrollTo(0, arriba); else { scrollTo(0, 0); v.classList.add('entra'); }
   pintaNube();
-  if ($('.mapa', v)) despiertaMapa($('.mapa', v));
+  if ($('.mapa', v) && S.ruta[0] === 'm') despiertaMapa($('.mapa', v));
+  window.MESAS?.despierta(v);
   if ($('.mundi', v)) despiertaMundo($('.mundi', v));
   $$('.busca', v).forEach(e => { e.value = S.q[e.name] || ''; });
 }
@@ -43,7 +44,7 @@ const V = {
   inicio() {
     const { personajes: ps, campanas: cs, nombre } = S.r;
     return h`<section class="portada">${new Html(escena())}<div class="portada-texto"><h1>${nombre ? `Hola, ${nombre}` : 'Forjados en la Taberna'}</h1><p>${ps.length ? `${plural(ps.length, 'héroe listo', 'héroes listos')}${cs.length ? ` y ${plural(cs.length, 'campaña', 'campañas')}` : ''}.` : 'Elige raza y clase, y la app hace el resto.'}</p><div class="fila">${boton('ir', 'crear', 'Crear un héroe', 'grande', { r: 'crear' })}${boton('dados', 'dados', 'Tirar dados', 'grande cristal')}</div></div></section>
-    ${COPIA.toca() && h`<div class="reclamo copia"><p><b>${COPIA.hecha ? 'Hace días que no guardas una copia.' : 'Guarda una copia de tus héroes.'}</b> Solo están en este aparato: si lo pierdes o borras la app, se pierden.</p><div class="fila">${boton('copia', 'llevar', 'Guardar copia')}${boton('copia_luego', '', 'Ahora no', 'suave')}</div></div>`}${cs.filter(c => c.combate).map(c => h`<div class="reclamo"><p><b>Hay un combate a medias</b> en ${c.nombre}.</p>${boton('ir', 'espada', 'Seguir', '', { r: 'm-' + c.id })}</div>`)}<section class="banda"><h2>Tus héroes</h2><div class="carrusel">${ps.slice().reverse().map(carta)}${HUECO}</div>${!ps.length && !window.CUENTA && h`<div class="fila">${boton('ejemplos', 'heroes', 'Traer a Puck y Jinwoo de ejemplo', 'suave')}</div>`}</section>
+    ${window.CUENTA?.avisos()}${window.MESAS?.avisos()}${COPIA.toca() && h`<div class="reclamo copia"><p><b>${COPIA.hecha ? 'Hace días que no guardas una copia.' : 'Guarda una copia de tus héroes.'}</b> Solo están en este aparato: si lo pierdes o borras la app, se pierden.</p><div class="fila">${boton('copia', 'llevar', 'Guardar copia')}${boton('copia_luego', '', 'Ahora no', 'suave')}</div></div>`}${cs.filter(c => c.combate).map(c => h`<div class="reclamo"><p><b>Hay un combate a medias</b> en ${c.nombre}.</p>${boton('ir', 'espada', 'Seguir', '', { r: 'm-' + c.id })}</div>`)}<section class="banda"><h2>Tus héroes</h2><div class="carrusel">${ps.slice().reverse().map(carta)}${HUECO}</div>${!ps.length && !window.CUENTA && h`<div class="fila">${boton('ejemplos', 'heroes', 'Traer a Puck y Jinwoo de ejemplo', 'suave')}</div>`}</section>
     <section class="banda"><div class="fila entre"><h2>Campañas</h2>${cs.length > 0 && boton('ir', '', 'Ver todas', 'suave chico', { r: 'campanas' })}</div>${cs.length ? h`<div class="lista2">${cs.slice(-4).reverse().map(c => estandarte(c))}</div>` : h`<div class="fila">${boton('campana_nueva', 'crear', 'Nueva campaña')}${boton('campana_importar', 'fichero', 'Importar una escrita', 'suave')}</div>`}</section>
     <section class="banda"><h2>La mesa</h2><div class="baldosas">${MENU.slice(0, 6).map(baldosa)}</div></section>`;
   },
@@ -57,9 +58,10 @@ const V = {
   crear() { return asistente(); },
   campanas() {
     const cs = S.r.campanas;
-    return h`${cabeza('Campañas', 'Mete a un héroe en una y se adapta: nivel, habilidades, equipo e historia.', h`${boton('campana_importar', 'fichero', 'Importar', 'suave')}${boton('campana_nueva', 'crear', 'Nueva')}`)}${cs.length ? h`<div class="lista2">${cs.slice().reverse().map(c => estandarte(c))}</div>` : vacio('Ninguna campaña', 'Créala con dos frases o importa la que tengas escrita: la app saca los lugares, las personas y los enemigos.', boton('campana_nueva', 'crear', 'Nueva campaña'), boton('campana_importar', 'fichero', 'Importar', 'suave'))}`;
+    return h`${cabeza('Campañas', 'Mete a un héroe en una y se adapta: nivel, habilidades, equipo e historia.', h`${boton('campana_importar', 'fichero', 'Importar', 'suave')}${boton('campana_nueva', 'crear', 'Nueva')}`)}${cs.length ? h`<div class="lista2">${cs.slice().reverse().map(c => estandarte(c))}</div>` : vacio('Ninguna campaña', 'Créala con dos frases o importa la que tengas escrita: la app saca los lugares, las personas y los enemigos.', boton('campana_nueva', 'crear', 'Nueva campaña'), boton('campana_importar', 'fichero', 'Importar', 'suave'))}${window.MESAS?.seccion()}`;
   },
   menu() { return h`${cabeza('Menú')}<div class="nube"></div><div class="baldosas">${MENU.map(baldosa)}</div><claude-share hidden>${boton('nada', 'llevar', 'Compartir la app', 'suave ancho')}</claude-share>${window.Movil?.puedeMandarse() && boton('mandar_app', 'llevar', 'Pasar la app a otro móvil', 'suave ancho')}`; },
+  ...window.MESAS?.V,
   h: verHeroe, c: verCampana, m: verMesa, w: verMundo, master: verMaster,
   hechizos() {
     const b = normal(S.q.hechizos || ''), n = S.q.nh ?? '', o = S.q.oh || '';
@@ -81,8 +83,13 @@ const V = {
   llevar() {
     return h`${cabeza('Llevar y traer')}<div class="nube"></div>
     <section class="panel"><h2>Copia de seguridad</h2><p>${COPIA.cuando()}</p>${boton('copia', 'llevar', 'Guardar copia')}<p class="nota">Un fichero con todos tus héroes, campañas y lo que hayas inventado. Guárdalo fuera de este aparato: mándatelo por correo o por WhatsApp. La app del PC también lo abre. Para pasar un solo héroe, ábrelo y toca los tres puntos. Para una campaña, igual.</p></section>
+    <section class="panel"><h2>Papelera</h2><p>Los héroes y las campañas que borras se guardan aquí 30 días.</p>${boton('ir', 'borrar', 'Ver lo borrado', 'suave', { r: 'papelera' })}</section>
     <section class="panel"><h2>Traer</h2><div class="opciones">${opcion('importar', 'llevar', 'Recuperar una copia', 'Elige el fichero de la copia y vuelve todo')}${opcion('importar', 'heroes', 'Personajes', 'PDF, Word, texto, una foto de la hoja, o el personajes.json de la app del PC')}${opcion('campana_importar', 'campanas', 'Una campaña', 'PDF, Word, texto, fotos o una que te pasen')}${opcion('importar_pegar', 'escribir', 'Pegar texto', 'Una hoja, una descripción o una copia')}${!window.CUENTA && opcion('ejemplos', 'heroes', 'Puck y Jinwoo', 'Dos héroes de nivel 3 ya hechos, para probar')}</div></section>
     <section class="panel"><h2>Del PC al móvil</h2><p>En la carpeta de la app del PC, dentro de «programa», está el fichero personajes.json. Mándatelo al móvil y ábrelo con «Personajes». Entra todo: héroes, campañas, objetos y subclases tuyas.</p></section>`;
+  },
+  async papelera() {
+    const xs = await PAPELERA.lista();
+    return h`${cabeza('Papelera', 'Lo que borras se queda aquí 30 días.')}${xs.length ? h`<div class="opciones">${xs.map(x => opcion('papelera_vuelve', x.que === 'campana' ? 'campanas' : 'heroes', x.nombre, `${x.que === 'campana' ? 'Campaña' : 'Héroe'}. Le quedan ${plural(Math.max(1, Math.ceil((x.cuando + 30 * DIA - Date.now()) / DIA)), 'día', 'días')}. Toca para recuperarlo.`, { id: x.id }))}</div>` : vacio('Está vacía', 'No has borrado nada en los últimos 30 días.')}`;
   },
   ajustes() {
     return h`${cabeza('Ajustes')}<div class="nube"></div><section class="panel" id="ajustes">${campo('Tu nombre', entrada('nombre', S.r.nombre, 'maxlength="40" placeholder="Cómo te llamas"'))}${marca('fans', 'Usar también contenido de fans y otros autores (★)', S.r.fans)}<p class="nota">Si lo quitas, al crear y al subir de nivel solo salen cosas oficiales.</p>${boton('ajustes_ok', 'ok', 'Guardar')}</section><section class="panel"><h2>Sonido</h2><p>Ambientes para la partida y sonidos al tirar dados o subir de nivel.</p>${boton('sonido', 'sonido', 'Cambiar el sonido', 'suave')}</section>${window.CUENTA?.panel()}`;
@@ -140,6 +147,8 @@ const A = {
   ...AN,
   ...AC,
   ...window.CUENTA?.A,
+  ...window.MESAS?.A,
+  async papelera_vuelve(d) { const x = (await PAPELERA.lista()).find(y => y.id === d.id); if (!x) return; await pide('importar', { texto: x.j }); await PAPELERA.saca(d.id); S.mid = null; await refresca(); await pinta(true); aviso(`Ha vuelto: ${x.nombre}.`); },
   async ajustes_ok() { const e = $('#ajustes'); S.r = await pide('opciones', { nombre: lee(e, 'nombre').trim(), fans: $('[name=fans]', e).checked }); local.pon('resumen', S.r); aviso('Guardado.'); },
 };
 function vigila(e, f) { let t; for (const ev of ['input', 'change']) e.addEventListener(ev, () => { clearTimeout(t); t = setTimeout(() => f().catch(x => aviso(x.message, true)), 350); }); }
@@ -210,6 +219,7 @@ async function llega() {
     S.t = await M.pide('tablas');
     local.pon('resumen', S.r);
     local.pon('tablas', S.t);
+    window.MESAS?.empieza();
   })();
   try {
     await M.abierto;

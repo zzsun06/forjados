@@ -32,6 +32,7 @@ function muestra(titulo, r, extra) {
   if (rueda) rodar($('.tapete', e), r.ds);
   if (r.ds.length) suena('dados', r.ds.length);
   if (nat === 20 || nat === 1) suena(nat === 20 ? 'critico' : 'pifia', 0, rueda ? .95 : .3);
+  window.MESAS?.tirada(titulo, r, extra);
   const v = $('#ultimas');
   if (v) v.innerHTML = val(ultimas());
   return e;

@@ -19,6 +19,7 @@ window.VIVA = K => {
     return vista.xs;
   }
   const tapada = f => hayNiebla() && !K.manda() && f.t !== 'h' && !K.celdasDe(f).some(([x, y]) => veAhora().has(y * J.s.cols + x));
+  const seVe = (x, y) => !hayNiebla() || veAhora().has(y * J.s.cols + x);
   function apuntaVisto() { if (!hayNiebla()) return; const n = J.s.cols * J.s.filas, v = (J.s.visto?.length === n ? J.s.visto : '0'.repeat(n)).split(''); for (const k of veAhora()) v[k] = '1'; J.s.visto = v.join(''); }
   const conocido = (x, y) => !hayNiebla() || K.manda() || J.s.visto?.[y * J.s.cols + x] === '1' || veAhora().has(y * J.s.cols + x);
   function pintaNiebla2() {
@@ -189,5 +190,5 @@ window.VIVA = K => {
   };
   function cambiaMisiones(ms) { const antes = { ...J.s }; J.s.misiones = ms.slice(-20); cierraTodo(); llega(antes, J.s); guarda(); }
   async function traeMisiones() { const c = campana(D().mesa(J.c)?.camp); if (!c || J.s.misiones) return; const d = await pide('diario', { ident: c.id }); J.s.misiones = d.misiones.filter(m => m.est === 'a').slice(-12).map(m => ({ id: nuevoId(), t: m.t, e: 'a', o: m.id })); }
-  return { ESTADO, daBotin, salta1, A, cerrada, tapada, conocido, apuntaVisto, quieto, dados20, tiene, pone, empiezaTurno, insignias, HECHIZO, pisa, cuenta, pinta, llega, versus, cartel, resumen, haceResumen, alDiario, cumple, anima, traeMisiones, hayNiebla };
+  return { seVe, ESTADO, daBotin, salta1, A, cerrada, tapada, conocido, apuntaVisto, quieto, dados20, tiene, pone, empiezaTurno, insignias, HECHIZO, pisa, cuenta, pinta, llega, versus, cartel, resumen, haceResumen, alDiario, cumple, anima, traeMisiones, hayNiebla };
 };

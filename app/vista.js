@@ -68,12 +68,12 @@ window.VISTA = K => {
     pt_tele_no() { delete sessionStorage['forjados-tele']; location.reload(); },
     pt_vista() {
       pon();
-      capa(h`<div class="fila">${boton('pt_zoom', 'mas', 'Acercar', 'suave chico', { n: 1 })}${boton('pt_zoom', 'bajar', 'Alejar', 'suave chico', { n: -1 })}</div>${marca('cuadricula', 'Enseñar la cuadrícula', !quita('cuadricula'))}${marca('nombres', 'Enseñar los nombres', !quita('nombres'))}<div class="fila">${boton('pt_regla', 'regla', 'Medir', 'suave')}${jefe() && boton('pt_mira_si', 'heroes', 'Ver como un jugador', 'suave')}${boton('pt_tele', 'juego', 'Ver en la tele', 'suave')}</div>
+      capa(h`<div class="fila">${boton('pt_zoom', 'mas', 'Acercar', 'suave chico', { n: 1 })}${boton('pt_zoom', 'bajar', 'Alejar', 'suave chico', { n: -1 })}</div>${marca('cuadricula', 'Enseñar la cuadrícula', !quita('cuadricula'))}${marca('nombres', 'Enseñar los nombres', !quita('nombres'))}${marca('3d', 'Árboles, muros y muebles en 3D', !quita('3d'))}<div class="fila">${boton('pt_regla', 'regla', 'Medir', 'suave')}${jefe() && boton('pt_mira_si', 'heroes', 'Ver como un jugador', 'suave')}${boton('pt_tele', 'juego', 'Ver en la tele', 'suave')}</div>
         <h3>Registro</h3>${R.length ? h`<ol class="j-registro">${R.slice(-120).reverse().map(([t, k, x]) => h`<li class="${k && 'r-' + k}"><time>${new Date(t).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })}</time><span>${x}</span></li>`)}</ol>` : h`<p class="nota">Aquí se apuntan las tiradas, los ataques y lo que se dice mientras tienes el tablero abierto.</p>`}`, { titulo: 'Vista y registro', clase: 'alta' });
     },
     pt_mira_si() { cierraTodo(); J.mira = true; J.modo = null; J.nieblaYa = ''; J.cosasYa = ''; K.pinta1(); }, pt_mira_no() { J.mira = false; J.nieblaYa = ''; J.cosasYa = ''; K.pinta1(); },
   };
-  document.addEventListener('change', ev => { const n = ev.target.name; if (!['cuadricula', 'nombres'].includes(n) || !J.abierta) return; localStorage['forjados-' + n] = ev.target.checked ? '' : 'no'; pon(); });
+  document.addEventListener('change', ev => { const n = ev.target.name; if (!['cuadricula', 'nombres', '3d'].includes(n) || !J.abierta) return; localStorage['forjados-' + n] = ev.target.checked ? '' : 'no'; pon(); if (n === '3d') K.pinta1(); });
   document.addEventListener('fullscreenchange', () => { if (J.tele && J.abierta) K.pinta1(); });
   return { A, apunta, pon, monta, linea, dice, cabe, enfoca, mandoTele, esperaTele };
 };

@@ -8,19 +8,20 @@ window.VIVA = K => {
   const miHeroe = (sirve = () => true) => { const xs = J.s.fs.filter(f => f.t === 'h' && mio(f.id) && !caido(f)); return xs.find(f => f.id === J.elegida && sirve(f)) || xs.find(sirve); };
 
   // ------------------------------------------------------------ puertas: cerradas cortan el paso y la vista
-  const cerrada = (x, y) => { const ps = P()?.puertas; return !!ps && ps.some((c, k) => !J.s.puertas?.[k] && c.some(([a, b]) => a === x && b === y)) || K.efectos().cierra(x, y); };
+  const cerrada = (x, y) => { const ps = P()?.puertas; return !!ps && ps.some((c, k) => !J.s.puertas?.[k] && c.some(([a, b]) => a === x && b === y)) || K.efectos().cierra(x, y) || K.entorno().tumbado(x, y); };
+  const ciega = (x, y) => { const ps = P()?.puertas; return !!ps && ps.some((c, k) => !J.s.puertas?.[k] && c.some(([a, b]) => a === x && b === y)) || K.efectos().tapa(x, y); }; // lo que no deja ver, aunque se pueda pasar
 
   // ------------------------------------------------------------ niebla: el grupo comparte lo que ve cada uno
   let vista = { clave: '', xs: new Set() };
   const hayNiebla = () => !!J.s?.niebla;
   function veAhora() {
     const hs = J.s.fs.filter(f => f.t === 'h' && heroeDe(f.id)), clave = [J.s.fondo, J.s.cols, Object.keys(J.s.puertas || {}), J.s.hora, J.s.tiempo, K.efectos().zonas().map(z => z.id + z.p), K.efectos().deNoche() && K.efectos().claveLuz(), ...hs.map(f => [f.xy, K.mecanica().vision(f)])].join('|');
-    if (vista.clave !== clave) { const xs = new Set(); for (const f of hs) for (const k of TABLEROS.ve(J.s.fondo, J.s.cols, J.s.filas, f.xy, K.mecanica().vision(f), (x, y) => cerrada(x, y) || K.efectos().tapa(x, y))) xs.add(k); for (const f of hs) for (const k of K.efectos().ven(f)) xs.add(k); vista = { clave, xs }; }
+    if (vista.clave !== clave) { const xs = new Set(); for (const f of hs) for (const k of TABLEROS.ve(J.s.fondo, J.s.cols, J.s.filas, f.xy, K.mecanica().vision(f), ciega)) xs.add(k); for (const f of hs) for (const k of K.efectos().ven(f)) xs.add(k); vista = { clave, xs }; }
     return vista.xs;
   }
   // Las casas: con la puerta cerrada y ningún héroe dentro, el tejado tapa lo que hay
   const casaDe = (x, y) => { const k = P()?.techo?.[`${x},${y}`]; return k == null ? null : P().casas[k]; };
-  const abierta = c => !!J.s.puertas?.[c[5]] || J.s.fs.some(f => f.t === 'h' && casaDe(...f.xy) === c), bajoTecho = (x, y) => { const c = casaDe(x, y); return !!c && !abierta(c); };
+  const abierta = c => !!J.s.puertas?.[c[5]] || K.entorno().rota(c) || J.s.fs.some(f => f.t === 'h' && casaDe(...f.xy) === c), bajoTecho = (x, y) => { const c = casaDe(x, y); return !!c && !abierta(c); };
   const tapada = f => !K.manda() && f.t !== 'h' && !f.amo && !!P()?.casas.length && K.celdasDe(f).every(([x, y]) => bajoTecho(x, y)) || hayNiebla() && !K.manda() && f.t !== 'h' && !K.celdasDe(f).some(([x, y]) => veAhora().has(y * J.s.cols + x));
   const seVe = (x, y) => !hayNiebla() || veAhora().has(y * J.s.cols + x);
   function apuntaVisto() { if (!hayNiebla()) return; const n = J.s.cols * J.s.filas, v = (J.s.visto?.length === n ? J.s.visto : '0'.repeat(n)).split(''); for (const k of veAhora()) v[k] = '1'; J.s.visto = v.join(''); }
@@ -120,6 +121,7 @@ window.VIVA = K => {
     if (!e || J.cosasYa === clave) return;
     J.cosasYa = clave;
     e.innerHTML = ps.map((c, k) => { const [x, y] = c[0], v = c.length > 1 ? c[1][0] === x : '#c'.includes(P().g[y - 1]?.[x] || '.'); return conocido(x, y) ? `<button type="button" class="puerta ${v ? 'vertical' : ''} ${s.puertas?.[k] ? 'abierta' : ''}" data-a="pt_puerta" data-k="${k}" aria-label="Puerta ${s.puertas?.[k] ? 'abierta' : 'cerrada'}" style="--x:${x};--y:${y};--n:${c.length}"><i></i><i></i></button>` : ''; }).join('')
+      + (P()?.casas || []).map((c, i) => c[6] && c[5] != null && conocido(...P().puertas[c[5]][0]) ? `<button type="button" class="letrero" data-a="rg_sitio" data-k="${i}" style="--x:${P().puertas[c[5]][0][0]};--y:${P().puertas[c[5]][0][1]};--c:${TABLEROS.SENAS[c[6]][1]}">${TABLEROS.SENAS[c[6]][0]} ${TABLEROS.SENAS[c[6]][2]}</button>` : '').join('')
       + cofres().map(([t, x, y, k]) => conocido(x, y) ? `<button type="button" class="cofre ${t} ${s.abiertos?.[k] ? 'abierto' : ''}" data-a="pt_cofre" data-k="${k}" aria-label="${t === 'cofre' ? 'Cofre' : 'Montón de tesoro'}" style="--x:${x};--y:${y}"></button>` : '').join('')
       + (s.saltadas || []).map(([x, y]) => `<i class="saltada" style="--x:${x};--y:${y}"></i>`).join('') + (K.manda() ? (J.m?.trampas || []).map((t, i) => `<button type="button" class="trampa" data-a="pt_trampa_quita" data-i="${i}" aria-label="Trampa: ${TRAMPAS[t.t]?.[0]}" style="--x:${t.xy[0]};--y:${t.xy[1]}">!</button>`).join('') : '');
   }
@@ -193,5 +195,5 @@ window.VIVA = K => {
   };
   function cambiaMisiones(ms) { const antes = { ...J.s }; J.s.misiones = ms.slice(-20); cierraTodo(); llega(antes, J.s); guarda(); }
   async function traeMisiones() { const c = campana(D().mesa(J.c)?.camp); if (!c || J.s.misiones) return; const d = await pide('diario', { ident: c.id }); J.s.misiones = d.misiones.filter(m => m.est === 'a').slice(-12).map(m => ({ id: nuevoId(), t: m.t, e: 'a', o: m.id })); }
-  return { abierta, bajoTecho, casaDe, seVe, ESTADO, daBotin, salta1, A, cerrada, tapada, conocido, apuntaVisto, quieto, dados20, tiene, pone, empiezaTurno, insignias, HECHIZO, pisa, cuenta, pinta, llega, versus, cartel, resumen, haceResumen, alDiario, cumple, anima, traeMisiones, hayNiebla };
+  return { ciega, abierta, bajoTecho, casaDe, seVe, ESTADO, daBotin, salta1, A, cerrada, tapada, conocido, apuntaVisto, quieto, dados20, tiene, pone, empiezaTurno, insignias, HECHIZO, pisa, cuenta, pinta, llega, versus, cartel, resumen, haceResumen, alDiario, cumple, anima, traeMisiones, hayNiebla };
 };

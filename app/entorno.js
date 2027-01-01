@@ -7,11 +7,11 @@ window.ENTORNO = K => {
   const { J, V, jefe, mio, lleva, ficha1, datos, todas, visible, caido, lejos, celdasDe, guarda, suceso, aplica, nuevoId, entre, accion } = K;
   // nombre (con su artículo), aguante, si arde, si se registra, y para qué sirve: [lo que hace, cómo se llama el botón]
   const COSAS = {
-    arbol: ['el árbol', 18, 1, 1, ['esconde', 'Trepar y esconderse']], hierba: ['la hierba', 0, 1, 1, ['esconde', 'Esconderse']], agua: ['el agua', 0, 0, 1, ['bebe', 'Beber']], casa: ['la casa', 0, 0, 0, ['llama', 'Llamar a la puerta']],
+    arbol: ['el árbol', 18, 1, 1, ['esconde', 'Trepar y esconderse']], hierba: ['la hierba', 0, 1, 1, ['esconde', 'Esconderse']], agua: ['el agua', 0, 0, 1, ['bebe', 'Beber']], muro: ['el muro', 55, 0, 0, 0], tumbado: ['el árbol caído', 16, 1, 0, 0], casa: ['la casa', 45, 1, 0, ['llama', 'Llamar a la puerta']],
     roca: ['la roca', 30, 0, 1, ['esconde', 'Cubrirse']], tronco: ['el tronco', 14, 1, 1, ['esconde', 'Cubrirse']], seta: ['la seta', 1, 1, 0, ['prueba', 'Comérsela']], carro: ['el carro', 16, 1, 1, ['esconde', 'Meterse debajo']], valla: ['la valla', 8, 1, 0, 0], estatua: ['la estatua', 25, 0, 1, ['lee', 'Leer la inscripción']],
     pozo: ['el pozo', 30, 0, 1, ['bebe', 'Beber']], fuente: ['la fuente', 30, 0, 1, ['bebe', 'Beber']], farol: ['el farol', 6, 0, 0, ['antorcha', 'Coger la luz']], barril: ['el barril', 8, 1, 1, ['bebe', 'Echar un trago']], caja: ['la caja', 10, 1, 1, ['esconde', 'Cubrirse']], mesa: ['la mesa', 12, 1, 1, ['esconde', 'Volcarla y cubrirse']],
     chimenea: ['la chimenea', 30, 0, 1, ['calienta', 'Calentarse']], hoguera: ['la hoguera', 6, 0, 1, ['calienta', 'Calentarse']], cama: ['la cama', 12, 1, 1, ['descansa', 'Echar una cabezada']], estante: ['la estantería', 12, 1, 1, ['lee', 'Leer un libro']], alfombra: ['la alfombra', 0, 1, 1, 0], alfombra1: ['la alfombra', 0, 1, 1, 0], banco: ['el banco', 8, 1, 0, ['descansa', 'Sentarse un rato']], barra: ['la barra', 16, 1, 1, ['bebe', 'Servirse algo']],
-    altar: ['el altar', 25, 0, 1, ['reza', 'Rezar']], runa: ['la runa', 0, 0, 1, ['toca', 'Tocarla']], menhir: ['el menhir', 40, 0, 0, ['toca', 'Tocarlo']], cristal: ['el cristal', 10, 0, 0, ['cristal', 'Arrancar un trozo']], caldero: ['el caldero', 14, 0, 1, ['prueba', 'Probar lo que hay']], armas: ['el armero', 8, 1, 1, ['arma', 'Coger un arma']], columna: ['la columna', 40, 0, 0, ['esconde', 'Cubrirse']], hueso: ['los huesos', 0, 0, 1, 0],
+    yunque: ['el yunque', 60, 0, 0, ['afila', 'Afilar las armas']], altar: ['el altar', 25, 0, 1, ['reza', 'Rezar']], runa: ['la runa', 0, 0, 1, ['toca', 'Tocarla']], menhir: ['el menhir', 40, 0, 0, ['toca', 'Tocarlo']], cristal: ['el cristal', 10, 0, 0, ['cristal', 'Arrancar un trozo']], caldero: ['el caldero', 14, 0, 1, ['prueba', 'Probar lo que hay']], armas: ['el armero', 8, 1, 1, ['arma', 'Coger un arma']], columna: ['la columna', 40, 0, 0, ['esconde', 'Cubrirse']], hueso: ['los huesos', 0, 0, 1, 0],
     tumba: ['la tumba', 25, 0, 1, ['lee', 'Leer la lápida']], estaca: ['la estaca', 8, 1, 0, 0], tienda: ['la tienda', 12, 1, 1, ['descansa', 'Echarse un rato']], puesto: ['el puesto', 12, 1, 1, 0], huevo: ['el huevo', 6, 1, 0, ['lee', 'Escucharlo']], telarana: ['la telaraña', 2, 1, 1, 0], trono: ['el trono', 20, 0, 1, ['trono', 'Sentarse']], cactus: ['el cactus', 10, 1, 0, ['bebe', 'Sacarle agua']],
   };
   const FRASES = ['«Quien abra la tercera puerta, que no mire atrás.»', '«Aquí yace quien se fio del posadero.»', '«El rey duerme, pero su corona no.»', '«Se busca gato negro. No acercarse.»', '«La llave está donde nadie barre.»', '«Tres veces llamó, y a la cuarta le contestaron.»', '«El dragón solo teme a las cosquillas.»', '«Lo que arde de noche se entierra de día.»', '«Debo doce monedas a la bruja. No volver sin ellas.»', '«Bajo el agua se oye mejor la verdad.»'];
@@ -20,10 +20,13 @@ window.ENTORNO = K => {
   const sueltas = () => J.s.cosas?.$s || [], suelta = (x, y) => sueltas().find(o => o.x === x && o.y === y), suelo = (x, y) => J.s.cosas?.$p?.[clave(x, y)], como = (x, y) => suelta(x, y) || J.s.cosas?.[clave(x, y)] || {};
   const delMapa = () => Object.entries(J.s.cosas || {}).filter(([k]) => k[0] !== '$') /* $s, $p, $c y $t son listas */.map(([k, e]) => [...k.split(',').map(Number), e]);
   const CAMPO = ['hierba', 'bosque', 'jungla', 'seca', 'otono'];
+  // un árbol o una columna que ha caído corta el paso: se salta, se vuela o se rompe
+  const tronco = (x, y) => (J.s?.cosas?.$c || []).find(c => { const a = x - c.x, b = y - c.y, i = Math.max(Math.abs(a), Math.abs(b)); return i > 0 && i <= c.n && a === c.dx * i && b === c.dy * i; }), tumbado = (x, y) => !!tronco(x, y) && !suelo(x, y);
+  const rota = c => { const q = J.s.cosas; if (!q) return false; for (let b = c[1]; b < c[1] + c[3]; b++) for (let a = c[0]; a < c[0] + c[2]; a++) if (q[clave(a, b)]?.r && P()?.g0[b]?.[a] === 'c') return true; return false; }; // ¿le han abierto un boquete a esa casa?
   function que(x, y) { // qué hay en ese cuadro, o null
-    const o = suelta(x, y); if (o) return o.k;
+    const o = suelta(x, y); if (o) return o.k; if (tumbado(x, y)) return 'tumbado';
     const p = P(), q = p?.g0?.[y]?.[x]; if (!q || suelo(x, y) || J.s.cosas?.[clave(x, y)]?.r) return null;
-    if (q === 't') return 'arbol'; if (q === 'a') return ['rio', 'mar', 'oscura', undefined].includes(p.p.a) ? 'agua' : null; if (q === 'c') return 'casa';
+    if (q === '#') return x > 0 && y > 0 && x < p.cols - 1 && y < p.filas - 1 ? 'muro' : null; if (q === 't') return 'arbol'; if (q === 'a') return ['rio', 'mar', 'oscura', undefined].includes(p.p.a) ? 'agua' : null; if (q === 'c') return 'casa';
     if (V.bajoTecho(x, y)) return 'casa'; // desde fuera solo se ve el tejado
     const c = p.cosas.find(z => z[2] === y && (z[1] === x || z[1] === x - 1 && /^(tienda|carro|fuente)$/.test(z[0]))); if (c) return COSAS[c[0]] ? c[0] : null;
     return q === '.' && CAMPO.includes(p.p.s) && !V.casaDe(x, y) && !p.puertas.some(z => z[0][0] === x && z[0][1] === y) && !p.salones.some(([a, b, w, h2]) => x >= a && y >= b && x < a + w && y < b + h2) ? 'hierba' : null;
@@ -49,12 +52,14 @@ window.ENTORNO = K => {
   const llueve = () => ['lluvia', 'tormenta'].includes(J.s.tiempo) && !/salas|celdas|cueva|interior|nave|canales|laberinto/.test(P()?.t || '');
   function prende(x, y, q) { const [a, b] = ancla1(x, y), k = que(a, b); if (!k || !COSAS[k][2] || arde1(a, b) || delMapa().filter(z => z[2].q > 0).length > 22) return false; pone(a, b, { q: q || (k === 'hierba' ? 2 : 3) }); return true; }
   function dana(x, y, n, f, dir) { const [a, b] = ancla1(x, y), k = que(a, b), c = COSAS[k]; if (!c?.[1]) return; const d = (como(a, b).d || 0) + n; if (d >= c[1]) rompe(a, b, k, f, dir); else pone(a, b, { d }); }
-  const cerca = f => { const xs = [], n = K.talla(f), vistas = new Set(); for (let y = f.xy[1] - 1; y <= f.xy[1] + n; y++) for (let x = f.xy[0] - 1; x <= f.xy[0] + n; x++) { const q = que(x, y), [a, b] = ancla1(x, y); if (!q || vistas.has(clave(a, b)) || q === 'hierba' && (x !== f.xy[0] || y !== f.xy[1])) continue; vistas.add(clave(a, b)); xs.push([q, a, b]); } return xs; };
+  const cerca = f => { const xs = [], n = K.talla(f), vistas = new Set(); for (let y = f.xy[1] - 1; y <= f.xy[1] + n; y++) for (let x = f.xy[0] - 1; x <= f.xy[0] + n; x++) { const q = que(x, y), [a, b] = ancla1(x, y); if (!q || q === 'muro' || vistas.has(clave(a, b)) || q === 'hierba' && (x !== f.xy[0] || y !== f.xy[1])) continue; vistas.add(clave(a, b)); xs.push([q, a, b]); } return xs; };
 
   // ------------------------------------------------------------ lo que pasa, en el aparato de quien dirige
   const dice = t => suceso('@habla *', '', t.slice(0, 190)).catch(e => console.error(e));
   const da = (f, o) => { if (f.t === 'h') J.s.buzon = [...J.s.buzon, { id: nuevoId(), para: f.id, que: 'da', o, c: 1 }].slice(-80); };
   function rompe(x, y, k, f, dir) {
+    if (k === 'tumbado') { const c = tronco(x, y); J.s.cosas = { ...J.s.cosas, $c: J.s.cosas.$c.filter(y1 => y1 !== c) }; pone(x, y, { d: 0, q: 0 }); suceso('@fis', '', { k: 'golpe', p: [x, y] }); return dice(`${f ? datos(f).n + ' parte' : 'Algo parte'} ${c.k === 'arbol' ? 'el árbol caído' : 'los restos'} y el paso queda libre.`); }
+    if (k === 'muro' || k === 'casa') { pone(x, y, { r: 1, q: 0 }); suceso('@fis', '', { k: 'derrumbe', p: [x, y] }); return dice(k === 'casa' ? 'La pared de la casa cede. ¡Hay un boquete!' : '¡El muro se viene abajo! Ahora se puede pasar.'); }
     const h1 = como(x, y).h, b = f?.t === 'h' && COSAS[k][3] && !como(x, y).b && Math.random() < .4; pone(x, y, { r: 1, q: 0 });
     if (b) suceso('@botin', V.daBotin(f, false), { p: [x, y], a: f.id }); else if (f && !F().CAE[k]) dice(`${datos(f).n} destroza ${COSAS[k][0]}.`);
     F().derrumba(x, y, k, dir || h1 || f && [x - f.xy[0], y - f.xy[1]]);
@@ -87,6 +92,7 @@ window.ENTORNO = K => {
       bebe() { cura(d1(4), `${yo} bebe y se siente mejor.`); }, descansa() { cura(d1(6), `${yo} descansa un momento y recupera fuerzas.`); }, calienta() { cura(d1(4), `${yo} entra en calor.`); },
       llama() { dice(azar1([`${yo} llama a la puerta. Nadie contesta.`, `${yo} llama. Una voz dice: «¡No compramos nada!».`, `${yo} llama. Una cortina se mueve y se queda quieta.`, `${yo} llama. Abren una rendija y cierran de golpe.`])); },
       lee() { dice(k === 'huevo' ? `${yo} pega la oreja. Algo se mueve ahí dentro.` : `${yo} lee: ${azar1(FRASES)}`); }, trono() { dice(`${yo} se sienta en el trono. Por un momento, todos callan.`); },
+      afila() { if (!una) return dice(`${yo} ya tiene el filo perfecto.`); pone(x, y, { u: 1 }); V.pone(f, 'bendecido', 6); dice(`${yo} afila sus armas en el yunque. Saltan chispas.`); },
       reza() { if (!una) return dice(`${yo} reza otra vez, en silencio.`); pone(x, y, { u: 1 }); V.pone(f, 'bendecido', 3); dice(`${yo} reza y una luz suave le responde.`); },
       antorcha() { rompe(x, y, k); da(f, 'Antorcha'); dice(`${yo} se lleva la luz.`); }, cristal() { if (!una) return dice('No se puede arrancar más.'); pone(x, y, { u: 1 }); da(f, 'Fragmento de cristal'); dice(`${yo} arranca un trozo de cristal.`); },
       arma() { if (!una) return dice('El armero ya está vacío.'); pone(x, y, { u: 1 }); const o = azar1(['Espada corta', 'Lanza', 'Hacha de mano', 'Maza', 'Escudo', 'Ballesta ligera']); da(f, o); dice(`${yo} coge del armero: ${o}.`); },
@@ -127,6 +133,7 @@ window.ENTORNO = K => {
     const pos = (x, a, b) => { x.style.setProperty('--x', a); x.style.setProperty('--y', b); return x; }, i1 = clase => { const x = document.createElement('i'); x.className = clase; return x; };
     const ido = P() ? delMapa().filter(z => z[2].r && P().g0[z[1]]?.[z[0]] !== '.' || z[2].r && P().cosas.some(q => q[1] === z[0] && q[2] === z[1])) : [], en3d = K.volumen().puesto(), faltan = new Set([...ido.map(z => clave(z[0], z[1])), ...(en3d ? TABLEROS.altas(J.s.fondo) : [])]);
     for (const [x, y] of ido) { if (en3d && TABLEROS.altas(J.s.fondo).has(clave(x, y))) continue; /* en 3D ya no está en el suelo */ const k = P().cosas.find(q => q[1] === x && q[2] === y)?.[0], r = LUZ.test(k || '') ? 4 : 1, im = parche(x, y, faltan, r), d = pon1(abajo, `p${x},${y}`, () => i1('parche')); if (d.dataset.de !== im.dataset.p) { d.dataset.de = im.dataset.p; const z = im.cloneNode(); z.getContext('2d').drawImage(im, 0, 0); d.replaceChildren(z); } pos(d, x - r, y - r); d.style.setProperty('--w', 2 * r + 2); d.style.setProperty('--h', 2 * r + 1); }
+    for (const [x, y, v] of delMapa()) if (v.r && '#c'.includes(P()?.g0[y]?.[x] || '.')) pos(pon1(arriba, `e${x},${y}`, () => i1('escombro')), x, y);
     for (const [k, v] of Object.entries(c.$p || {})) { const [x, y] = k.split(',').map(Number), d = pon1(arriba, 's' + k, () => i1('suelo1')); d.className = 'suelo1 s-' + v.c; if (v.c === 'piedra' && !d.firstChild) d.innerHTML = `<img src="${TABLEROS.pieza(J.s.fondo, 'roca')}" alt="">`; pos(d, x, y); }
     for (const [n, v] of (c.$c || []).entries()) { const d = pon1(arriba, `c${v.x},${v.y},${v.k}`, () => i1('caido1')); d.className = 'caido1 c-' + v.k; pos(d, v.x, v.y); d.style.setProperty('--n', v.n); d.style.setProperty('--g', Math.atan2(v.dy, v.dx) + 'rad'); d.style.setProperty('--f', Math.hypot(v.dx, v.dy)); if (v.k === 'arbol') d.style.setProperty('--copa', `url(${TABLEROS.pieza(J.s.fondo, 'arbol')})`); /* con las hojas de ese mapa */ }
     for (const [x, y, v] of delMapa()) { if (v.r && !v.v) pos(pon1(arriba, `r${x},${y}`, () => i1(`roto ${v.c ? 'ceniza' : ''} ${P()?.g0[y]?.[x] === 't' ? 'arbol' : ''}`)), x, y); else if (!v.r && v.d && !v.q) pos(pon1(arriba, `g${x},${y}`, () => i1('grieta')), x, y); if (v.q > 0 && !v.r) pos(pon1(arriba, `q${x},${y}`, () => { const d = i1('arde'); d.innerHTML = '<b>🔥</b><b>🔥</b>'; return d; }), x, y); }
@@ -148,7 +155,7 @@ window.ENTORNO = K => {
   }
   function tocado(x, y) { // se ha tocado un cuadro del mapa. Devuelve true si era algo con lo que hacer cosas
     const k = que(x, y); if (!k || k === 'hierba' || k === 'agua' && J.modo || !V.conocido(x, y)) return false;
-    const [a, b] = ancla1(x, y), f = elDe(x, y); if (!f) { aviso(`Es ${COSAS[k][0]}. Acércate para usarlo.`); return true; }
+    const [a, b] = ancla1(x, y), f = elDe(x, y); if (!f && k === 'muro') return false; if (!f) { aviso(`Es ${COSAS[k][0]}. Acércate para usarlo.`); return true; }
     menu(f, k, a, b); return true;
   }
   const A = {
@@ -166,5 +173,5 @@ window.ENTORNO = K => {
   };
   const cumple = (que1, d, ev, suya) => { if (que1 !== '@toca') return false; const f = ficha1(d.i); if (f && suya(d.i) && Array.isArray(d.p)) hace(f, +d.p[0], +d.p[1], d.a, entre(+ev.n || 0, 0, 40), d.h); return true; };
   const boton1 = f => (jefe() || lleva(f.id)) && !caido(f) && cerca(f).length > 0 && accion('en_mira', 'mano', 'Interactuar');
-  return { movida, A, cumple, anima, pinta, aplicaMapa, tocado, boton: boton1, arde, dice, may, COSAS, que, pone, suelta1, mueve, quita, suelo, ponSuelo, ponCaido, arde1, apaga, prende, dana };
+  return { tumbado, rota, movida, A, cumple, anima, pinta, aplicaMapa, tocado, boton: boton1, arde, dice, may, COSAS, que, pone, suelta1, mueve, quita, suelo, ponSuelo, ponCaido, arde1, apaga, prende, dana };
 };

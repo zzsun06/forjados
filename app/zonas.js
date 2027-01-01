@@ -9,7 +9,7 @@ window.ZONAS = K => {
     return null;
   }
   function celdas([q, r], de, p) { // los cuadros a los que llega, sin atravesar muros
-    const s = J.s, propio = q === 'cono' || q === 'linea', muro = q === 'muro', o = propio ? de : p, ve = TABLEROS.ve(s.fondo, s.cols, s.filas, o, muro ? r : r + 1, V.cerrada), xs = [], dx = p[0] - de[0], dy = p[1] - de[1], l = Math.hypot(dx, dy) || 1;
+    const s = J.s, propio = q === 'cono' || q === 'linea', muro = q === 'muro', o = propio ? de : p, ve = TABLEROS.ve(s.fondo, s.cols, s.filas, o, muro ? r : r + 1, V.ciega), xs = [], dx = p[0] - de[0], dy = p[1] - de[1], l = Math.hypot(dx, dy) || 1;
     if (propio && !dx && !dy) return xs;
     for (const k of ve) {
       const x = k % s.cols, y = Math.floor(k / s.cols), a = x - o[0], b = y - o[1], va = (a * dx + b * dy) / l, lado = Math.abs(a * dy - b * dx) / l;

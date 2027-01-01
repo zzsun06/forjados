@@ -18,7 +18,7 @@ window.ENTORNO = K => {
   const azar1 = xs => xs[Math.floor(Math.random() * xs.length)], d1 = n => 1 + Math.floor(Math.random() * n), may = t => t[0].toUpperCase() + t.slice(1);
   const P = () => TABLEROS.plano(J.s?.fondo), clave = (x, y) => `${x},${y}`, F = () => K.fisica(), ANCHAS = /^(tienda|carro|fuente)$/;
   const sueltas = () => J.s.cosas?.$s || [], suelta = (x, y) => sueltas().find(o => o.x === x && o.y === y), suelo = (x, y) => J.s.cosas?.$p?.[clave(x, y)], como = (x, y) => suelta(x, y) || J.s.cosas?.[clave(x, y)] || {};
-  const delMapa = () => Object.entries(J.s.cosas || {}).filter(([k]) => k[0] !== '$').map(([k, e]) => [...k.split(',').map(Number), e]);
+  const delMapa = () => Object.entries(J.s.cosas || {}).filter(([k]) => k[0] !== '$') /* $s, $p, $c y $t son listas */.map(([k, e]) => [...k.split(',').map(Number), e]);
   const CAMPO = ['hierba', 'bosque', 'jungla', 'seca', 'otono'];
   function que(x, y) { // qué hay en ese cuadro, o null
     const o = suelta(x, y); if (o) return o.k;

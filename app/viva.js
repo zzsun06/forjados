@@ -14,8 +14,8 @@ window.VIVA = K => {
   let vista = { clave: '', xs: new Set() };
   const hayNiebla = () => !!J.s?.niebla;
   function veAhora() {
-    const hs = J.s.fs.filter(f => f.t === 'h' && heroeDe(f.id)), clave = [J.s.fondo, J.s.cols, Object.keys(J.s.puertas || {}), ...hs.map(f => f.xy)].join('|');
-    if (vista.clave !== clave) { const xs = new Set(); for (const f of hs) for (const k of TABLEROS.ve(J.s.fondo, J.s.cols, J.s.filas, f.xy, 9, cerrada)) xs.add(k); vista = { clave, xs }; }
+    const hs = J.s.fs.filter(f => f.t === 'h' && heroeDe(f.id)), clave = [J.s.fondo, J.s.cols, Object.keys(J.s.puertas || {}), J.s.hora, J.s.tiempo, ...hs.map(f => [f.xy, K.mecanica().vision(f)])].join('|');
+    if (vista.clave !== clave) { const xs = new Set(); for (const f of hs) for (const k of TABLEROS.ve(J.s.fondo, J.s.cols, J.s.filas, f.xy, K.mecanica().vision(f), cerrada)) xs.add(k); vista = { clave, xs }; }
     return vista.xs;
   }
   const tapada = f => hayNiebla() && !K.manda() && f.t !== 'h' && !K.celdasDe(f).some(([x, y]) => veAhora().has(y * J.s.cols + x));
@@ -42,8 +42,8 @@ window.VIVA = K => {
   const ESTADO = { envenenado: ['☠', '#7fcf4a', 'Ataca con desventaja'], dormido: ['💤', '#b9a6ff', 'No actúa hasta que le hagan daño'], 'en llamas': ['🔥', '#ff7a2f', '1d6 de daño al empezar su turno'], aturdido: ['💫', '#ffe45c', 'No puede moverse ni actuar'], asustado: ['😱', '#c9b6ff', 'Ataca con desventaja'], apresado: ['🕸', '#d8d8d8', 'No puede moverse'], derribado: ['⬇', '#d8a060', 'Es más fácil darle'], invisible: ['👁', '#9fd8ff', 'Cuesta darle'], bendecido: ['✨', '#ffe9a0', 'Suma 1d4 al atacar'], mojado: ['💧', '#6fc0ff', 'El fuego se apaga, pero el rayo y el frío le hacen más'], sangrando: ['🩸', '#ff5a5a', '1d4 de daño al empezar su turno'] };
   const HECHIZO = [[/^dormir/i, 'dormido'], [/enredar|telara/i, 'apresado'], [/miedo|terror/i, 'asustado'], [/invisib/i, 'invisible'], [/^bendi/i, 'bendecido'], [/inmovilizar|paraliz/i, 'aturdido'], [/risa|grasa/i, 'derribado'], [/veneno|nube apestosa/i, 'envenenado']];
   const tiene = (f, ...xs) => xs.some(e => f?.est?.[e]);
-  const quieto = f => tiene(f, 'dormido', 'aturdido', 'apresado');
-  const dados20 = (de, a) => (tiene(a, 'dormido', 'aturdido', 'apresado', 'derribado') ? 1 : 0) - (tiene(de, 'envenenado', 'asustado', 'derribado') || tiene(a, 'invisible') ? 1 : 0); // 1: ventaja, -1: desventaja
+  const quieto = f => tiene(f, 'dormido', 'aturdido', 'apresado', 'agarrado');
+  const dados20 = (de, a) => K.mecanica().ventaja(de, a); // 1: ventaja, -1: desventaja
   function pone(f, e, n) { f.est = { ...f.est }; if (n > 0) f.est[e] = n; else delete f.est[e]; }
   function empiezaTurno(f) { // en el aparato del máster, al tocarle a alguien
     if (!f?.est) return;
@@ -57,7 +57,7 @@ window.VIVA = K => {
   function salta1(f) { // si hay una trampa donde está, salta
     const xs = J.m?.trampas || [], t = xs.find(q => q.xy[0] === f.xy[0] && q.xy[1] === f.xy[1]); if (!t) return false;
     const [n, e, d, c, est] = TRAMPAS[t.t] || TRAMPAS[0];
-    J.m.trampas = xs.filter(q => q !== t); J.s.saltadas = [...(J.s.saltadas || []), [...f.xy]].slice(-20);
+    J.m.trampas = xs.filter(q => q !== t); K.mecanica().quitaTrampa(f.xy); J.s.saltadas = [...(J.s.saltadas || []), [...f.xy]].slice(-20);
     suceso('@salta', n, { a: f.id, e }); if (d) K.aplica(f.id, dadoN(d, c)); if (est && !caido(f)) pone(f, est, 2); return true;
   }
   function pisa(f, desde) { // ha andado de «desde» a donde está: si había una trampa en el camino, se queda en ella
@@ -72,17 +72,18 @@ window.VIVA = K => {
   async function juegaSola(f) {
     if (!f || f.t === 'h' || caido(f) || tiene(f, 'dormido', 'aturdido')) return;
     const p = J.m.pers[f.id] || { at: [] }, malo = f.k === 'enemigo', rivales = () => todas().filter(y => !y.oculta && K.visible(y) && !caido(y) && (malo ? y.t === 'h' || y.k === 'amigo' : y.k === 'enemigo')).sort((a, b) => lejos(a, f) - lejos(b, f));
-    let r = rivales()[0];
+    let r = K.mecanica().objetivo(f, rivales())[0];
     if (!r) return;
     const tiros = p.at.filter(t => K.LEJOS.test(t.split(':')[0])), golpes = p.at.filter(t => !tiros.includes(t)), malherido = p.pg / p.max < .25 && Math.random() < .3, sitios = Object.keys(K.alcanza(f)).map(k => k.split(',').map(Number));
     const a = (xy, q) => lejos({ ...f, xy }, q);
     let meta = null;
     if (malherido) { meta = sitios.sort((x, y) => a(y, r) - a(x, r))[0]; suceso('@habla *', '', `${f.n} intenta huir.`); }
     else if (golpes.length ? lejos(f, r) > 1 : lejos(f, r) < 3) { const andando = TABLEROS.alcance(J.s.fondo, J.s.cols, J.s.filas, r.xy, 60, cerrada); meta = sitios.filter(([x, y]) => golpes.length || a([x, y], r) >= 3).sort((x, y) => golpes.length ? (andando[x.join()] ?? 99) - (andando[y.join()] ?? 99) : a(y, r) - a(x, r))[0]; }
-    if (meta) { const n = K.alcanza(f)[meta.join()], desde = f.xy; f.xy = meta; K.gasta(f, n); guarda(); await espera1(entre(n * 170, 400, 1900)); if (!J.s) return; void desde; }
+    if (meta) { const n = K.alcanza(f)[meta.join()], desde = f.xy; f.xy = meta; K.gasta(f, n); K.mecanica().oportunidad(f, desde); guarda(); await espera1(entre(n * 170, 400, 1900)); if (caido(f)) return; if (!J.s) return; void desde; }
     if (malherido) return;
-    r = rivales()[0];
+    r = K.mecanica().objetivo(f, rivales())[0]; if (!r) return;
     if (lejos(f, r) <= 1 && Math.random() < .6 && K.fisica().solo.peligro(f, r)) { K.fisica().solo.empuja(f, r, 1 + Math.floor(Math.random() * 20) + K.talla(f) * 3); guarda(); await espera1(1200); return; } // si detrás hay agua, fuego o un barranco, empuja
+    if (K.mecanica().enemigo(f, r)) { guarda(); await espera1(1300); }
     const linea = lejos(f, r) <= 1 && golpes.length ? azar1(golpes) : tiros.length && lejos(f, r) <= 16 ? azar1(tiros) : '';
     if (linea) { await K.golpea({ id: f.id, n: linea.split(': ')[0], linea, k: K.LEJOS.test(linea.split(':')[0]) ? 'flecha' : 'golpe' }, r.id).catch(e => console.error(e)); await espera1(1500); }
   }
@@ -188,5 +189,5 @@ window.VIVA = K => {
   };
   function cambiaMisiones(ms) { const antes = { ...J.s }; J.s.misiones = ms.slice(-20); cierraTodo(); llega(antes, J.s); guarda(); }
   async function traeMisiones() { const c = campana(D().mesa(J.c)?.camp); if (!c || J.s.misiones) return; const d = await pide('diario', { ident: c.id }); J.s.misiones = d.misiones.filter(m => m.est === 'a').slice(-12).map(m => ({ id: nuevoId(), t: m.t, e: 'a', o: m.id })); }
-  return { daBotin, salta1, A, cerrada, tapada, conocido, apuntaVisto, quieto, dados20, tiene, pone, empiezaTurno, insignias, HECHIZO, ESTADO, pisa, cuenta, pinta, llega, versus, cartel, resumen, haceResumen, alDiario, cumple, anima, traeMisiones, hayNiebla };
+  return { ESTADO, daBotin, salta1, A, cerrada, tapada, conocido, apuntaVisto, quieto, dados20, tiene, pone, empiezaTurno, insignias, HECHIZO, pisa, cuenta, pinta, llega, versus, cartel, resumen, haceResumen, alDiario, cumple, anima, traeMisiones, hayNiebla };
 };

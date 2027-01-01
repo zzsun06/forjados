@@ -5,16 +5,17 @@ window.COMPANIA = K => {
   const { J, T, V, jefe, mio, lleva, ficha1, datos, heroeDe, guarda, suceso, hueco, lejos, nuevoId, caido, alTurno, accion } = K;
   // nombre: dibujo de la app o emoji, vida, armadura, velocidad y ataque
   const BICHOS = { Lobo: ['lobo', 11, 12, '12 m', 'Mordisco: +4 a impactar, 1d6+2 perforante'], Perro: ['🐕', 5, 12, '12 m', 'Mordisco: +3 a impactar, 1d6+1 perforante'], Gato: ['🐈', 2, 12, '12 m', 'Arañazo: +4 a impactar, 1 cortante'], Búho: ['🦉', 1, 11, '18 m', 'Garras: +3 a impactar, 1 cortante'], Halcón: ['🦅', 1, 13, '18 m', 'Garras: +5 a impactar, 1 cortante'], Cuervo: ['cuervo', 2, 12, '15 m', 'Pico: +4 a impactar, 1 perforante'], Murciélago: ['murcielago', 1, 12, '9 m', 'Mordisco: +4 a impactar, 1 perforante'], Rata: ['rata', 1, 10, '6 m', 'Mordisco: +2 a impactar, 1 perforante'], Serpiente: ['serpiente', 5, 12, '9 m', 'Mordisco: +4 a impactar, 1d4+2 perforante'], Araña: ['arana', 11, 13, '12 m', 'Mordisco: +5 a impactar, 1d4+3 perforante'], Jabalí: ['jabali', 13, 11, '12 m', 'Colmillos: +3 a impactar, 1d6+1 cortante'], Oso: ['oso', 19, 11, '12 m', 'Garras: +5 a impactar, 1d8+3 cortante'], Caballo: ['🐎', 13, 11, '18 m', 'Pezuñas: +5 a impactar, 1d8+3 contundente'], Dragoncillo: ['dragon-verde', 10, 14, '18 m', 'Mordisco: +4 a impactar, 1d4+2 perforante'], Hada: ['hada', 10, 15, '12 m', 'Aguijón: +6 a impactar, 1d4+4 perforante'], Esqueleto: ['esqueleto', 13, 14, '9 m', 'Espada corta: +5 a impactar, 1d6+3 perforante'] };
-  const TOPE = 3, deEl = id => J.s.fs.filter(f => f.amo === id);
+  const TOPE = 3, deEl = id => J.s.fs.filter(f => f.amo === id && !f.dura);
   const emoji = e => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="a"><stop stop-color="#5a7a4a"/><stop offset="1" stop-color="#1d2a1a"/></radialGradient></defs><rect width="100" height="100" fill="url(#a)"/><text x="50" y="70" font-size="58" text-anchor="middle">${e}</text></svg>`);
-  const cara = k => { const c = BICHOS[k]?.[0] || ''; return CARAS[c] || (/^\w/.test(c) ? '' : c && emoji(c)); };
+  const cara = k => { const c = BICHOS[k]?.[0] || K.seres()[k]?.[4] || ''; return CARAS[c] || (/^\w/.test(c) ? '' : c && emoji(c)); };
   function nace(amo, k, n) { // solo en el aparato de quien dirige
     const b = BICHOS[k], h1 = ficha1(amo); if (!b || !h1 || !heroeDe(amo) || deEl(amo).length >= TOPE) return;
     const [, pg, ca, vel, at] = b, f = { id: nuevoId(), t: 'n', n: String(n || k).slice(0, 40), f: k, k: 'amigo', v: 1, sq: 1, amo, bicho: k, masc: { pg, max: pg, ca, vel, at: [at] }, xy: hueco(h1.xy[0] + 1, h1.xy[1]) };
     J.m.pers[f.id] = { pg, max: pg, ca, vel, at: [at], ini: 1 }; J.s.fs.push(f); alTurno(f.id); J.elegida = jefe() && !J.s.turno ? f.id : J.elegida;
     hecho('masc', datos(h1).n, f.n); guarda();
   }
-  function seVa(id) { const f = ficha1(id); if (!f?.amo) return; J.s.fs = J.s.fs.filter(y => y.id !== id); delete J.m.pers[id]; const t = J.s.turno; if (t) { const i = t.orden.indexOf(id); if (i >= 0) { t.orden.splice(i, 1); if (i < t.i) t.i--; if (t.i >= t.orden.length) t.i = 0; } } if (J.elegida === id) J.elegida = f.amo; guarda(); }
+  function seVa(id) { if (ficha1(id)?.amo) echa(id); }
+  function echa(id) { const f = ficha1(id); if (!f) return; J.s.fs = J.s.fs.filter(y => y.id !== id); delete J.m.pers[id]; const t = J.s.turno; if (t) { const i = t.orden.indexOf(id); if (i >= 0) { t.orden.splice(i, 1); if (i < t.i) t.i--; if (t.i >= t.orden.length) t.i = 0; } } if (J.elegida === id) J.elegida = f.amo || ''; guarda(); }
   const huerfanas = van => { const n = J.s.fs.length; J.s.fs = J.s.fs.filter(f => !f.amo || van.has(f.amo)); return n !== J.s.fs.length; };
 
   // ------------------------------------------------------------ las escaleras: cada mapa, las suyas. Siempre hay una de vuelta
@@ -100,5 +101,5 @@ window.COMPANIA = K => {
     return false;
   }
   const botones = f => h`${f.t === 'h' && (jefe() || mio(f.id)) && accion('pc_masc', 'huella', 'Mascota')}${f.amo && (jefe() || lleva(f.id)) && accion('pc_adios', 'cerrar', 'Despedir', { id: f.id })}`;
-  return { A, cumple, botones, pinta, clava, tunel, cara, hecho, dondeEstan, cronica, parrafos, anterior, huerfanas };
+  return { A, cumple, botones, pinta, clava, tunel, echa, cara, hecho, dondeEstan, cronica, parrafos, anterior, huerfanas };
 };

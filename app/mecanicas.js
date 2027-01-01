@@ -20,7 +20,7 @@ window.MECANICAS = K => {
   function flanquea(a, b) { if (lejos(a, b) > 1) return false; const [x, y] = dir(a, b); return vivas().some(c => c.id !== a.id && c.id !== b.id && aliados(a, c) && !aliados(c, b) && lejos(c, b) <= 1 && !V.quieto(c) && dir(b, c)[0] === x && dir(b, c)[1] === y); }
   function ventaja(a, b) { // 1 con ventaja, -1 con desventaja. Una de cada se anulan
     const bien = V.tiene(a, 'inspirado', 'apuntando', 'furia') || V.tiene(b, 'dormido', 'aturdido', 'apresado', 'derribado', 'agarrado', 'distraído', 'cegado', 'furia') || flanquea(a, b);
-    const mal = V.tiene(a, 'envenenado', 'asustado', 'derribado', 'desarmado', 'cegado', 'agarrado') || V.tiene(b, 'invisible', 'en guardia') || J.s.tiempo === 'tormenta' && lejos(a, b) > 2; return (bien ? 1 : 0) - (mal ? 1 : 0);
+    const mal = V.tiene(a, 'envenenado', 'asustado', 'derribado', 'desarmado', 'cegado', 'agarrado') || V.tiene(b, 'invisible', 'en guardia') || K.efectos().ciego(a) || K.efectos().ciego(b) || K.efectos().deNoche() && lejos(a, b) > 5 && !K.efectos().alumbrado(b) || J.s.tiempo === 'tormenta' && lejos(a, b) > 2; return (bien ? 1 : 0) - (mal ? 1 : 0);
   }
   function cobertura(a, b) { // algo que estorba pegado a quien recibe, en la línea del disparo
     const n = Math.max(Math.abs(a.xy[0] - b.xy[0]), Math.abs(a.xy[1] - b.xy[1])); if (n < 2 || TABLEROS.alto(J.s.fondo, ...a.xy) > TABLEROS.alto(J.s.fondo, ...b.xy)) return 0; const g = TABLEROS.plano(J.s.fondo)?.g; if (!g) return 0;
@@ -46,7 +46,7 @@ window.MECANICAS = K => {
     if (f.k !== 'enemigo' || !f.jefe) return; const xs = vivas().filter(y => y.k === 'enemigo' && y.id !== f.id); for (const y of xs) V.pone(y, 'asustado', 3); if (xs.length) dice(`Ha caído ${nom(f)}. Los suyos se miran sin saber qué hacer.`);
   }
   function ronda() { const r = J.s.reloj; if (!r || r.n < 1) return; r.n--; if (r.n < 1) { suceso('@reloj', r.t, {}); } J.s.reloj = { ...r }; }
-  const vision = f => { const n = J.s.tiempo === 'bruma' ? 5 : J.s.hora === 'noche' ? 7 : 9; return n + (V.tiene(f, 'antorcha') ? 4 : 0) - (V.tiene(f, 'cegado') ? n - 1 : 0); };
+  const vision = f => { const n = J.s.tiempo === 'bruma' ? 5 : J.s.hora === 'noche' && !K.efectos().alumbrado(f) ? 7 : 9; return n + (V.tiene(f, 'antorcha') ? 4 : 0) - (V.tiene(f, 'cegado') ? n - 1 : 0); };
   const objetivo = (f, xs) => { const p = f.est?.provocado && xs.find(y => y.id === f.prov); return p ? [p, ...xs.filter(y => y !== p)] : xs; };
 
   // ------------------------------------------------------------ las maniobras

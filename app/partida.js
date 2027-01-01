@@ -45,10 +45,10 @@ window.PARTIDA = (() => {
   const pasos = v => Math.max(1, Math.round((parseFloat(String(v || '9').replace(',', '.')) || 9) / 1.5));
   // Cuántos cuadros ocupa de lado. Se sabe por su ficha o por su nombre, y quien dirige puede cambiarlo («z»)
   const TALLAS = [[/gargantu|kraken|tarrasca|dragon .*(anciano|antiguo)|sierpe|purpura/, 4], [/\benorme\b|hidra|tiranosaurio|dragon .*adulto|gigante de|mamut|treant|ent\b|behir|roc\b|balor/, 3], [/\bgrande\b|ogro|\btrol|ettin|minotauro|quimera|oso |lobo terrible|cubo gelatinoso|elemental de|arana gigante|dragon|grifo|hipogrifo|centauro|rinoceronte|elefante|mantic|wyvern|guiverno|golem/, 2]], tallas = {};
-  const talla = f => { if (!f?.id || f.t === 'h') return 1; if (f.z) return entre(+f.z || 1, 1, 4); if (f.amo) return 1; const k = normal(`${f.q || ''} ${f.f || ''} ${f.n || ''} `); return tallas[k] ??= /\b(cult|jinete|cazador|sacerdot)/.test(k) ? 1 : TALLAS.find(y => y[0].test(k))?.[1] || 1; };
+  const talla = f => f?.gr ? entre(talla0(f) + f.gr, 1, 4) : talla0(f), talla0 = f => { if (!f?.id || f.t === 'h') return 1; if (f.z) return entre(+f.z || 1, 1, 4); if (f.amo) return 1; const k = normal(`${f.q || ''} ${f.f || ''} ${f.n || ''} `); return tallas[k] ??= /\b(cult|jinete|cazador|sacerdot)/.test(k) ? 1 : TALLAS.find(y => y[0].test(k))?.[1] || 1; };
   const celdasDe = (f, [x, y] = f.xy) => { const n = talla(f), xs = []; for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) xs.push([x + a, y + b]); return xs; };
   const lejos = (a, b) => Math.max(...[0, 1].map(i => Math.max(b.xy[i] - a.xy[i] - talla(a) + 1, a.xy[i] - b.xy[i] - talla(b) + 1, 0))); // de borde a borde
-  const cabeEn = (f, xy) => celdasDe(f, xy).every(([x, y]) => x >= 0 && y >= 0 && x < J.s.cols && y < J.s.filas && TABLEROS.libre(J.s.fondo, x, y) && !V.cerrada(x, y));
+  const cabeEn = (f, xy) => celdasDe(f, xy).every(([x, y]) => x >= 0 && y >= 0 && x < J.s.cols && y < J.s.filas && (TABLEROS.libre(J.s.fondo, x, y) || vuela(f) && !'#c'.includes(TABLEROS.plano(J.s.fondo)?.g[y]?.[x] || '#')) && !V.cerrada(x, y)), vuela = f => V.tiene(f, 'volando');
   const suTurno = () => J.s?.turno ? J.s.turno.orden[J.s.turno.i] : '';
   // ------------------------------------------------------------ cuánto se puede mover cada uno
   // Fuera de combate, de una vez no se pasa de su velocidad. En combate tiene esa distancia por turno, o el doble si corre.
@@ -59,7 +59,8 @@ window.PARTIDA = (() => {
   function alcanza(f) {
     const vivos = todas().filter(y => y.id !== f.id && !y.fuera && visible(y)), de1 = ys => new Set(ys.flatMap(y => celdasDe(y)).map(c => c.join())), muro = de1(vivos.filter(y => rival(y, f))), ya = de1(vivos), n = talla(f);
     const llega1 = ancho => TABLEROS.alcance(J.s.fondo, J.s.cols, J.s.filas, f.xy, quedan(f), (x, y) => muro.has(`${x},${y}`) || V.cerrada(x, y) || ancho && (!cabeEn(f, [x, y]) || celdasDe(f, [x, y]).some(c => muro.has(c.join()))));
-    let out = llega1(n > 1); if (n > 1 && Object.keys(out).length < 2) out = llega1(false); // si no cabe por ningún lado, se aprieta y pasa
+    const vuelo = () => { const q = quedan(f), o = {}; for (let y = f.xy[1] - q; y <= f.xy[1] + q; y++) for (let x = f.xy[0] - q; x <= f.xy[0] + q; x++) if (cabeEn(f, [x, y]) && !muro.has(`${x},${y}`)) o[`${x},${y}`] = Math.max(Math.abs(x - f.xy[0]), Math.abs(y - f.xy[1])); return o; }; // quien vuela va recto por encima de todo menos de los muros
+    let out = vuela(f) ? vuelo() : llega1(n > 1); if (n > 1 && Object.keys(out).length < 2) out = llega1(false); // si no cabe por ningún lado, se aprieta y pasa
     for (const k in out) if (celdasDe(f, k.split(',').map(Number)).some(c => ya.has(c.join()))) delete out[k];
     if (V.hayNiebla() && !jefe()) for (const k in out) { const [x, y] = k.split(',').map(Number); if (!V.conocido(x, y)) delete out[k]; }
     delete out[f.xy.join()];
@@ -190,21 +191,22 @@ window.PARTIDA = (() => {
       if (d.r === 20) V.cuenta(d.de, 'x', 1);
       if (d.e && d.k === 'magia') F.elemento(d.e, celdasDe(a), a.xy);
       da ? aplica(d.a, +d.n || 0, d.de) : efecto(d.a, d.r === 1 ? '¡Pifia!' : '¡Falla!', 'falla');
-      G.trasAtaque(quien1, a, d, da);
+      G.trasAtaque(quien1, a, d, da); if (d.fx && da) FX.cumple(ev.x, d, quien1, null, '', 13);
       guarda();
-    } else if (que === '@zona' && suyo(ev, d.de)) { Z.cumple(ev, d); guarda();
+    } else if (que === '@zona' && suyo(ev, d.de)) { Z.cumple(ev, d); const a1 = ficha1(d.de); if (a1 && Array.isArray(d.p) && Array.isArray(d.z)) { const z1 = [String(d.z[0]), entre(+d.z[1] || 1, 1, 24)]; if (['radio', 'cubo'].includes(z1[0]) || z1[0] === 'muro' || z1[0] === 'linea' || z1[0] === 'cono') FX.cumple(ev.x, d, a1, Z.celdas(z1, a1.xy, d.p.map(Number)), dados1(ev.x), +d.cd || 13); } guarda();
     } else if (que === '@magia' && suyo(ev, d.de)) {
-      H.cumple(ev, d); const est = V.HECHIZO.find(y => y[0].test(ev.x)), bl = est && ficha1(d.a);
+      H.cumple(ev, d); FX.cumple(ev.x, d, ficha1(d.de), null, dados1(ev.x), +d.cd || 13); const est = V.HECHIZO.find(y => y[0].test(ev.x)), bl = est && ficha1(d.a);
       if (bl) V.pone(bl, est[1], 5);
       if (d.e && d.k !== 'cura' && ficha1(d.a)) F.elemento(d.e, celdasDe(ficha1(d.a)), ficha1(d.a).xy);
       if (d.k === 'cura') aplica(d.a, -(+d.n || 0), d.de);
       else if (d.n > 0) { J.porver.push({ ...d, nombre: ev.x, quien: datos(ficha1(d.de) || { n: ev.quien }).n }); tarda1(); }
       guarda();
-    } else if (V.cumple(que, d, id => suyo(ev, id)) || N.cumple(que, d, ev, id => suyo(ev, id)) || Q.cumple(que, d, ev, id => suyo(ev, id)) || E.cumple(que, d, ev, id => suyo(ev, id)) || F.cumple(que, d, ev, id => suyo(ev, id)) || G.cumple(que, d, ev, id => suyo(ev, id)) || S1.cumple(que, d, ev, id => suyo(ev, id))) return;
+    } else if (V.cumple(que, d, id => suyo(ev, id)) || N.cumple(que, d, ev, id => suyo(ev, id)) || Q.cumple(que, d, ev, id => suyo(ev, id)) || E.cumple(que, d, ev, id => suyo(ev, id)) || F.cumple(que, d, ev, id => suyo(ev, id)) || G.cumple(que, d, ev, id => suyo(ev, id)) || S1.cumple(que, d, ev, id => suyo(ev, id)) || H.contra(que, d, ev, id => suyo(ev, id)) || FX.cumple1(que, d, id => suyo(ev, id))) return;
     else if (que === '@fin' && suyo(ev, suTurno())) pasaTurno();
     else if (que === '@da' && suyo(ev, d.i) && heroeDe(d.a)) { s.buzon = [...s.buzon, { id: nuevoId(), para: d.a, que: 'da', o: String(d.o || '').slice(0, 80), c: 1 }].slice(-80); guarda(); }
     else if (que === '@elige' && s.dial?.id === d.d) { s.dial.votos = { ...s.dial.votos, [ev.de]: [entre(+d.o || 0, 0, 3), ev.quien] }; guarda(); }
   }
+  const dados1 = n => (S.t.hechizos.find(y => y.k === n)?.t.match(/\d+d\d+/) || [''])[0];
   const efecto = (a, txt, k) => suceso('@efecto', txt, { a, k }).catch(e => console.error(e));
   function aplica(id, n, de) { // n: daño, o cura si es negativo
     const f = ficha1(id); let queda = null;
@@ -219,9 +221,9 @@ window.PARTIDA = (() => {
       const vida0 = p.pg; p.pg = entre(p.pg - n, 0, p.max); if (p.jefe) N.fases(f, vida0).catch(e => console.error(e)); f.v = Math.round(p.pg / p.max * 20) / 20; if (p.pg && !f.v) f.v = .05;
       f.fuera = p.pg <= 0; if (queda && f.fuera) G.alMorir(f); if (f.masc) f.masc.pg = p.pg;
     }
-    efecto(id, (n > 0 ? '−' : '+') + Math.abs(n), n > 0 ? 'dano' : 'cura');
+    if (n > 0) FX.golpeado(f, n); efecto(id, (n > 0 ? '−' : '+') + Math.abs(n), n > 0 ? 'dano' : 'cura');
   }
-  const tarda1 = () => setTimeout(() => { if (J.abierta && J.porver.length && !$('.capa')) resuelve(); }, 2100); // primero se ve el hechizo, y después se reparte
+  const tarda1 = () => setTimeout(() => { if (J.abierta && J.porver.length && !$('.capa')) resuelve(); }, H.espera()); // primero se ve el hechizo, y después se reparte
   function resuelve() { // un hechizo con salvación: quien dirige dice a quién le da y cuánto
     const p = J.porver[0], a = p && ficha1(p.a);
     if (!p) return;
@@ -237,7 +239,7 @@ window.PARTIDA = (() => {
     if (!t) return;
     for (let i = 0; i < t.orden.length; i++) { t.i++; if (t.i >= t.orden.length) { t.i = 0; t.ronda++; for (const k in t.usado || {}) if (!t.orden.includes(k)) { delete t.usado[k]; t.corre = (t.corre || []).filter(y => y !== k); } } const f = ficha1(t.orden[t.i]); if (f && !f.fuera && visible(f)) break; }
     const id = suTurno(); if (t.usado) delete t.usado[id]; t.corre = (t.corre || []).filter(y => y !== id);
-    F.alEmpezar(ficha1(id)); V.empiezaTurno(ficha1(id)); if (t.i === 0) { E.arde(); G.ronda(); } guarda();
+    F.alEmpezar(ficha1(id)); FX.empieza(ficha1(id)); V.empiezaTurno(ficha1(id)); if (t.i === 0) { E.arde(); G.ronda(); FX.ronda(); } guarda();
   }
 
   // ------------------------------------------------------------ mi héroe recoge lo que le ha pasado, y su bolsa
@@ -288,7 +290,7 @@ window.PARTIDA = (() => {
       e.id = 'juego';
       e.innerHTML = '<div class="j-campo" tabindex="0" aria-label="Tablero"><div class="j-tab"><div class="j-suelo"></div><div class="j-cosas"></div><div class="j-pasos"></div><div class="j-fichas"></div><div class="j-fx"></div></div></div><header class="j-cab"></header><div class="j-grupo"></div><div class="j-cron" aria-live="polite"></div><div class="j-banda" hidden></div><div class="j-dados"></div><div class="j-dial" hidden></div><footer class="j-hud"></footer>';
       document.body.append(e);
-      $('.j-tab', e).addEventListener('click', toca); W.monta(e);
+      $('.j-tab', e).addEventListener('click', toca); $('.j-tab', e).addEventListener('pointermove', ev => { const m = J.modo; if (m?.que !== 'zona' || m.p || ev.pointerType === 'touch') return; const r = $('.j-tab').getBoundingClientRect(), q = [Math.floor((ev.clientX - r.left) / J.l), Math.floor((ev.clientY - r.top) / J.l)]; if (m.ve?.join() === q.join()) return; m.ve = q; pintaPasos(); }); W.monta(e);
     }
     document.body.classList.add('jugando');
     J.l ||= innerWidth < 700 ? 44 : 60;
@@ -346,11 +348,11 @@ window.PARTIDA = (() => {
       if (!visible(f)) continue;
       quedan.add(f.id);
       let p = $(`[data-id="${CSS.escape(f.id)}"]`, cajon);
-      const x = datos(f), clase = `j-f k-${x.k}${f.fuera || x.pg <= 0 ? ' fuera' : ''}${f.oculta ? ' oculta' : ''}${S1.brilla(f) ? ' botin' : ''}${suTurno() === f.id ? ' aqui' : ''}${Object.keys(f.est || {}).map(e => ' e-' + normal(e).replace(/ /g, '-')).join('')}${J.elegida === f.id ? ' elegida' : ''}`;
+      const x = datos(f), clase = `j-f k-${x.k}${f.fuera || x.pg <= 0 ? ' fuera' : ''}${f.oculta ? ' oculta' : ''}${S1.brilla(f) ? ' botin' : ''}${suTurno() === f.id ? ' aqui' : ''}${Object.keys(f.est || {}).map(e => ' e-' + normal(e).replace(/ /g, '-')).join('')}${J.elegida === f.id ? ' elegida' : ''}${f.gr < 0 ? ' mini' : ''}${/^#[0-9a-f]{6}$/i.test(f.tinte || '') ? ' tinte' : ''}`;
       if (!p) { p = document.createElement('button'); p.type = 'button'; p.dataset.id = f.id; p.innerHTML = '<span class="j-c"></span><span class="vida"><i></i></span><b></b><span class="j-est"></span>'; cajon.append(p); p.classList.add('llega'); setTimeout(() => p.classList.remove('llega'), 800); }
       if (p.dataset.svg !== x.svg) { p.dataset.svg = x.svg; $('.j-c', p).innerHTML = val(foto(x.svg)); }
       p.className = clase + (p.classList.contains('anda') ? ' anda' : '') + (p.classList.contains('llega') ? ' llega' : '');
-      p.style.setProperty('--c', x.c); p.style.setProperty('--z', talla(f));
+      p.style.setProperty('--c', x.c); p.style.setProperty('--z', talla(f)); if (f.tinte) p.style.setProperty('--tinte', /^#[0-9a-f]{6}$/i.test(f.tinte) ? f.tinte : '');
       $('.vida i', p).style.width = entre(x.pg / x.max * 100, 0, 100) + '%';
       $('.vida', p).className = 'vida' + (x.pg / x.max <= .25 ? ' poca' : x.pg / x.max <= .5 ? ' media' : '');
       $('b', p).textContent = x.n; p.setAttribute('aria-label', `${x.n}. ${x.sub}`);
@@ -358,7 +360,7 @@ window.PARTIDA = (() => {
       anda(p, f.xy);
     }
     for (const p of [...cajon.children]) if (!quedan.has(p.dataset.id)) p.remove();
-    pintaCab(); pintaHud(); pintaPasos(); pintaDial(); V.pinta(); Q.pinta(); E.pinta(); G.pinta(); B.pinta(); S1.pinta(); W.pon(); N.pinta(); Y.pinta(); X.pinta(); R.pinta();
+    pintaCab(); pintaHud(); pintaPasos(); pintaDial(); V.pinta(); Q.pinta(); E.pinta(); G.pinta(); FX.pinta(); B.pinta(); S1.pinta(); W.pon(); N.pinta(); Y.pinta(); X.pinta(); R.pinta();
     if (J.tele) W.enfoca();
   }
   function anda(p, [x, y]) {
@@ -395,14 +397,16 @@ window.PARTIDA = (() => {
     if (J.modo?.que === 'regla') { e.innerHTML = W.linea(J.modo); return; }
     if (J.modo?.que === 'tala') { const [a, b] = J.modo.o; e.innerHTML = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]].flatMap(([x, y]) => [1, 2, 3].map(i => `<i class="z" style="--x:${a + x * i};--y:${b + y * i}"></i>`)).join(''); return; }
     if (J.modo?.que === 'salta') { const g1 = ficha1(J.modo.id); e.innerHTML = g1 ? F.destinos(g1).map(([x, y]) => `<i style="--x:${x};--y:${y}"></i>`).join('') : ''; return; }
-    if (J.modo?.que === 'zona') { e.innerHTML = Z.previa(J.modo).map(([x, y]) => `<i class="z" style="--x:${x};--y:${y}"></i>`).join(''); return; }
+    $$('.j-f.apunta').forEach(q => q.classList.remove('apunta'));
+    const aro = H.aro(J.modo); if (J.modo?.que === 'magia' || J.modo?.que === 'ataque' || J.modo?.que === 'efecto') { e.innerHTML = aro + (J.modo.p ? `<i class="z" style="--x:${+J.modo.p[0]};--y:${+J.modo.p[1]}"></i>` : ''); return; }
+    if (J.modo?.que === 'zona') { for (const q of Z.pillados(J.modo)) el(q.id)?.classList.add('apunta'); e.innerHTML = aro + Z.previa(J.modo).map(([x, y]) => `<i class="z" style="--x:${x};--y:${y}"></i>`).join(''); return; }
     if (!f) { e.innerHTML = ''; return; }
     e.innerHTML = Object.keys(alcanza(f)).map(k => { const [x, y] = k.split(','); return `<i style="--x:${+x};--y:${+y}"></i>`; }).join('');
   }
   const libre = () => !J.s.turno || jefe();
   const accion = (a, i, t, d = {}, c = '') => h`<button type="button" class="j-a ${c}" data-a="${a}" ${Object.entries(d).map(([k, v]) => h`data-${k}="${v}" `)}>${ico(i)}<span>${t}</span></button>`;
   // lo que el máster usa de vez en cuando: en una ventana, para que la barra quepa
-  const otras = () => h`<div class="j-otras">${N.barra()}${accion('pt_cielo', 'luna', 'Cielo')}${accion('pt_pistas', 'fichero', 'Pistas')}${accion('pt_niebla', 'ojo' in ICONOS ? 'ojo' : 'luna', J.s.niebla ? 'Quitar niebla' : 'Niebla')}${accion('pt_trampas', 'rayo', 'Trampas')}${accion('pc_pisos', 'escalera', 'Escaleras')}${accion('me_sucesos', 'rayo', 'Que pase algo')}${accion('me_reloj', 'luna', 'Cuenta atrás')}${accion('pt_escenas', 'copiar', 'Mis escenas')}${accion('pt_auto', 'azar', J.m?.auto ? 'Enemigos: solos' : 'Enemigos: tú', {}, J.m?.auto ? 'puesta' : '')}${J.s.fase !== 'prepara' && accion('pt_fin', 'luna', 'Guardar y acabar')}</div>`;
+  const otras = () => h`<div class="j-otras">${N.barra()}${accion('pt_cielo', 'luna', 'Cielo')}${accion('pt_pistas', 'fichero', 'Pistas')}${accion('pt_niebla', 'ojo' in ICONOS ? 'ojo' : 'luna', J.s.niebla ? 'Quitar niebla' : 'Niebla')}${accion('pt_trampas', 'rayo', 'Trampas')}${accion('pc_pisos', 'escalera', 'Escaleras')}${accion('me_sucesos', 'rayo', 'Que pase algo')}${accion('fx_crea', 'hechizos', 'Crear un efecto')}${accion('me_reloj', 'luna', 'Cuenta atrás')}${accion('pt_escenas', 'copiar', 'Mis escenas')}${accion('pt_auto', 'azar', J.m?.auto ? 'Enemigos: solos' : 'Enemigos: tú', {}, J.m?.auto ? 'puesta' : '')}${J.s.fase !== 'prepara' && accion('pt_fin', 'luna', 'Guardar y acabar')}</div>`;
   function pintaHud() {
     if (J.tele) { $('.j-hud').innerHTML = W.mandoTele().t; return; }
     if (J.mira) { $('.j-hud').innerHTML = h`<div class="j-mira"><span><b>Así lo ven tus jugadores</b><small>Sin trampas, sin escondidos y sin los números de los enemigos.</small></span>${boton('pt_mira_no', 'cerrar', 'Volver a dirigir')}</div>`.t; return; }
@@ -412,7 +416,7 @@ window.PARTIDA = (() => {
     $('.j-hud').innerHTML = h`${jefe() && h`<div class="j-master">${J.atras?.length > 0 && accion('pt_deshace', 'volver', 'Deshacer')}${!s.fs.some(y => y.t === 'h' && heroeDe(y.id)) && accion('mz_heroe', 'heroes', 'Traer un héroe', {}, 'ya')}${accion('pt_lugar', 'campanas', 'Cambiar de mapa', {}, 'viaje')}${s.fase === 'prepara' && accion('pt_empieza', 'espada', 'Empezar con todos', {}, 'ya')}${J.porver.length > 0 && accion('pt_resuelve', 'fuego', `Repartir daño (${J.porver.length})`, {}, 'ya')}${accion('pt_nueva', 'crear', 'Añadir')}${s.turno ? h`${accion('pt_pasa', 'subir', 'Siguiente turno', {}, 'ya')}${accion('pt_paz', 'corazon', 'Acabar combate')}` : accion('pt_combate', 'espada', 'Combate')}${accion('pt_narra', 'escribir', 'Narrar')}${accion('pt_da', 'objetos', 'Dar')}${C.barra(accion)}${accion('pt_otras', 'mas', 'Más')}</div>`}
       ${x ? h`<div class="j-yo" style="--c:${x.c}"><div class="j-ret">${foto(x.svg)}${x.ca != null && h`<em>${ico('escudo')}${x.ca}</em>`}</div><div class="j-quien"><b>${x.n}</b><small>${x.sub}</small>${barraVida({ pg: x.pg, max: x.max })}${(f.t === 'h' || f.masc || jefe()) && h`<span>${x.pg} de ${x.max}</span>`}</div></div>
       ${mando && h`<div class="j-acciones">${nada && f.t === 'h' ? h`<p>Ha caído. Que alguien lo cure.</p>${accion('dados', 'dados', 'Dados')}` : h`${puede && accion('pt_mueve', 'bota', 'Moverse', {}, J.modo?.que === 'mueve' ? 'puesta' : '')}${jefe() && accion('pt_coloca', 'campanas', 'Colocar', {}, J.modo?.que === 'coloca' ? 'puesta' : '')}${puede && s.turno && !s.turno.corre?.includes(f.id) && accion('pt_corre', 'rayo', 'Correr')}${puede && accion('pt_ataca', 'espada', 'Atacar')}${puede && H.puede(f) && accion('pt_magia', 'hechizos', 'Hechizos')}${puede && S1.boton(f)}${jefe() && S1.botonCuerpo(f)}${puede && E.boton(f)}${puede && F.botones(f)}${puede && G.boton(f)}${accion('pt_regla', 'regla', 'Medir', {}, J.modo?.que === 'regla' ? 'puesta' : '')}${accion('pt_habla', 'ayuda', 'Hablar')}${accion('pt_gesto', 'corazon', 'Gesto')}${accion('sonido', 'sonido', 'Sonido', {}, 'j-son')}`}${f.t === 'h' ? h`${!jefe() && J.s.pistas?.length > 0 && accion('pt_pistas', 'fichero', 'Pistas')}${mio(f.id) && accion('pt_bolsa', 'objetos', 'Bolsa', { id: f.id })}${!nada && accion('dados', 'dados', 'Dados')}` : !jefe() ? '' : h`${accion('pt_decide', 'azar', 'Qué hace')}${accion('pt_pregunta', 'heroes', 'Preguntar')}${!nada && accion('pt_sola', 'rayo', 'Que juegue')}${accion('pt_foto', 'heroes', 'Foto')}${accion('pt_ajusta', 'editar', 'Cambiar')}`}${jefe() && f.t === 'h' && accion('pt_ajusta', 'corazon', 'Vida')}${jefe() && accion('pt_estados', 'fuego', 'Estados')}${Q.botones(f)}${N.deTodos(f)}${jefe() && N.deMaster(f)}${jefe() && S1.botonMaster(f)}${s.turno && suTurno() === f.id && !jefe() && accion('pt_termina', 'ok', 'Terminar turno', {}, 'ya')}</div>`}${!mando && h`<div class="j-acciones">${N.deTodos(f)}</div>`}${!mando && S1.brilla(f) && h`<div class="j-acciones">${S1.botonCuerpo(f)}</div>`}` : h`<p class="j-vacia">${jefe() ? 'Toca una ficha para moverla o hacer que actúe.' : mias().length ? 'Toca a tu héroe para jugar con él.' : 'Todavía no has puesto a tu héroe. Sal del tablero y toca «Poner a mi héroe».'}</p>`}
-      ${J.modo && h`<div class="j-modo"><span>${{ mueve: f && quedan(f) ? `Toca un cuadro azul. ${s.turno ? 'Este turno le quedan' : 'Cada vez anda hasta'} ${metros(quedan(f))}.` : 'Este turno ya no puede moverse más.', coloca: 'Toca dónde lo pones, sin límite.', trampa: 'Toca dónde escondes la trampa.', escalera: 'Toca dónde pones la escalera.', empuja: 'Toca a quién empuja.', tala: 'Toca hacia dónde quieres que caiga. Llega a tres cuadros.', mani: `${J.modo.n}: toca a quién.`, lanza: 'Toca a quién se lo lanza.', salta: 'Toca dónde salta. Cuanto más lejos, más difícil.', ataque: `Toca a quién ataca con ${J.modo.n}.${f && F.alt(f.xy) ? ` Está en alto: suma ${F.alt(f.xy)} contra los de abajo.` : ''}`, magia: H.viaja(J.modo.n) ? `Toca el cuadro al que va con ${J.modo.n}.` : `Toca a quién le lanza ${J.modo.n}.`, zona: J.modo.que === 'zona' && Z.dice(J.modo), regla: J.modo.que === 'regla' && W.dice(J.modo) }[J.modo.que]}</span>${J.modo.p && boton('pt_zona_ya', 'fuego', 'Lanzar', 'chico')}${boton('pt_nada', 'cerrar', 'Dejarlo', 'suave chico')}</div>`}`.t;
+      ${J.modo && h`<div class="j-modo"><span>${{ mueve: f && quedan(f) ? `Toca un cuadro azul. ${s.turno ? 'Este turno le quedan' : 'Cada vez anda hasta'} ${metros(quedan(f))}.` : 'Este turno ya no puede moverse más.', coloca: 'Toca dónde lo pones, sin límite.', trampa: 'Toca dónde escondes la trampa.', escalera: 'Toca dónde pones la escalera.', empuja: 'Toca a quién empuja.', tala: 'Toca hacia dónde quieres que caiga. Llega a tres cuadros.', mani: `${J.modo.n}: toca a quién.`, lanza: 'Toca a quién se lo lanza.', salta: 'Toca dónde salta. Cuanto más lejos, más difícil.', ataque: `Toca a quién ataca con ${J.modo.n}.${f && F.alt(f.xy) ? ` Está en alto: suma ${F.alt(f.xy)} contra los de abajo.` : ''}`, magia: J.modo.dos ? (J.modo.p ? 'Ahora toca la salida del portal.' : 'Toca la entrada del portal.') : J.modo.punto ? `Toca una ficha o un sitio para ${J.modo.n}.` : H.viaja(J.modo.n) ? `Toca el cuadro al que va con ${J.modo.n}.` : `Toca a quién le lanza ${J.modo.n}.`, zona: J.modo.que === 'zona' && Z.dice(J.modo), efecto: J.modo.k === 'portal' && J.modo.p ? 'Ahora toca dónde está la salida.' : `Toca dónde pones: ${J.modo.n}.`, regla: J.modo.que === 'regla' && W.dice(J.modo) }[J.modo.que]}${H.info(J.modo) && h`<small>${H.info(J.modo)}</small>`}</span>${J.modo.p && boton('pt_zona_ya', 'fuego', 'Lanzar', 'chico')}${boton('pt_nada', 'cerrar', 'Dejarlo', 'suave chico')}</div>`}`.t;
     barras.forEach((q, i) => { const e = (misma || i) && iba[i] && $('.j-hud ' + q); if (e) e.scrollLeft = iba[i]; }); // al repintar, las barras se quedan por donde iban
   }
   function pintaCronica() {
@@ -457,7 +461,7 @@ window.PARTIDA = (() => {
       if (d.k === 'cura') { chispas(medio(f), ELEMENTOS.cura); suena('cura'); }
       return;
     }
-    if (S1.anima(que, d, ev) || E.anima(que, d, ev) || F.anima(que, d, ev) || G.anima(que, d, ev) || V.anima(que, d, ev) || N.anima(que, d, ev) || Y.anima(que, d, ev)) return;
+    H.reaccion(que, d, ev); if (FX.anima(que, d, ev) || que === '@contra' || S1.anima(que, d, ev) || E.anima(que, d, ev) || F.anima(que, d, ev) || G.anima(que, d, ev) || V.anima(que, d, ev) || N.anima(que, d, ev) || Y.anima(que, d, ev)) return;
     if (que === '@zona') { const a = ficha1(d.de); if (a && suyo(ev, d.de)) { Z.anima(ev, d); dadoDe(datos(a).n, d.n || '✦', ev.x); } return; }
     if (que === '@muere') { const f = ficha1(d.a), p = el(d.a); await espera1(entre((J.ocupado['fx' + d.a] || 0) - Date.now(), 0, 2500)); if (f && p) { const q = medio(f); pon1('fx-calavera', q, 1500, {}, '☠'); chispas(q, '#d0d0d0', 20); R.cae(f); p.classList.add('muere'); setTimeout(() => p.classList.remove('muere'), 900); tiembla(true); suena('pifia'); } return; }
     if (que !== '@ataque' && que !== '@magia') return;
@@ -491,13 +495,17 @@ window.PARTIDA = (() => {
     if (J.mira || J.tele || J.modo?.que === 'regla') return;
     if (ev.target.closest('[data-a]')) return; // puertas, cofres y trampas tienen su propio botón
     const p = ev.target.closest('.j-f'), r = $('.j-tab').getBoundingClientRect(), xy = [Math.floor((ev.clientX - r.left) / J.l), Math.floor((ev.clientY - r.top) / J.l)], m = J.modo;
-    if (m?.que === 'zona') { const q = p && ficha1(p.dataset.id)?.xy || xy; if (q[0] < 0 || q[1] < 0 || q[0] >= J.s.cols || q[1] >= J.s.filas) return; m.p = q; return pinta1(); }
+    if (m?.que === 'zona') { const q = p && ficha1(p.dataset.id)?.xy || xy; if (q[0] < 0 || q[1] < 0 || q[0] >= J.s.cols || q[1] >= J.s.filas || !H.llega(m, q)) return; m.p = q; return pinta1(); }
     if (m?.que === 'mani') { if (!p) return aviso('Toca una ficha.'); J.modo = null; await A.me_toca(m, p.dataset.id); return pinta1(); }
     if (m?.que === 'tala') { J.modo = null; await A.en_tala_ok(m, p ? ficha1(p.dataset.id).xy : xy); return pinta1(); }
     if (m?.que === 'magia' && H.viaja(m.n)) {
       const f = ficha1(m.id), tope = Math.round((+(m.h.t.match(/(\d+) m\b/) || [])[1] || 300) / 1.5); if (p || !cabeEn(f, xy)) return aviso('Ahí no cabe. Toca un cuadro libre.'); if (lejos(f, { ...f, xy }) > tope) return aviso(`Llega hasta ${metros(tope)}.`);
       J.modo = null; try { await lanza({ ...m, va: xy }, m.id); } catch (e) { aviso(e.message, true); } return pinta1();
     }
+    if (m?.que === 'efecto') return FX.toca(m, p ? ficha1(p.dataset.id).xy : xy);
+    if (m?.que === 'magia' && m.dos) { const q = p ? ficha1(p.dataset.id).xy : xy; if (!H.llega(m, q)) return; if (!m.p) { m.p = q; return pinta1(); } J.modo = null; try { await lanza({ ...m, va: m.p, va2: q }, m.id); } catch (e) { aviso(e.message, true); } return pinta1(); }
+    if (m?.que === 'magia' && m.punto && !p) { if (!H.llega(m, xy)) return; J.modo = null; try { await lanza({ ...m, va: xy }, m.id); } catch (e) { aviso(e.message, true); } return pinta1(); }
+    if ((m?.que === 'magia' || m?.que === 'ataque' && m.h) && p && !H.llega(m, ficha1(p.dataset.id).xy)) return;
     if (m?.que === 'magia' && !p) return aviso('Toca una ficha: a alguien, o a quien lo lanza.');
     if (m?.que === 'salta') return A.fi_salta_ok(m, xy);
     if (m?.que === 'empuja' || m?.que === 'lanza') { if (!p) return aviso('Toca una ficha.'); J.modo = null; await (m.que === 'empuja' ? (J.elegida = m.id, A.fi_empuja_ok({ id: p.dataset.id })) : A.fi_lanza_ok(m, p.dataset.id)); return pinta1(); }
@@ -531,10 +539,11 @@ window.PARTIDA = (() => {
     r.total += entre(F.alt(de.xy) - F.alt(b.xy), 0, 3); // desde lo alto se acierta más
     const nat = r.xs[0];
     const n = z[2] ? tirar(nat === 20 ? z[2].replace(/(\d+)d/, (_, k) => 2 * k + 'd') : z[2]).total : 0;
-    await suceso('@ataque', m.n, { de: m.id, a, k: m.k, e: m.k === 'magia' ? elemento(t) : '', n: Math.max(0, n), r: nat }, r.total);
+    await suceso('@ataque', m.n, { de: m.id, a, k: m.k, e: m.k === 'magia' ? elemento(t) : '', n: Math.max(0, n), r: nat, ...(m.h?.fx && { fx: m.h.fx }), ...(m.h?.v && { v: m.h.v }) }, r.total);
   }
   async function lanza(m, a) { // m.libre: quien dirige, con alguien que no gasta espacios. m.va: el cuadro al que se teletransporta
-    const x = m.h, f = m.libre ? null : (J.fichas[m.id] ||= await pide('ficha', { ident: m.id })), yo = ficha1(m.id), mg = f ? f.f.magia : yo && H.fuerza(yo), t = x.t; if (!yo) return; if (V.tiene(yo, 'dormido', 'aturdido')) throw new Error('Ahora no puede actuar.');
+    const x = m.h, f = m.libre ? null : (J.fichas[m.id] ||= await pide('ficha', { ident: m.id })), yo = ficha1(m.id), mg = f ? f.f.magia : yo && H.fuerza(yo), t = x.t; if (!yo) return; if (V.tiene(yo, 'dormido', 'aturdido')) throw new Error('Ahora no puede actuar.'); if (!x.pod && FX.clase(yo, 'silencio')) throw new Error('Está dentro del silencio: ahí no se pueden lanzar hechizos.');
+    const mas = { ...(m.q != null && { q: m.q }), ...(x.fx && { fx: x.fx }), ...(x.v && { v: x.v }) };
     if (x.n > 0 && f) { // gasta el espacio más pequeño que valga
       const hay = (mg?.espacios || []).map((n, i) => n - (f.estado.espacios[i + 1] || 0)), i = hay.findIndex((n, j) => j + 1 >= x.n && n > 0);
       if (i < 0) throw new Error(`No le quedan espacios para lanzar ${x.k}. Tiene que descansar.`);
@@ -543,11 +552,12 @@ window.PARTIDA = (() => {
     const dd = t.match(/(\d+d\d+)(?: ?\+ ?(\d+))?/), cura = /recupera/i.test(t), e = cura ? '' : elemento(t);
     let n = 0;
     if (dd && (cura || e || /daño|perforante|cortante|contundente/.test(t)) && !['bendecido', 'inspirado', 'en guardia'].includes(H.estadoDe(x.k))) { // un dado que se regala, como el de Bendición, no es daño
-      n = tirar(dd[1] + (dd[2] ? '+' + dd[2] : '')).total; if (/^Tres dardos/.test(t)) n += tirar(dd[1] + '+' + (dd[2] || 0)).total + tirar(dd[1] + '+' + (dd[2] || 0)).total; if (/modificador mágico/.test(t) && mg) n += f ? f.f.mods[mg.car] || 0 : mg.ataque - 2; }
-    if (m.va) return suceso('@magia', x.k, { de: m.id, a: m.id, p: m.va, k: 'magia', e, n: 0 });
-    if (m.z) return suceso('@zona', x.k, { de: m.id, p: m.p, z: m.z, e, n: Math.max(0, n), cd: mg?.cd || 0, m: /la mitad/.test(t) ? 1 : 0 });
+      n = tirar(dd[1] + (dd[2] ? '+' + dd[2] : '')).total; if (/^Tres dardos/.test(t)) n += tirar(dd[1] + '+' + (dd[2] || 0)).total + tirar(dd[1] + '+' + (dd[2] || 0)).total; if (/modificador mágico/.test(t) && mg) n += f ? f.f.mods[mg?.car] || 0 : mg.ataque - 2; }
+    const cd1 = +(t.match(/CD (\d+)/) || [])[1] || mg?.cd || 0;
+    if (m.va) return suceso('@magia', x.k, { de: m.id, a: m.id, p: m.va, ...(m.va2 && { p2: m.va2 }), k: 'magia', e, n: 0, ...mas });
+    if (m.z) return suceso('@zona', x.k, { de: m.id, p: m.p, z: m.z, e, n: Math.max(0, n), cd: cd1, m: /la mitad/.test(t) ? 1 : 0, ...mas });
     if (/Ataque de conjuro/.test(t) && mg) { const r = tirar('1d20' + (mg.ataque < 0 ? mg.ataque : '+' + mg.ataque)); return suceso('@ataque', x.k, { de: m.id, a, k: 'magia', e, n: r.xs[0] === 20 && dd ? n + tirar(dd[1]).total : n, r: r.xs[0] }, r.total); }
-    await suceso('@magia', x.k, { de: m.id, a, k: cura ? 'cura' : 'magia', e, n: Math.max(0, n), cd: /salvación/.test(t) && mg ? mg.cd : 0, z: /radio|cono|cubo|línea|cilindro/i.test(t) ? 1 : 0 });
+    await suceso('@magia', x.k, { de: m.id, a, k: cura ? 'cura' : 'magia', e, n: Math.max(0, n), cd: /salvación/.test(t) ? cd1 : 0, z: /radio|cono|cubo|línea|cilindro/i.test(t) ? 1 : 0, ...mas });
   }
 
   // ------------------------------------------------------------ ideas de qué hace cada personaje
@@ -597,16 +607,18 @@ window.PARTIDA = (() => {
     },
     pt_con(d) { cierraTodo(); const n = d.t.split(': ')[0], magia = S.t.hechizos.some(y => y.k === n) || !FORMA.test(d.t); J.modo = { que: 'ataque', id: J.elegida, n, linea: d.t, k: magia ? 'magia' : LEJOS.test(n) ? 'flecha' : 'golpe' }; pinta1(); },
     async pt_magia() {
-      const f = elegida(); if (H.libre(f) || heroeDe(f.id)?.x.mag === 0) return H.libro(f); const x = J.fichas[f.id] = await pide('ficha', { ident: f.id }), xs = x.f.conjuros_lista.map(k => S.t.hechizos.find(y => y.k === k)).filter(Boolean).sort((a, b) => a.n - b.n || a.k.localeCompare(b.k));
-      if (!xs.length) throw new Error('No sabe ningún hechizo.');
+      const f = elegida(); if (H.libre(f)) return H.libro(f); const x = J.fichas[f.id] = await pide('ficha', { ident: f.id }), xs = x.f.conjuros_lista.map(k => S.t.hechizos.find(y => y.k === k)).filter(Boolean).sort((a, b) => a.n - b.n || a.k.localeCompare(b.k));
+      const mios1 = H.poderes(x); if (!xs.length && !mios1.length) return H.libro(f);
       const hay = (x.f.magia?.espacios || []).map((n, i) => n > 0 && `Nivel ${i + 1}: ${n - (x.estado.espacios[i + 1] || 0)}`).filter(Boolean);
-      capa(h`${hay.length > 0 && h`<p class="nota">Espacios que le quedan. ${hay.join(' · ')}</p>`}<div class="tomo">${xs.map(y => h`<button type="button" class="hoja-libro e${y.n}" data-a="pt_lanza" data-k="${y.k}"><b class="gema">${y.n || '•'}</b><span><b>${y.k}</b><small>${y.t}</small></span></button>`)}</div>`, { titulo: 'Lanzar un hechizo', clase: 'alta' });
+      capa(h`${hay.length > 0 && h`<p class="nota">Espacios que le quedan. ${hay.join(' · ')}</p>`}${mios1.length > 0 && h`<h3>Tus poderes</h3><div class="tomo">${mios1.map(y => h`<button type="button" class="hoja-libro e1" data-a="pt_lanza" data-pod="1" data-k="${y.k}"><b class="gema">★</b><span><b>${y.k}</b><small>${y.t}</small></span></button>`)}</div>${xs.length > 0 && h`<h3>Hechizos</h3>`}`}<div class="tomo">${xs.map(y => h`<button type="button" class="hoja-libro e${y.n}" data-a="pt_lanza" data-k="${y.k}"><b class="gema">${y.n || '•'}</b><span><b>${y.k}</b><small>${y.t}</small></span></button>`)}</div>`, { titulo: 'Lanzar un hechizo', clase: 'alta' });
     },
-    async pt_lanza(d) {
-      cierraTodo(); const y = S.t.hechizos.find(q => q.k === d.k); if (!y) return; const libre1 = !!d.libre, z = Z.lee(y.t);
-      if (!z && y.al === 'Lanzador' && !H.viaja(y.k)) { J.modo = null; await lanza({ id: J.elegida, n: y.k, h: y, libre: libre1 }, J.elegida); return pinta1(); } // los que son para uno mismo no preguntan a quién
-      if (libre1) { J.modo = { que: z ? 'zona' : 'magia', id: J.elegida, n: y.k, h: y, libre: 1, ...(z && { z }) }; return pinta1(); }
-      const at = J.fichas[J.elegida]?.f.ataques.find(q => q.startsWith(d.k + ': ')); J.modo = at ? { que: 'ataque', id: J.elegida, n: d.k, linea: at, k: 'magia' } : Z.lee(y.t) ? { que: 'zona', id: J.elegida, n: d.k, h: y, z: Z.lee(y.t) } : { que: 'magia', id: J.elegida, n: d.k, h: y }; pinta1();
+    async pt_lanza(d) { // d.q: lo elegido, cuando el hechizo deja elegir. d.pod: un poder inventado
+      cierraTodo(); const y = d.pod ? H.poderes(J.fichas[J.elegida]).find(q => q.k === d.k) : S.t.hechizos.find(q => q.k === d.k); if (!y) return; const libre1 = !!d.libre, ops = FX.elige(y.k, y.fx);
+      if (ops && d.q == null) return capa(h`<div class="opciones">${ops.map(([q, t]) => opcion('pt_lanza', 'hechizos', t, '', { k: y.k, q, ...(libre1 && { libre: 1 }), ...(d.pod && { pod: 1 }) }))}</div>`, { titulo: y.k, clase: 'chica' });
+      const base = { id: J.elegida, n: y.k, h: y, ...(d.q != null && { q: d.q }), ...(libre1 && { libre: 1 }) }, seca = /^(lluvia|seca)$/.test(d.q || ''), f1 = seca ? null : FX.forma(y.k, y.t, y.fx), leido = Z.lee(y.t, !!f1), z = seca ? null : f1?.[0] === 'muro' ? f1 : leido || f1, dos = H.dos(y);
+      if (!z && !dos && (y.al === 'Lanzador' || seca || FX.llamaDe(y.k) || y.fx === 'invoca' || ['clima'].includes(y.fx)) && !H.viaja(y.k)) { J.modo = null; await lanza(base, J.elegida); return pinta1(); } // los que son para uno mismo no preguntan a quién
+      const at = d.pod ? /a impactar/.test(y.linea || '') && y.linea : !libre1 && J.fichas[J.elegida]?.f.ataques.find(q => q.startsWith(d.k + ': '));
+      J.modo = at ? { que: 'ataque', id: J.elegida, n: d.k, linea: at, k: 'magia', h: y } : { que: z && !dos ? 'zona' : 'magia', ...base, ...(z && !dos && { z }), ...(dos && { dos: 1 }), ...(H.punto(y) && { punto: 1 }) }; pinta1();
     },
     pt_habla() { const f = elegida(); capa(area('dice', '', 3, '«¿Quién va ahí?»'), { titulo: `Habla ${datos(f).n}`, clase: 'chica', pie: boton('pt_dice', 'ok', 'Decirlo', '', { id: f.id }) }); $('.capa [name=dice]').maxLength = 200; $('.capa [name=dice]').focus(); },
     async pt_dice(d, b) { const t = lee(b.closest('.capa'), 'dice').trim(); if (!t) return; const f = ficha1(d.id); cierraTodo(); if (f?.oculta) f.oculta = false; await suceso('@habla ' + d.id, datos(f).n, t); },
@@ -751,23 +763,26 @@ window.PARTIDA = (() => {
     if (s.fondo !== 'mia') m.sitios = { ...m.sitios, [s.fondo]: { fs: s.fs.filter(f => !viaja(f)), oc: m.ocultas, tr: m.trampas || [], puertas: s.puertas || {}, abiertos: s.abiertos || {}, saltadas: s.saltadas || [], visto: s.visto || '', cosas: s.cosas || {} } };
     return s.fs.filter(viaja);
   }
-  const V = VIVA({ fisica: () => F, mecanica: () => G, cronica: (...x) => Q.cronica(...x), parrafos: t => Q.parrafos(t), guion: k => O.guion(k), manda, J, dejaSitio, celdasDe, talla, cabeEn, T, D, jefe, ficha1, todas, visible, datos, heroeDe, mio, suTurno, guarda, suceso, efecto, aplica, hueco, llegada, banda, chispas, pon1, medio, tiembla, alcanza, gasta, camino, lejos, nuevoId, entre, espera1, pinta1, caido, pasaTurno, golpea, ELEMENTOS, LEJOS });
+  const V = VIVA({ efectos: () => FX, magia: () => H, fisica: () => F, mecanica: () => G, cronica: (...x) => Q.cronica(...x), parrafos: t => Q.parrafos(t), guion: k => O.guion(k), manda, J, dejaSitio, celdasDe, talla, cabeEn, T, D, jefe, ficha1, todas, visible, datos, heroeDe, mio, suTurno, guarda, suceso, efecto, aplica, hueco, llegada, banda, chispas, pon1, medio, tiembla, alcanza, gasta, camino, lejos, nuevoId, entre, espera1, pinta1, caido, pasaTurno, golpea, ELEMENTOS, LEJOS });
   const N = GRUPO({ J, T, D, V, jefe, ficha1, visible, datos, heroeDe, mio, guarda, suceso, lejos, nuevoId, entre, caido, extra, hueco, alTurno, chispas, medio, tiembla });
   const C = CHARLA({ J, T, D, jefe, suceso, pinta1: () => pinta1(), repinta: () => pinta(true) });
   const O = TALLER({ talla, acciones: () => A, J, T, D, N, nuevoId, suceso, lugares: g => { if (g != null) J.grupo = g; return A.pt_lugar(); }, minis: () => minis(document), crea: id => MESAS.A.mz_crear({ id }) });
-  const Z = ZONAS({ magia1: () => H, alMapa: (...x) => F.elemento(...x), celdasDe, J, V, ficha1, todas, visible, datos, caido, heroeDe, suceso, entre, efecto, aplica, guarda, elemento, luego: () => tarda1(), resuelve, pinta1: () => pinta1(), lanza: m => lanza(m), color: e => ELEMENTOS[e] || '#b9c8ff', magia: (...x) => R.magia(...x), magia2: (q, e) => R.brota({ fuego: 'fuego', frío: 'hielo', relámpago: 'rayo', trueno: 'rayo', ácido: 'acido', veneno: 'veneno', necrótico: 'sombra', radiante: 'luz' }[e] || 'magia', q, { mas: .35 }), medio, pon1, chispas, tiembla });
+  const Z = ZONAS({ efectos: () => FX, magia1: () => H, alMapa: (...x) => F.elemento(...x), celdasDe, J, V, ficha1, todas, visible, datos, caido, heroeDe, suceso, entre, efecto, aplica, guarda, elemento, luego: () => tarda1(), resuelve, pinta1: () => pinta1(), lanza: m => lanza(m), color: e => ELEMENTOS[e] || '#b9c8ff', magia: (...x) => R.magia(...x), magia2: (q, e) => R.brota({ fuego: 'fuego', frío: 'hielo', relámpago: 'rayo', trueno: 'rayo', ácido: 'acido', veneno: 'veneno', necrótico: 'sombra', radiante: 'luz' }[e] || 'magia', q, { mas: .35 }), medio, pon1, chispas, tiembla });
   const Y = CIELO({ J, V, ficha1, mio, jefe, suceso, guarda, el, suyo });
   const X = PISTAS({ J, T, D, jefe, nuevoId, guarda });
   const R = VIVEZA({ J, V, ficha1, datos, mio, jefe, caido, heroeDe, medio, tiembla });
   const W = VISTA({ volumen: () => B, J, D, jefe, mio, ficha1, datos, lejos, LEJOS, pintaPasos: () => pintaPasos(), pinta1: () => pinta1(), zoom: n => A.pt_zoom({ n }) });
-  const Q = COMPANIA({ J, T, V, jefe, mio, lleva, ficha1, datos, heroeDe, guarda, suceso, hueco, lejos, nuevoId, caido, alTurno, accion, A: () => A, pinta1: () => pinta1() });
+  const Q = COMPANIA({ seres: () => FX.SERES, J, T, V, jefe, mio, lleva, ficha1, datos, heroeDe, guarda, suceso, hueco, lejos, nuevoId, caido, alTurno, accion, A: () => A, pinta1: () => pinta1() });
   const E = ENTORNO({ compania: () => Q, volumen: () => B, fisica: () => F, pinta1: () => pinta1(), J, V, jefe, mio, lleva, ficha1, datos, todas, visible, caido, lejos, celdasDe, talla, guarda, suceso, aplica, nuevoId, entre, accion, medio, dadoDe, chispas, tiembla, suTurno, fuerza: id => J.fichas[id]?.f.mods?.FUE ?? heroeDe(id)?.x.fue ?? 2 });
-  const F = FISICA({ E, J, V, jefe, mio, lleva, ficha1, datos, todas, visible, caido, lejos, celdasDe, talla, guarda, suceso, aplica, nuevoId, entre, accion, quedan, gasta, camino, hueco, suTurno, medio, pon1, chispas, tiembla, dadoDe, brota: (...x) => R.brota(...x), pinta1: () => pinta1(), fuerza: id => J.fichas[id]?.f.mods?.FUE ?? heroeDe(id)?.x.fue ?? 2 });
-  const G = MECANICAS({ J, V, E, F, jefe, lleva, ficha1, datos, heroeDe, todas, visible, caido, lejos, celdasDe, cabeEn, talla, guarda, suceso, aplica, nuevoId, entre, accion, hueco, alTurno, suTurno, LEJOS, medio, dadoDe, tiembla, banda, brota: (...x) => R.brota(...x), pinta1: () => pinta1() });
-  const H = MAGIA({ J, V, jefe, mio, ficha1, datos, heroeDe, caido, cabeEn, lejos, guarda, entre, medio, pon1, chispas, volumen: () => B, brota: (e, q, mas) => R.brota({ fuego: 'fuego', frío: 'hielo', relámpago: 'rayo', trueno: 'rayo', ácido: 'acido', veneno: 'veneno', necrótico: 'sombra', radiante: 'luz', cura: 'cura' }[e] || 'magia', q, { mas }) });
-  const B = VOLUMEN({ J, V, E, todas, visible, talla });
+  const F = FISICA({ efectos: () => FX, E, J, V, jefe, mio, lleva, ficha1, datos, todas, visible, caido, lejos, celdasDe, talla, guarda, suceso, aplica, nuevoId, entre, accion, quedan, gasta, camino, hueco, suTurno, medio, pon1, chispas, tiembla, dadoDe, brota: (...x) => R.brota(...x), pinta1: () => pinta1(), fuerza: id => J.fichas[id]?.f.mods?.FUE ?? heroeDe(id)?.x.fue ?? 2 });
+  const G = MECANICAS({ efectos: () => FX, J, V, E, F, jefe, lleva, ficha1, datos, heroeDe, todas, visible, caido, lejos, celdasDe, cabeEn, talla, guarda, suceso, aplica, nuevoId, entre, accion, hueco, alTurno, suTurno, LEJOS, medio, dadoDe, tiembla, banda, brota: (...x) => R.brota(...x), pinta1: () => pinta1() });
+  const brotaE = (e, q, mas) => R.brota({ fuego: 'fuego', frío: 'hielo', relámpago: 'rayo', trueno: 'rayo', ácido: 'acido', veneno: 'veneno', necrótico: 'sombra', radiante: 'luz', cura: 'cura' }[e] || 'magia', q, { mas });
+  const FX = SECUELAS({ J, V, jefe, mio, ficha1, datos, todas, visible, caido, lejos, celdasDe, cabeEn, talla, aplica, guarda, suceso, nuevoId, entre, hueco, alTurno, medio, pon1, chispas, tiembla, camino, dice: t => E.dice(t), fisica: () => F, entorno: () => E, echa: id => Q.echa(id), brota: brotaE, pinta1: () => pinta1() });
+  TABLEROS.ponCuesta((x, y) => FX.lento(x, y));
+  const H = MAGIA({ efectos: () => FX, zona: (...x) => Z.lee(...x), heroes: () => T().heroes, suceso, metros: n => `${String(n * 1.5).replace(".", ",")} m`, visible, todas, lanza: (...x) => lanza(...x), J, V, jefe, mio, ficha1, datos, heroeDe, caido, cabeEn, lejos, guarda, entre, medio, pon1, chispas, volumen: () => B, brota: (e, q, mas) => R.brota({ fuego: 'fuego', frío: 'hielo', relámpago: 'rayo', trueno: 'rayo', ácido: 'acido', veneno: 'veneno', necrótico: 'sombra', radiante: 'luz', cura: 'cura' }[e] || 'magia', q, { mas }) });
+  const B = VOLUMEN({ efectos: () => FX, J, V, E, todas, visible, talla });
   const S1 = SAQUEO({ J, V, jefe, mio, ficha1, datos, heroeDe, visible, caido, lejos, guarda, suceso, nuevoId, entre, accion, dice: t => E.dice(t), suTurno, pon1, medio });
-  Object.assign(A, S1.A, G.A, F.A, E.A, Q.A, N.A, C.A, O.A, Z.A, Y.A, X.A, R.A, W.A);
+  Object.assign(A, FX.A, H.A, S1.A, G.A, F.A, E.A, Q.A, N.A, C.A, O.A, Z.A, Y.A, X.A, R.A, W.A);
   Object.assign(A, V.A);
   const quita1 = (e, i) => { const o = e.bolsa[i]; if (!o) return; if (--o.c <= 0) e.bolsa = e.bolsa.filter(y => y !== o); };
   document.addEventListener('change', ev => { const e = ev.target; if (e.dataset.pt === 'monedas') { extra(e.dataset.id).monedas = entre(parseInt(e.value) || 0, 0, 999999); guardaBolsa(e.dataset.id).catch(x => aviso(x.message, true)); } });

@@ -58,10 +58,12 @@ window.VOLUMEN = K => {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (g0(x, y) === 't' && vivo(x, y, 'arbol') && !E.movida(x, y) && V.conocido(x, y)) { const ti = temblor[x + ',' + y], m = ti && ahora - ti < 420 ? Math.sin((ahora - ti) / 28) * .09 * (1 - (ahora - ti) / 420) : 0; if (m) mueve(); xs.push([x + .5, y + .5, 2, () => arbol1(x, y, m ? [1, 0, m] : null), oscuro(x, y)]); }
     for (let i = caen.length - 1; i >= 0; i--) { const z = caen[i], v = (ahora - z.t) / 950; if (v >= 1) { caen.splice(i, 1); continue; } xs.push([z.x + .5, z.y + .5, 3, () => z.k === 'arbol' ? arbol1(z.x, z.y, [z.dx, z.dy, Math.max(0, v) ** 2.4 * Math.PI / 2], 1.2) : tumba1(z, Math.max(0, v) ** 2.4), 1]); }
     function tumba1(z, v) { const h1 = ALTO[z.k] || 1.5, a = pt(z.x + .5, z.y + .5, 0), b = pt(z.x + .5 + z.dx * h1 * Math.sin(v * 1.57), z.y + .5 + z.dy * h1 * Math.sin(v * 1.57), h1 * Math.cos(v * 1.57)); c.lineCap = 'butt'; c.strokeStyle = '#6a655c'; c.lineWidth = L * .62; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.strokeStyle = '#b8b2a4'; c.lineWidth = L * .4; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
+    for (const z of K.efectos().zonas()) if (z.k === 'muro') for (const c1 of z.xs) { const x = c1 % p.cols, y = Math.floor(c1 / p.cols); if (V.conocido(x, y)) xs.push([x + .5, y + .5, 0, () => caja(x, y, 1, 1, 1.2, ['#3a3631', '#6a645a', '#4a453e', '#57514a'], 'z', false), 1]); }
     // lo más lejano del centro, primero: así lo de delante tapa bien
     const lejosDe = z => Math.hypot(ox + z[0] * L - cx, oy + z[1] * L - cy); xs.sort((a, b) => (a[2] === 3) - (b[2] === 3) || lejosDe(b) - lejosDe(a));
     for (const z of xs) if (z[2]) { const [a, b] = pt(z[0] + .1, z[1] + .16, 0), l = L * (z[2] === 2 ? 1.05 : .62), d = c.createRadialGradient(a, b, 0, a, b, l); d.addColorStop(0, '#000000a0'); d.addColorStop(.55, '#00000058'); d.addColorStop(1, '#00000000'); c.globalAlpha = z[4]; c.fillStyle = d; c.fillRect(a - l, b - l, 2 * l, 2 * l); } // su sombra en el suelo
     for (const z of xs) { c.globalAlpha = z[4]; z[3](); } c.globalAlpha = 1;
+    if (K.efectos().deNoche()) { noche1 ||= document.createElement('canvas'); const q = 4, w = Math.ceil(an / q), h1 = Math.ceil(al / q); if (noche1.width !== w || noche1.height !== h1) { noche1.width = w; noche1.height = h1; } K.efectos().oscuro(noche1.getContext('2d'), L / q, ox / q, oy / q, w, h1); c.globalCompositeOperation = 'source-atop'; c.drawImage(noche1, 0, 0, an, al); c.globalCompositeOperation = 'source-over'; } // de noche, oscuro donde no llega la luz
     // un hueco donde hay fichas y fuego, que están debajo
     c.globalCompositeOperation = 'destination-out'; const hueco = (x, y, rad, f) => { const a = ox + x * L, b = oy + y * L; if (a < -L * 2 || b < -L * 2 || a > an + L * 2 || b > al + L * 2) return; const d = c.createRadialGradient(a, b, rad * .55, a, b, rad); d.addColorStop(0, `rgba(0,0,0,${f})`); d.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = d; c.beginPath(); c.arc(a, b, rad, 0, 7); c.fill(); };
     for (const [x, y] of huecos) { c.fillStyle = '#000'; c.fillRect(ox + x * L + 1, oy + y * L + 1, L - 2, L - 2); } // la puerta cerrada se ve siempre
@@ -78,7 +80,7 @@ window.VOLUMEN = K => {
     const xs = J.s.cosas?.$c || [], k = z => `${z.x},${z.y},${z.k}`; if (!vistos || donde !== J.s.fondo) { donde = J.s.fondo; vistos = new Set(xs.map(k)); return; }
     for (const z of xs) if (!vistos.has(k(z))) { vistos.add(k(z)); if (!sinMover() && puesto()) caen.push({ ...z, t: performance.now() }); } for (const q of [...vistos]) if (!xs.some(z => k(z) === q)) vistos.delete(q);
   }
-  let claros = []; // donde cae un hechizo se aparta lo de encima un momento, para que se vea
+  let noche1 = null, claros = []; // donde cae un hechizo se aparta lo de encima un momento, para que se vea
   const abre = (cs, ms) => { const z = { cs }; claros.push(z); firma = ''; mueve(); setTimeout(() => { claros = claros.filter(y => y !== z); firma = ''; if (J.abierta) mueve(); }, ms); };
   return { pinta: () => { caidos(); pinta(); }, sacude, puesto, abre };
 };

@@ -370,6 +370,7 @@ window.TABLEROS = (() => {
 
   // ------------------------------------------------------------ hasta dónde llega alguien andando
   // Devuelve {«x,y»: pasos}. ocupado(x, y): dónde no puede acabar ni pasar. No se cuela entre dos esquinas
+  let cuesta = null; // lo pone el tablero: dónde cuesta más andar por algo que no es del mapa
   function alcance(id, cols, filas, [x0, y0], n, ocupado, padres = {}) { // cuesta 1 por cuadro, y 2 si se sube
     const out = { [`${x0},${y0}`]: 0 }, cola = Array.from({ length: n + 3 }, () => []); cola[0].push([x0, y0]);
     const pasa = (x, y) => x >= 0 && y >= 0 && x < cols && y < filas && libre(id, x, y) && !ocupado(x, y), deAgua = !libre(id, x0, y0); // quien está en el agua sale por donde puede
@@ -378,7 +379,7 @@ window.TABLEROS = (() => {
       for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) {
         if (!a && !b || !pasa(x + a, y + b) || a && b && !libre(id, x + a, y) && !libre(id, x, y + b)) continue;
         const sube = alto(id, x + a, y + b) - h0; if (Math.abs(sube) > 1 && !(deAgua && !k)) continue;
-        const q = `${x + a},${y + b}`, c = k + 1 + (sube > 0 ? 1 : 0); if (c > n || out[q] <= c) continue; out[q] = c; padres[q] = [x, y]; cola[c].push([x + a, y + b]);
+        const q = `${x + a},${y + b}`, c = k + 1 + (sube > 0 ? 1 : 0) + (cuesta ? cuesta(x + a, y + b) : 0); if (c > n || out[q] <= c) continue; out[q] = c; padres[q] = [x, y]; cola[c].push([x + a, y + b]);
       }
     }
     return out;
@@ -399,5 +400,5 @@ window.TABLEROS = (() => {
     }
     return xs;
   }
-  return { camino, ve, LISTA: LISTA.map(([g, xs]) => [g, xs.map(([id, n]) => [id, n])]), hay: id => !!deLista(id) || !!descifra(id), TAMANOS: Object.entries(TAM).map(([k, x]) => [k, ...x]), enTam, tallaDe, TEMAS: Object.entries(TEMAS).map(([k, x]) => [k, x[0]]), colores: k => [SUELO[TEMAS[k][1].s][0], AGUA[TEMAS[k][1].a][0]], cifra, descifra, temaDe, plano, libre, rompe, suelo: id => SUELO[plano(id)?.p.s]?.[0] || '#5a5248', dibuja, escala, altas, conTecho, tejados, tunel, pieza, alto, imagen, alcance, W, H };
+  return { camino, ve, LISTA: LISTA.map(([g, xs]) => [g, xs.map(([id, n]) => [id, n])]), hay: id => !!deLista(id) || !!descifra(id), TAMANOS: Object.entries(TAM).map(([k, x]) => [k, ...x]), enTam, tallaDe, ponCuesta: g => { cuesta = g; }, TEMAS: Object.entries(TEMAS).map(([k, x]) => [k, x[0]]), colores: k => [SUELO[TEMAS[k][1].s][0], AGUA[TEMAS[k][1].a][0]], cifra, descifra, temaDe, plano, libre, rompe, suelo: id => SUELO[plano(id)?.p.s]?.[0] || '#5a5248', dibuja, escala, altas, conTecho, tejados, tunel, pieza, alto, imagen, alcance, W, H };
 })();

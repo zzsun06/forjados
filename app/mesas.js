@@ -62,7 +62,7 @@ window.MESAS = (() => {
     if (!aunque && T.mios[c]?.[i] === j) return;
     if (T.ver !== c) { const d = await f.getDoc(M1(c, 'heroes', i)); if (d.exists()) (T.extra[c] ||= {})[i] = bolsaDe(d.data().ficha); } // puede haberla cambiado otro aparato
     const g = (await pide('ficha', { ident: i })).f, e = (T.extra[c] ||= {})[i] ||= (await local.lee(`bolsa-${c}-${i}`)) || { bolsa: [], monedas: 0, recib: [] };
-    const ficha = JSON.stringify({ nombre: p.nombre, raza: p.raza, clase: p.clase, nivel: p.nivel, pg: p.pg, pgmax: p.pgmax, ca: p.ca, svg: p.svg, color: p.color, ini: g.iniciativa, vel: g.velocidad, mag: g.conjuros_lista.length, ...e });
+    const ficha = JSON.stringify({ nombre: p.nombre, raza: p.raza, clase: p.clase, nivel: p.nivel, pg: p.pg, pgmax: p.pgmax, ca: p.ca, svg: p.svg, color: p.color, ini: g.iniciativa, vel: g.velocidad, mag: g.conjuros_lista.length, pod: (g.poderes || []).filter(y => !/siempre/i.test(y.linea || '')).length, ...e });
     if (j.length + ficha.length > 9e5) throw new Error(`${p.nombre} ocupa demasiado para compartirlo. Prueba a quitarle la foto.`);
     await f.setDoc(M1(c, 'heroes', i), { de: yo.uid, quien: quienSoy(), ficha, j, cuando: f.serverTimestamp() });
     (T.mios[c] ||= {})[i] = j;

@@ -8,14 +8,14 @@ window.VIVA = K => {
   const miHeroe = (sirve = () => true) => { const xs = J.s.fs.filter(f => f.t === 'h' && mio(f.id) && !caido(f)); return xs.find(f => f.id === J.elegida && sirve(f)) || xs.find(sirve); };
 
   // ------------------------------------------------------------ puertas: cerradas cortan el paso y la vista
-  const cerrada = (x, y) => { const ps = P()?.puertas; return !!ps && ps.some((c, k) => !J.s.puertas?.[k] && c.some(([a, b]) => a === x && b === y)); };
+  const cerrada = (x, y) => { const ps = P()?.puertas; return !!ps && ps.some((c, k) => !J.s.puertas?.[k] && c.some(([a, b]) => a === x && b === y)) || K.efectos().cierra(x, y); };
 
   // ------------------------------------------------------------ niebla: el grupo comparte lo que ve cada uno
   let vista = { clave: '', xs: new Set() };
   const hayNiebla = () => !!J.s?.niebla;
   function veAhora() {
-    const hs = J.s.fs.filter(f => f.t === 'h' && heroeDe(f.id)), clave = [J.s.fondo, J.s.cols, Object.keys(J.s.puertas || {}), J.s.hora, J.s.tiempo, ...hs.map(f => [f.xy, K.mecanica().vision(f)])].join('|');
-    if (vista.clave !== clave) { const xs = new Set(); for (const f of hs) for (const k of TABLEROS.ve(J.s.fondo, J.s.cols, J.s.filas, f.xy, K.mecanica().vision(f), cerrada)) xs.add(k); vista = { clave, xs }; }
+    const hs = J.s.fs.filter(f => f.t === 'h' && heroeDe(f.id)), clave = [J.s.fondo, J.s.cols, Object.keys(J.s.puertas || {}), J.s.hora, J.s.tiempo, K.efectos().zonas().map(z => z.id + z.p), K.efectos().deNoche() && K.efectos().claveLuz(), ...hs.map(f => [f.xy, K.mecanica().vision(f)])].join('|');
+    if (vista.clave !== clave) { const xs = new Set(); for (const f of hs) for (const k of TABLEROS.ve(J.s.fondo, J.s.cols, J.s.filas, f.xy, K.mecanica().vision(f), (x, y) => cerrada(x, y) || K.efectos().tapa(x, y))) xs.add(k); for (const f of hs) for (const k of K.efectos().ven(f)) xs.add(k); vista = { clave, xs }; }
     return vista.xs;
   }
   // Las casas: con la puerta cerrada y ningún héroe dentro, el tejado tapa lo que hay
@@ -43,7 +43,7 @@ window.VIVA = K => {
   const cofres = () => (P()?.cosas || []).map((c, k) => [...c.slice(0, 3), k]).filter(c => (c[0] === 'cofre' || c[0] === 'tesoro') && !bajoTecho(c[1], c[2]));
 
   // ------------------------------------------------------------ estados
-  const ESTADO = { envenenado: ['☠', '#7fcf4a', 'Ataca con desventaja'], dormido: ['💤', '#b9a6ff', 'No actúa hasta que le hagan daño'], 'en llamas': ['🔥', '#ff7a2f', '1d6 de daño al empezar su turno'], aturdido: ['💫', '#ffe45c', 'No puede moverse ni actuar'], asustado: ['😱', '#c9b6ff', 'Ataca con desventaja'], apresado: ['🕸', '#d8d8d8', 'No puede moverse'], derribado: ['⬇', '#d8a060', 'Es más fácil darle'], invisible: ['👁', '#9fd8ff', 'Cuesta darle'], bendecido: ['✨', '#ffe9a0', 'Suma 1d4 al atacar'], mojado: ['💧', '#6fc0ff', 'El fuego se apaga, pero el rayo y el frío le hacen más'], sangrando: ['🩸', '#ff5a5a', '1d4 de daño al empezar su turno'] };
+  const ESTADO = { envenenado: ['☠', '#7fcf4a', 'Ataca con desventaja'], dormido: ['💤', '#b9a6ff', 'No actúa hasta que le hagan daño'], 'en llamas': ['🔥', '#ff7a2f', '1d6 de daño al empezar su turno'], aturdido: ['💫', '#ffe45c', 'No puede moverse ni actuar'], asustado: ['😱', '#c9b6ff', 'Ataca con desventaja'], apresado: ['🕸', '#d8d8d8', 'No puede moverse'], derribado: ['⬇', '#d8a060', 'Es más fácil darle'], invisible: ['👁', '#9fd8ff', 'Cuesta darle'], bendecido: ['✨', '#ffe9a0', 'Suma 1d4 al atacar'], mojado: ['💧', '#6fc0ff', 'El fuego se apaga, pero el rayo y el frío le hacen más'], sangrando: ['🩸', '#ff5a5a', '1d4 de daño al empezar su turno'], volando: ['🕊️', '#cfe8ff', 'Pasa por encima del agua, los árboles y los barrancos'] };
   const HECHIZO = [[/^dormir/i, 'dormido'], [/enredar|telara/i, 'apresado'], [/miedo|terror/i, 'asustado'], [/invisib/i, 'invisible'], [/^bendi/i, 'bendecido'], [/inmovilizar|paraliz/i, 'aturdido'], [/risa|grasa/i, 'derribado'], [/veneno|nube apestosa/i, 'envenenado']];
   const tiene = (f, ...xs) => xs.some(e => f?.est?.[e]);
   const quieto = f => tiene(f, 'dormido', 'aturdido', 'apresado', 'agarrado');
@@ -65,6 +65,7 @@ window.VIVA = K => {
     suceso('@salta', n, { a: f.id, e }); if (d) K.aplica(f.id, dadoN(d, c)); if (est && !caido(f)) pone(f, est, 2); return true;
   }
   function pisa(f, desde) { // ha andado de «desde» a donde está: si había una trampa en el camino, se queda en ella
+    K.efectos().cruza(f, desde); if (caido(f) || tiene(f, 'volando')) return;
     const xs = J.m?.trampas || []; if (!xs.length || f.k === 'enemigo') return;
     for (const c of K.camino(desde, f.xy)) if (xs.some(q => q.xy[0] === c[0] && q.xy[1] === c[1])) { f.xy = [...c]; salta1(f); return; }
   }
@@ -87,6 +88,7 @@ window.VIVA = K => {
     if (malherido) return;
     r = K.mecanica().objetivo(f, rivales())[0]; if (!r) return;
     if (lejos(f, r) <= 1 && Math.random() < .6 && K.fisica().solo.peligro(f, r)) { K.fisica().solo.empuja(f, r, 1 + Math.floor(Math.random() * 20) + K.talla(f) * 3); guarda(); await espera1(1200); return; } // si detrás hay agua, fuego o un barranco, empuja
+    if (await K.magia().solo(f, r)) { await espera1(2600); return; } // si sabe magia, a veces lanza
     if (K.mecanica().enemigo(f, r)) { guarda(); await espera1(1300); }
     const linea = lejos(f, r) <= 1 && golpes.length ? azar1(golpes) : tiros.length && lejos(f, r) <= 16 ? azar1(tiros) : '';
     if (linea) { await K.golpea({ id: f.id, n: linea.split(': ')[0], linea, k: K.LEJOS.test(linea.split(':')[0]) ? 'flecha' : 'golpe' }, r.id).catch(e => console.error(e)); await espera1(1500); }

@@ -43,7 +43,7 @@ window.VIVEZA = K => {
     }
     P.va = P.xs.length && P.c.isConnected && J.abierta ? requestAnimationFrame(paso) : 0; if (!P.va) { P.xs = []; g.setTransform(P.r, 0, 0, P.r, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight); }
   }
-  const golpe = (a, b, d) => { const p = K.medio(a), q = K.medio(b), hacia = Math.atan2(q[1] - p[1], q[0] - p[0]); suena(d.k === 'flecha' ? 'clava' : 'espada'); brota('chispa', q, { hacia, mas: d.r === 20 ? 2.4 : 1 }); };
+  const golpe = (a, b, d, callado) => { const p = K.medio(a), q = K.medio(b), hacia = Math.atan2(q[1] - p[1], q[0] - p[0]); if (!callado) suena(d.k === 'flecha' ? 'clava' : 'espada'); brota('chispa', q, { hacia, mas: d.r === 20 ? 2.4 : 1 }); };
   function magia(q, e, z) { const t = ELEMENTO[e] || 'magia'; brota(t, q, { mas: z ? 2.4 : 1.2 }); suena({ fuego: 'fuego', hielo: 'hielo', rayo: 'trueno', sombra: 'sombra' }[t] || 'magia'); }
   function herida(f, k, n) { if (k === 'dano') brota(cuerpo(f), K.medio(f), { mas: Math.min(2.2, .6 + Math.abs(n) / 12) }); if (k === 'cura') brota('cura', K.medio(f), { ancho: J.l * .3 }); }
   function cae(f) {

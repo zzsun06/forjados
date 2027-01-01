@@ -39,12 +39,10 @@ window.ZONAS = K => {
   }
   function anima(ev, d) {
     const a = ficha1(d.de); if (!a || !Array.isArray(d.p)) return;
-    const c = K.color(d.e), xs = celdas([d.z[0], entre(+d.z[1] || 1, 1, 24)], a.xy, d.p.map(Number)), o = d.z[0] === 'radio' || d.z[0] === 'cubo' ? d.p : a.xy, p = K.medio(a), q = [(d.p[0] + .5) * J.l, (d.p[1] + .5) * J.l];
-    if (/meteorit/i.test(ev.x) || d.fx === 'meteoros') setTimeout(() => K.efectos().meteoros(d.p.map(Number), entre(+d.z[1] || 4, 2, 9)), 500); K.magia1().nombre(p, ev.x, c); K.pon1('fx-runa', p, 1100, { '--c': c }); suena('cura'); if (d.z[0] === 'radio' && Math.hypot(q[0] - p[0], q[1] - p[1]) > J.l) K.pon1('fx-orbe', p, 660, { '--c': c })?.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${q[0] - p[0]}px, ${q[1] - p[1]}px)` }], { duration: 620, easing: 'ease-in', fill: 'forwards' });
+    const c = K.color(d.e), xs = celdas([d.z[0], entre(+d.z[1] || 1, 1, 24)], a.xy, d.p.map(Number)), p = K.medio(a), q = [(d.p[0] + .5) * J.l, (d.p[1] + .5) * J.l];
+    if (/meteorit/i.test(ev.x) || d.fx === 'meteoros') setTimeout(() => K.efectos().meteoros(d.p.map(Number), entre(+d.z[1] || 4, 2, 9)), 500); K.magia1().nombre(p, ev.x, c); K.actores().zona(ev, d, a, p, q, xs, c); suena('cura');
     setTimeout(() => {
-      const e = document.createElement('div'); e.className = 'fx-zona e-' + normal(d.e || 'magia'); e.style.setProperty('--c', c);
-      e.innerHTML = xs.map(([x, y]) => `<i style="--x:${x};--y:${y};--d:${(Math.hypot(x - o[0], y - o[1]) * .05).toFixed(2)}s"></i>`).join('');
-      K.magia1().huella(xs, c, d.e); $('.j-fx')?.append(e); setTimeout(() => e.remove(), 2300); K.chispas(d.z[0] === 'radio' || d.z[0] === 'cubo' ? q : p, c, 30); K.tiembla(true); K.magia(d.z[0] === 'radio' || d.z[0] === 'cubo' ? q : p, d.e, 1); xs.filter((_, i) => i % 4 === 0).forEach(([x, y], i) => setTimeout(() => K.magia2([(x + .5) * J.l, (y + .5) * J.l], d.e), 60 + i * 35));
+      if (!J.abierta) return; K.magia1().huella(xs, c, d.e); K.tiembla(true); K.magia(d.z[0] === 'radio' || d.z[0] === 'cubo' ? q : p, d.e, 1); xs.filter((_, i) => i % 4 === 0).forEach(([x, y], i) => setTimeout(() => K.magia2([(x + .5) * J.l, (y + .5) * J.l], d.e), 60 + i * 35));
     }, 650);
   }
   const A = {

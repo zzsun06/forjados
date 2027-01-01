@@ -3,7 +3,7 @@
 // Los héroes usan los suyos y gastan espacios. A los demás los maneja quien dirige: eligen del libro entero, sin gastar.
 // Ojo: este fichero se carga antes que piezas.js
 window.MAGIA = K => {
-  const { J, V, jefe, mio, ficha1, datos, heroeDe, caido, cabeEn, lejos, guarda, entre, medio, pon1, chispas, brota } = K;
+  const { J, V, jefe, mio, ficha1, datos, heroeDe, caido, cabeEn, lejos, guarda, entre, medio, pon1 } = K;
   const LIBROS = [
     [/liche|necromante|nigromante/, 'Rayo de escarcha|Toque helado|Proyectil mágico|Bola de fuego|Relámpago|Marchitar|Dedo de la muerte|Círculo de muerte|Palabra de poder: matar|Inmovilizar monstruo|Escudo|Puerta dimensional'],
     [/sacerdote|acolito|clerig|druid|chaman|angel|exarca/, 'Llama sagrada|Saeta guía|Infligir heridas|Inmovilizar persona|Golpe flamígero|Espíritus guardianes|Curar heridas|Palabra de curación|Bendición|Santuario|Escudo de fe'],
@@ -32,22 +32,6 @@ window.MAGIA = K => {
   }
   // ------------------------------------------------------------ cómo se ven, en todos los aparatos
   const nombre = (p, t, c) => pon1('fx-nombre', [p[0], p[1] - J.l * .75], 1900, { '--c': c }).textContent = t;
-  function estilo(x, d) {
-    const n = normal(x), e = estadoDe(x);
-    if (TARDA[d.v]) return d.v; if (viaja(x)) return 'salto'; if (d.k === 'cura') return 'columna'; if (['en guardia', 'inspirado', 'bendecido', 'invisible'].includes(e)) return 'burbuja';
-    if (/proyectil magico|rayo abrasador|meteoritos/.test(n)) return 'dardos'; if (d.e === 'radiante' || /llama sagrada|golpe flamigero|rayo de luna/.test(n)) return 'columna';
-    if (/^rayo|^descarga|desintegrar|^saeta/.test(n)) return 'haz'; if (d.e === 'necrótico' || /palabra de poder|dedo de la muerte|maldicion|maleficio/.test(n)) return 'garra'; return '';
-  }
-  const TARDA = { salto: 500, columna: 450, burbuja: 300, dardos: 900, haz: 380, garra: 450 };
-  async function lanza(tipo, p, q, c, e, cura) { // devuelve cuando el hechizo llega
-    const dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy), espera = ms => new Promise(s => setTimeout(s, ms));
-    if (tipo === 'dardos') { for (let i = 0; i < 3; i++) { const lado = (i - 1) * J.l * 1.3, o = pon1('fx-orbe chico', p, 760, { '--c': c, '--g': Math.atan2(dy, dx) + 'rad' }, '<i></i><i></i>'); o?.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${dx / 2 - dy / (l || 1) * lado}px, ${dy / 2 + dx / (l || 1) * lado}px)`, offset: .5 }, { transform: `translate(${dx}px, ${dy}px)` }], { duration: 560, delay: i * 150, easing: 'ease-in', fill: 'both' }); setTimeout(() => { if (J.abierta) brota(e, q, .5); }, 560 + i * 150); } return espera(TARDA.dardos); }
-    if (tipo === 'haz' && l > 4) { pon1('fx-haz', p, 620, { '--c': c, '--g': Math.atan2(dy, dx) + 'rad', '--n': l + 'px' }); return espera(TARDA.haz); }
-    if (tipo === 'columna') { pon1('fx-columna', q, 1300, { '--c': c }); if (cura) brota('cura', q, 1.4); return espera(TARDA.columna); }
-    if (tipo === 'burbuja') { pon1('fx-burbuja', q, 1700, { '--c': c }); return espera(TARDA.burbuja); }
-    if (tipo === 'garra') { pon1('fx-garra', q, 1100, { '--c': c }, '<i></i><i></i><i></i>'); return espera(TARDA.garra); }
-    if (tipo === 'salto') { for (const [o, ms] of [[p, 0], [q, 350]]) setTimeout(() => { if (J.abierta) { pon1('fx-portal', o, 1000, { '--c': c }); chispas(o, c, 16); } }, ms); return espera(TARDA.salto); }
-  }
   function huella(xs, c, e) { // lo que queda un rato en el suelo después de un hechizo de zona
     const q = document.createElement('div'); q.className = 'fx-huella e-' + normal(e || 'magia'); q.style.setProperty('--c', c); q.innerHTML = xs.map(([x, y]) => `<i style="--x:${x};--y:${y}"></i>`).join(''); $('.j-fx')?.append(q); setTimeout(() => q.remove(), 7000); K.volumen().abre(xs, 3200);
   }
@@ -82,5 +66,5 @@ window.MAGIA = K => {
     const cura = /recupera/i.test(y.t), z = cura ? null : K.zona(y.t), m = { id: f.id, n: y.k, h: y, libre: 1, ...(z && { z, p: r.xy }) }; await K.lanza(m, cura ? f.id : r.id).catch(e => console.error(e)); return true;
   }
   const A = { async mg_contra(d, b) { b.remove(); const x = J.fichas[d.i], hay = (x?.f.magia?.espacios || []).map((n, i) => n - (x.estado.espacios[i + 1] || 0)), i = hay.findIndex((n, j) => j >= 2 && n > 0); if (i < 0) return aviso('No le quedan espacios de nivel 3.'); await pide('partida', { ident: d.i, que: 'espacio', i: i + 1, n: (x.estado.espacios[i + 1] || 0) + 1 }); delete J.fichas[d.i]; await K.suceso('@contra', 'Contrahechizo', { i: d.i, de: d.de }, tirar('1d20+5').total); } };
-  return { A, aro, info, llega, dos, punto, poderes, espera, reaccion, contra, solo, puede, libre, libro, fuerza, viaja, estadoDe, cumple, nombre, estilo, lanza, huella, TARDA };
+  return { A, aro, info, llega, dos, punto, poderes, espera, reaccion, contra, solo, puede, libre, libro, fuerza, viaja, estadoDe, cumple, nombre, huella };
 };

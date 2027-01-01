@@ -131,9 +131,9 @@ window.FISICA = K => {
   function anima(que, d, ev) {
     if (que === '@fis') {
       if (!Array.isArray(d.p)) return true; const q = K.medio({ xy: d.p });
-      if (d.k === 'boom') { K.pon1('fx-bola ancha b-fuego', q, 1000, { '--c': '#ff8a2c' }, '<i></i>'.repeat(8)); K.chispas(q, '#ffb04a', 40); K.brota('fuego', q, { mas: 2 }); K.tiembla(true); setTimeout(() => K.tiembla(true), 220); suena('golpe'); suena('pifia'); }
-      else if (d.k === 'agua') { K.chispas(q, '#8fd8ff', 24); K.brota('hielo', q); suena('dados'); } else if (d.k === 'fuego') { K.chispas(q, '#ff7a2f', 26); K.brota('fuego', q); suena('golpe'); } else if (d.k === 'rayo') { K.chispas(q, '#ffe45c', 30); K.brota('rayo', q, { mas: 1.5 }); suena('critico'); }
-      else if (d.k === 'derrumbe') { K.brota('polvo', q, { mas: 3 }); K.tiembla(true); suena('golpe'); } else if (d.k === 'golpe') { K.brota('polvo', q, { mas: 2 }); K.tiembla(false); suena('golpe'); } else K.brota('polvo', q); return true;
+      if (d.k === 'boom') { TEATRO.impacto(K.actores().E(), q, 'fuego', '#ff8a2c', Math.random, 2.4); TEATRO.CAE.piedra(K.actores().E(), q, Math.random); K.brota('fuego', q, { mas: 2 }); K.tiembla(true); setTimeout(() => K.tiembla(true), 220); suena('golpe'); suena('pifia'); }
+      else if (d.k === 'agua') { K.actores().suelto('ola', q, '#8fd8ff'); K.brota('hielo', q); suena('agua'); } else if (d.k === 'fuego') { TEATRO.impacto(K.actores().E(), q, 'fuego', '#ff7a2f', Math.random); suena('fuego'); } else if (d.k === 'rayo') { TEATRO.impacto(K.actores().E(), q, 'relampago', '#ffe45c', Math.random, 1.3); suena('trueno'); }
+      else if (d.k === 'derrumbe') { K.brota('polvo', q, { mas: 3 }); TEATRO.CAE.piedra(K.actores().E(), q, Math.random); K.tiembla(true); suena('roca'); } else if (d.k === 'golpe') { K.brota('polvo', q, { mas: 2 }); K.tiembla(false); suena('golpe'); } else K.brota('polvo', q); return true;
     }
     if (!['@empuja', '@lanza', '@brinca'].includes(que)) return false; const f = ficha1(d.i); if (f) K.dadoDe(nom(f), ev.n || '✦', { '@empuja': 'Empuja', '@lanza': 'Lanza algo', '@brinca': 'Salta' }[que]); return true;
   }

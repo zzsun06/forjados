@@ -108,7 +108,7 @@ async function acaba(r, id) {
   if (r.sube || r.sub) fiesta(r, heroe(id)); else aviso(r.titulo + '.');
 }
 function fiesta(r, { color, clase }) {
-  suena('nivel');
+  suena('nivel'); TEATRO.fiesta('', color);
   const e = capa(h`<div class="fiesta">${fondo(clase)}<div class="haces"></div>${Array.from({ length: 22 }, (_, i) => h`<i style="--a:${i * 360 / 22}deg;--d:${(i % 5) * 60}ms"></i>`)}<div class="rayos"></div>${foto(r.svg, 'retrato')}${r.nivel && h`<div class="numerazo" role="img" aria-label="Nivel ${r.nivel}">${r.sube && r.nivel > 1 && h`<s>${r.nivel - 1}</s>`}<b>${r.nivel}</b></div>`}<h2>${r.titulo}</h2>${r.tramos?.length ? (r.tramos.length === 1 ? tarjetas(r.tramos[0].xs) : r.tramos.map(t => h`<details class="tramo" ${r.tramos.length < 5 && new Html('open')}><summary>Nivel ${t.n}</summary>${tarjetas(t.xs)}</details>`)) : h`<ul>${r.cambios.slice(0, 7).map((c, i) => h`<li style="--i:${i}">${c}</li>`)}</ul>`}</div>`, { titulo: r.titulo, clase: 'fiestaza', color, pie: boton('cerrar', '', 'Seguir', 'grande ancho') });
   $('.bt', e).focus({ preventScroll: true });
 }

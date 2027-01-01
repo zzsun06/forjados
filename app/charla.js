@@ -3,11 +3,12 @@
 window.CHARLA = K => {
   const { J, T, D, jefe, suceso, repinta } = K;
   // ------------------------------------------------------------ dados a la vista de todos
-  function rueda(quien, titulo, ds, total) {
+  function rueda(quien, titulo, ds, total, q) { // q: a quién se ataca, para no taparlo
     if (!J.abierta || !ds?.length || ds.length > 12 || !ds.every(([c, v]) => [4, 6, 8, 10, 12, 20, 100].includes(c) && Number.isInteger(v) && v >= 1 && v <= c)) return false;
     $('.j-rueda')?.remove();
     const e = document.createElement('div'); e.className = 'j-rueda tirada rodando'; e.nace = Date.now();
     e.innerHTML = h`<div class="tapete ${ds.length > 2 && 'varios'} ${ds.length > 6 && 'muchos'}"></div><p><b>${quien}</b> ${titulo}</p><strong>${total}</strong>`.t;
+    const y = q && $('.j-tab') ? $('.j-tab').getBoundingClientRect().top + q[1] : null; if (y != null) { e.classList.add('aparte'); e.style.top = y > innerHeight * .4 ? '20%' : '62%'; }
     $('#juego').append(e); const su = T().heroes.find(y => y.x.nombre === quien || y.quien === quien)?.x.dd, malo = !su && J.s.fs.some(f => f.n === quien && f.k === 'enemigo'); rodar($('.tapete', e), ds, null, PIEL.lee(su) || (malo ? PIEL.lee(PIEL.HECHOS.Demoníacos[2][1]) : undefined)); suena('dados', ds.length);
     setTimeout(() => e.classList.add('sale'), 3300); setTimeout(() => e.remove(), 3800);
     return true;

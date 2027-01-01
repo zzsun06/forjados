@@ -104,7 +104,7 @@ async function presenta(id) {
   const x = await pide('ficha', { ident: id }), f = x.f, e = document.createElement('div');
   S.f = x; e.className = 'presenta' + (x.marco ? ' m-' + x.marco : ''); e.style.setProperty('--c', x.color); e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', `Te presentamos a ${x.nombre}`);
   e.innerHTML = h`${fondo(x.clase)}<div class="rayos"></div><div class="ascuas">${Array.from({ length: 26 }, (_, i) => h`<i style="--x:${(i * 41) % 100};--d:${(i * 17) % 40 / 10}s;--t:${3 + i % 4}s"></i>`)}</div><section><small>Ha nacido un héroe</small>${foto(x.svg, 'retrato')}<h1 aria-label="${x.nombre}">${[...x.nombre].map((l, i) => h`<span aria-hidden="true" style="--i:${i}">${l === ' ' ? '\u00a0' : l}</span>`)}</h1><p>${x.raza}${x.linaje && ` (${x.linaje})`} · ${x.clase} de nivel ${x.nivel} · ${f.trasfondo}</p><div class="presenta-nums">${[['corazon', f.pg, 'Vida'], ['escudo', f.ca, 'Armadura'], ['rayo', signo(f.iniciativa), 'Iniciativa']].map(([i, n, t], j) => h`<div style="--i:${j}">${ico(i)}<b>${n}</b><small>${t}</small></div>`)}</div><div class="fila centro">${boton('presenta_carta', 'llevar', 'Mandar su carta', 'suave')}${boton('presenta_ya', 'ok', 'Ver su hoja', 'grande')}</div></section>`.t;
-  document.body.append(e); suena('combate'); suena('nivel', 0, 1); $('[data-a=presenta_ya]', e).focus({ preventScroll: true });
+  document.body.append(e); setTimeout(() => e.isConnected && TEATRO.fiesta('', x.color), 900); suena('combate'); suena('nivel', 0, 1); $('[data-a=presenta_ya]', e).focus({ preventScroll: true });
 }
 // ------------------------------------------------------------ qué héroe eres, y comparar
 const TEST = [

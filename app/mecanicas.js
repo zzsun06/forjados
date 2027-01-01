@@ -108,7 +108,7 @@ window.MECANICAS = K => {
     guarda(); return true;
   }
   function anima(que, d, ev) {
-    if (que === '@mani') { const f = ficha1(d.i); if (f) K.dadoDe(nom(f), ev.n || '✦', MANI[d.k]?.[0] || 'Desactiva la trampa'); return true; }
+    if (que === '@mani') { const f = ficha1(d.i); if (f) K.actores().maniobra(d); if (f) K.dadoDe(nom(f), ev.n || '✦', MANI[d.k]?.[0] || 'Desactiva la trampa'); return true; }
     if (que === '@combo') { const f = ficha1(d.a); if (f) { K.banda(`¡Combo × ${entre(+d.n || 2, 2, 9)}!`, true); K.brota('oro', K.medio(f), { mas: 1.5 }); } return true; }
     if (que === '@heroico') { V.cartel(`${ev.x}`, 'Momento heroico', 'oro'); const f = ficha1(d.a); if (f) K.brota('oro', K.medio(f), { mas: 2 }); return true; }
     if (que === '@reloj') { V.cartel('¡Se acabó el tiempo!', ev.x, ''); K.tiembla(true); return true; }

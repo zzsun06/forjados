@@ -349,7 +349,7 @@ window.PARTIDA = (() => {
       if (!visible(f)) continue;
       quedan.add(f.id);
       let p = $(`[data-id="${CSS.escape(f.id)}"]`, cajon);
-      const x = datos(f), clase = `j-f k-${x.k}${f.fuera || x.pg <= 0 ? ' fuera' : ''}${f.oculta ? ' oculta' : ''}${S1.brilla(f) ? ' botin' : ''}${f.muerto ? ' muerto' : ''}${suTurno() === f.id ? ' aqui' : ''}${Object.keys(f.est || {}).map(e => ' e-' + normal(e).replace(/ /g, '-')).join('')}${J.elegida === f.id ? ' elegida' : ''}${f.gr < 0 ? ' mini' : ''}${/^#[0-9a-f]{6}$/i.test(f.tinte || '') ? ' tinte' : ''}`;
+      const x = datos(f), clase = `j-f k-${x.k}${f.fuera || x.pg <= 0 ? ' fuera' : ''}${f.oculta ? ' oculta' : ''}${S1.brilla(f) ? ' botin' : ''}${f.muerto ? ' muerto' : ''}${suTurno() === f.id ? ' aqui' : ''}${Object.keys(f.est || {}).map(e => ' e-' + normal(e).replace(/ /g, '-')).join('')}${J.elegida === f.id ? ' elegida' : ''}${f.gr < 0 ? ' mini' : ''}${X1.clase(f)}${/^#[0-9a-f]{6}$/i.test(f.tinte || '') ? ' tinte' : ''}`;
       if (!p) { p = document.createElement('button'); p.type = 'button'; p.dataset.id = f.id; p.innerHTML = '<span class="j-c"></span><span class="vida"><i></i></span><b></b><span class="j-est"></span>'; cajon.append(p); p.classList.add('llega'); setTimeout(() => p.classList.remove('llega'), 800); }
       if (p.dataset.svg !== x.svg) { p.dataset.svg = x.svg; $('.j-c', p).innerHTML = val(foto(x.svg)); }
       p.className = clase + (p.classList.contains('anda') ? ' anda' : '') + (p.classList.contains('llega') ? ' llega' : '');
@@ -361,7 +361,7 @@ window.PARTIDA = (() => {
       anda(p, f.xy);
     }
     for (const p of [...cajon.children]) if (!quedan.has(p.dataset.id)) p.remove();
-    pintaCab(); pintaHud(); pintaPasos(); pintaDial(); V.pinta(); Q.pinta(); E.pinta(); G.pinta(); FX.pinta(); RG.pinta(); B.pinta(); S1.pinta(); W.pon(); N.pinta(); Y.pinta(); X.pinta(); R.pinta();
+    pintaCab(); pintaHud(); pintaPasos(); pintaDial(); V.pinta(); Q.pinta(); E.pinta(); G.pinta(); FX.pinta(); RG.pinta(); B.pinta(); S1.pinta(); X1.pinta(); W.pon(); N.pinta(); Y.pinta(); X.pinta(); R.pinta();
     if (J.tele) W.enfoca();
   }
   function anda(p, [x, y]) {
@@ -372,7 +372,7 @@ window.PARTIDA = (() => {
       const [a, b] = antes.split(',').map(Number), ruta = Math.max(Math.abs(x - a), Math.abs(y - b)) > 16 ? [[x, y]] : camino([a, b], [x, y]), ms = entre(ruta.length * 170, 260, 2300);
       p.style.transitionDuration = '0s';
       p.animate([[a, b], ...ruta].map(([q, r]) => ({ left: q * J.l + 'px', top: r * J.l + 'px' })), { duration: ms }); // por donde pisa, rodeando muros
-      ruta.forEach(([q, r], i) => setTimeout(() => { if (!J.abierta) return; pon1('fx-polvo', medio({ xy: [q, r] }), 600); R.brota('polvo', [(q + .5) * J.l, (r + .85) * J.l]); if (i % 2 === 0) suena('paso'); }, ms * (i + .5) / ruta.length)); p.classList.add('anda'); $('.j-c', p).classList.toggle('izq', x < a);
+      ruta.forEach(([q, r], i) => setTimeout(() => { if (!J.abierta) return; const f1 = ficha1(p.dataset.id), u = ruta[i - 1] || [a, b]; if (f1) X1.pisa(p, f1, [q, r], i, Math.atan2(r - u[1], q - u[0])); if (i % 2 === 0) suena('paso'); }, ms * (i + .5) / ruta.length)); p.classList.add('anda'); $('.j-c', p).classList.toggle('izq', x < a);
       J.ocupado[p.dataset.id] = Math.max(J.ocupado[p.dataset.id] || 0, Date.now() + ms);
       clearTimeout(p.fin); p.fin = setTimeout(() => p.classList.remove('anda'), ms);
     }
@@ -445,10 +445,6 @@ window.PARTIDA = (() => {
   function pon1(clase, [x, y], ms, st = {}, dentro = '') { const c = $('.j-fx'); if (!c) return null; const e = document.createElement('div'); e.className = clase; e.style.left = x + 'px'; e.style.top = y + 'px'; for (const k in st) e.style.setProperty(k, st[k]); e.innerHTML = dentro; c.append(e); setTimeout(() => e.remove(), ms); return e; }
   const chispas = (p, c, n = 14) => pon1('fx-chispas', p, 900, { '--c': c }, Array.from({ length: n }, (_, i) => `<i style="--a:${i * 360 / n}deg;--r:${(.6 + (i * 7 % 5) / 6) * J.l}px"></i>`).join(''));
   const tiembla = fuerte => { const c = $('.j-tab'); c?.animate([0, -5, 6, -4, 3, 0].map(v => ({ transform: `translate(${v * (fuerte ? 2 : 1)}px, ${-v / 2}px)` })), 340); };
-  function rayo([a, b], [c, d], color) { // un relámpago quebrado, distinto cada vez
-    const n = 9, pt = i => { const k = i / n, m = i && i < n ? (Math.random() - .5) * J.l * .7 : 0, l = Math.hypot(c - a, d - b) || 1; return `${(a + (c - a) * k - (d - b) / l * m).toFixed(1)},${(b + (d - b) * k + (c - a) / l * m).toFixed(1)}`; };
-    for (let v = 0; v < 3; v++) setTimeout(() => pon1('fx-rayo', [0, 0], 240, { '--c': color }, `<svg><polyline points="${Array.from({ length: n + 1 }, (_, i) => pt(i)).join(' ')}"/></svg>`), v * 110);
-  }
   async function anima(ev) {
     const d = cosas(ev), que = ev.t.split(' ')[0];
     if (que === '@mueve') { const f = ficha1(d.i); if (f && suyo(ev, d.i) && Array.isArray(d.p)) { J.antes[f.id] ||= f.xy; f.xy = [entre(+d.p[0] || 0, 0, J.s.cols - 1), entre(+d.p[1] || 0, 0, J.s.filas - 1)]; const p = el(d.i); if (p) anda(p, f.xy); } return; }
@@ -457,7 +453,7 @@ window.PARTIDA = (() => {
       await espera1(entre((J.ocupado['fx' + d.a] || 0) - Date.now(), 0, 2500));
       const f = ficha1(d.a), p = el(d.a);
       if (!f || !p) return;
-      pon1('fx-numero n-' + (d.k || ''), medio(f), 1500).textContent = ev.x;
+      pon1('fx-numero n-' + (d.k || ''), medio(f), 1500).textContent = ev.x; if (d.k === 'falla') X1.falla(f, ev.x);
       if (d.k === 'dano') { p.classList.add('herida'); setTimeout(() => p.classList.remove('herida'), 500); suena('golpe'); }
       if (d.k === 'dano' || d.k === 'cura') R.herida(f, d.k, parseInt(String(ev.x).replace(/\D/g, '')) || 0);
       if (d.k === 'cura') { chispas(medio(f), ELEMENTOS.cura); suena('cura'); }
@@ -465,31 +461,25 @@ window.PARTIDA = (() => {
     }
     H.reaccion(que, d, ev); if (FX.anima(que, d, ev) || que === '@contra' || RG.anima(que, d, ev) || S1.anima(que, d, ev) || E.anima(que, d, ev) || F.anima(que, d, ev) || G.anima(que, d, ev) || V.anima(que, d, ev) || N.anima(que, d, ev) || Y.anima(que, d, ev)) return;
     if (que === '@zona') { const a = ficha1(d.de); if (a && suyo(ev, d.de)) { Z.anima(ev, d); dadoDe(datos(a).n, d.n || '✦', ev.x); } return; }
-    if (que === '@muere') { const f = ficha1(d.a), p = el(d.a); await espera1(entre((J.ocupado['fx' + d.a] || 0) - Date.now(), 0, 2500)); if (f && p) { const q = medio(f); pon1('fx-calavera', q, 1500, {}, '☠'); chispas(q, '#d0d0d0', 20); R.cae(f); p.classList.add('muere'); setTimeout(() => p.classList.remove('muere'), 900); tiembla(true); suena('pifia'); } return; }
+    if (que === '@muere') { const f = ficha1(d.a), p = el(d.a); await espera1(entre((J.ocupado['fx' + d.a] || 0) - Date.now(), 0, 2500)); if (f && p) { const q = medio(f); R.cae(f); X1.cae(f); p.classList.add('muere'); setTimeout(() => p.classList.remove('muere'), 1000); tiembla(true); suena('pifia'); } return; }
     if (que !== '@ataque' && que !== '@magia') return;
     const a = ficha1(d.de), b = ficha1(d.a);
     if (!a || !b || !suyo(ev, d.de)) return;
     const p = medio(a), q = medio(b), dx = q[0] - p[0], dy = q[1] - p[1], largo = Math.hypot(dx, dy), giro = Math.atan2(dy, dx), color = ELEMENTOS[d.e] || (d.k === 'cura' ? ELEMENTOS.cura : '#b9c8ff'), quien = datos(a).n;
     if (d.r === 20) setTimeout(() => { if (!J.abierta) return; const c = document.createElement('div'); c.className = 'j-critico'; c.innerHTML = '<b>¡CRÍTICO!</b>'; $('#juego').append(c); R.brota('oro', q); suena('critico'); setTimeout(() => c.remove(), 1500); }, 350);
-    if (d.r && d.k !== 'magia') C.rueda(quien, `ataca con ${ev.x}`, [[20, +d.r]], ev.n || d.n || d.r);
+    if (d.r && d.k !== 'magia') C.rueda(quien, `ataca con ${ev.x}`, [[20, +d.r]], ev.n || d.n || d.r, q);
     dadoDe(quien, ev.n || d.n || '✦', que === '@magia' ? ev.x : `Ataca con ${ev.x}`);
-    if (d.k === 'golpe') {
-      J.ocupado['fx' + d.a] = Date.now() + 420;
-      $('.j-c', el(d.de))?.animate([{ transform: 'none' }, { transform: `translate(${-dx / largo * 8 || 0}px, ${-dy / largo * 8 || 0}px)`, offset: .3 }, { transform: `translate(${dx * .6}px, ${dy * .6}px) scale(1.12)`, offset: .6 }, { transform: 'none' }], { duration: 620, easing: 'ease-in' });
-      await espera1(330);
-      pon1('fx-tajo', q, 480, { '--g': giro + 'rad', '--c': '#fff' }); R.golpe(a, b, d); tiembla(d.r === 20);
-      return;
+    if (!visible(a) && !visible(b)) return; // los dos en la niebla: no se ve nada
+    if (d.k === 'golpe' || d.k === 'flecha') { // cada arma tiene su dibujo y cada bicho su manera de pegar
+      const ms = d.k === 'golpe' ? X1.golpea(a, b, p, q, d, ev) : X1.tira(a, b, p, q, d, ev); J.ocupado['fx' + d.a] = Date.now() + ms + 40;
+      await espera1(ms); if (J.abierta && d.r !== 1) { R.golpe(a, b, d, true); tiembla(d.r === 20); } return;
     }
-    const magia = d.k !== 'flecha', carga = magia ? 650 : 120, tipo = magia ? H.estilo(ev.x, d) : '', vuela = H.TARDA[tipo] || entre(largo * 1.5, 220, 900);
+    const carga = 620, q1 = Array.isArray(d.p) ? [(+d.p[0] + .5) * J.l, (+d.p[1] + .5) * J.l] : q, vuela = X1.tarda(ev, d, Math.hypot(q1[0] - p[0], q1[1] - p[1]));
     J.ocupado['fx' + d.a] = Date.now() + carga + vuela;
-    if (magia) { H.nombre(p, ev.x, color); pon1('fx-runa', p, 1100, { '--c': color }); suena('cura'); await espera1(carga); }
-    if (tipo) await H.lanza(tipo, p, Array.isArray(d.p) ? [(+d.p[0] + .5) * J.l, (+d.p[1] + .5) * J.l] : q, color, d.e, d.k === 'cura');
-    else if (magia && /rel|trueno/.test(d.e || '') && largo > 4) { rayo(p, q, color); await espera1(vuela); }
-    else if (largo > 4) { const e = pon1(magia ? 'fx-orbe' : 'fx-flecha', p, vuela + 60, { '--c': color, '--g': giro + 'rad' }, magia ? '<i></i><i></i><i></i>' : ''); e?.animate([{ transform: `translate(0,0)` }, { transform: `translate(${dx}px, ${dy}px)` }], { duration: vuela, easing: magia ? 'cubic-bezier(.4,0,.9,.6)' : 'linear', fill: 'forwards' }); await espera1(vuela); }
-    if (!magia) { R.golpe(a, b, d); return; }
-    if (tipo === 'salto' || tipo === 'burbuja') return; R.magia(q, d.k === 'cura' ? 'cura' : d.e, d.z);
-    pon1((d.z ? 'fx-bola ancha' : 'fx-bola') + ' b-' + normal(d.e || 'nada').replace(/\W/g, ''), q, 900, { '--c': color }, '<i></i>'.repeat(8)); chispas(q, color, d.z ? 26 : 16);
-    if (d.k !== 'cura') { suena('golpe'); tiembla(!!d.z); }
+    if (visible(a)) { H.nombre(p, ev.x, color); X1.conjura(a, p, color, ev, d.k === 'cura' ? 'cura' : d.e); suena('cura'); }
+    await espera1(carga); if (!J.abierta) return;
+    const llega1 = X1.lanza(ev, d, visible(a) ? p : q1, q1, color, talla(b)); await espera1(vuela); if (!J.abierta || llega1()) return;
+    R.magia(q1, d.k === 'cura' ? 'cura' : d.e, d.z); if (d.k !== 'cura') { suena('golpe'); tiembla(!!d.z); }
   }
 
   // ------------------------------------------------------------ tocar el tablero
@@ -766,26 +756,27 @@ window.PARTIDA = (() => {
     if (s.fondo !== 'mia') m.sitios = { ...m.sitios, [s.fondo]: { fs: s.fs.filter(f => !viaja(f)), oc: m.ocultas, tr: m.trampas || [], puertas: s.puertas || {}, abiertos: s.abiertos || {}, saltadas: s.saltadas || [], visto: s.visto || '', cosas: s.cosas || {} } };
     return s.fs.filter(viaja);
   }
-  const V = VIVA({ entorno: () => E, efectos: () => FX, magia: () => H, fisica: () => F, mecanica: () => G, cronica: (...x) => Q.cronica(...x), parrafos: t => Q.parrafos(t), guion: k => O.guion(k), manda, J, dejaSitio, celdasDe, talla, cabeEn, T, D, jefe, ficha1, todas, visible, datos, heroeDe, mio, suTurno, guarda, suceso, efecto, aplica, hueco, llegada, banda, chispas, pon1, medio, tiembla, alcanza, gasta, camino, lejos, nuevoId, entre, espera1, pinta1, caido, pasaTurno, golpea, ELEMENTOS, LEJOS });
+  const V = VIVA({ actores: () => X1, entorno: () => E, efectos: () => FX, magia: () => H, fisica: () => F, mecanica: () => G, cronica: (...x) => Q.cronica(...x), parrafos: t => Q.parrafos(t), guion: k => O.guion(k), manda, J, dejaSitio, celdasDe, talla, cabeEn, T, D, jefe, ficha1, todas, visible, datos, heroeDe, mio, suTurno, guarda, suceso, efecto, aplica, hueco, llegada, banda, chispas, pon1, medio, tiembla, alcanza, gasta, camino, lejos, nuevoId, entre, espera1, pinta1, caido, pasaTurno, golpea, ELEMENTOS, LEJOS });
   const N = GRUPO({ J, T, D, V, jefe, ficha1, visible, datos, heroeDe, mio, guarda, suceso, lejos, nuevoId, entre, caido, extra, hueco, alTurno, chispas, medio, tiembla });
   const C = CHARLA({ J, T, D, jefe, suceso, pinta1: () => pinta1(), repinta: () => pinta(true) });
   const O = TALLER({ talla, acciones: () => A, J, T, D, N, nuevoId, suceso, lugares: g => { if (g != null) J.grupo = g; return A.pt_lugar(); }, minis: () => minis(document), crea: id => MESAS.A.mz_crear({ id }) });
-  const Z = ZONAS({ efectos: () => FX, magia1: () => H, alMapa: (...x) => F.elemento(...x), celdasDe, J, V, ficha1, todas, visible, datos, caido, heroeDe, suceso, entre, efecto, aplica, guarda, elemento, luego: () => tarda1(), resuelve, pinta1: () => pinta1(), lanza: m => lanza(m), color: e => ELEMENTOS[e] || '#b9c8ff', magia: (...x) => R.magia(...x), magia2: (q, e) => R.brota({ fuego: 'fuego', frío: 'hielo', relámpago: 'rayo', trueno: 'rayo', ácido: 'acido', veneno: 'veneno', necrótico: 'sombra', radiante: 'luz' }[e] || 'magia', q, { mas: .35 }), medio, pon1, chispas, tiembla });
+  const Z = ZONAS({ actores: () => X1, efectos: () => FX, magia1: () => H, alMapa: (...x) => F.elemento(...x), celdasDe, J, V, ficha1, todas, visible, datos, caido, heroeDe, suceso, entre, efecto, aplica, guarda, elemento, luego: () => tarda1(), resuelve, pinta1: () => pinta1(), lanza: m => lanza(m), color: e => ELEMENTOS[e] || '#b9c8ff', magia: (...x) => R.magia(...x), magia2: (q, e) => R.brota({ fuego: 'fuego', frío: 'hielo', relámpago: 'rayo', trueno: 'rayo', ácido: 'acido', veneno: 'veneno', necrótico: 'sombra', radiante: 'luz' }[e] || 'magia', q, { mas: .35 }), medio, pon1, chispas, tiembla });
   const Y = CIELO({ J, V, ficha1, mio, jefe, suceso, guarda, el, suyo });
   const X = PISTAS({ J, T, D, jefe, nuevoId, guarda });
   const R = VIVEZA({ J, V, ficha1, datos, mio, jefe, caido, heroeDe, medio, tiembla });
+  const X1 = ACTORES({ J, V, ficha1, datos, heroeDe, medio, talla, visible, todas, caido, tiembla, el, brota: (...x) => R.brota(...x) });
   const W = VISTA({ volumen: () => B, J, D, jefe, mio, ficha1, datos, lejos, LEJOS, pintaPasos: () => pintaPasos(), pinta1: () => pinta1(), zoom: n => A.pt_zoom({ n }) });
   const Q = COMPANIA({ seres: () => FX.SERES, J, T, V, jefe, mio, lleva, ficha1, datos, heroeDe, guarda, suceso, hueco, lejos, nuevoId, caido, alTurno, accion, A: () => A, pinta1: () => pinta1() });
   const E = ENTORNO({ compania: () => Q, volumen: () => B, fisica: () => F, pinta1: () => pinta1(), J, V, jefe, mio, lleva, ficha1, datos, todas, visible, caido, lejos, celdasDe, talla, guarda, suceso, aplica, nuevoId, entre, accion, medio, dadoDe, chispas, tiembla, suTurno, fuerza: id => J.fichas[id]?.f.mods?.FUE ?? heroeDe(id)?.x.fue ?? 2 });
-  const F = FISICA({ efectos: () => FX, E, J, V, jefe, mio, lleva, ficha1, datos, todas, visible, caido, lejos, celdasDe, talla, guarda, suceso, aplica, nuevoId, entre, accion, quedan, gasta, camino, hueco, suTurno, medio, pon1, chispas, tiembla, dadoDe, brota: (...x) => R.brota(...x), pinta1: () => pinta1(), fuerza: id => J.fichas[id]?.f.mods?.FUE ?? heroeDe(id)?.x.fue ?? 2 });
-  const G = MECANICAS({ efectos: () => FX, J, V, E, F, jefe, lleva, ficha1, datos, heroeDe, todas, visible, caido, lejos, celdasDe, cabeEn, talla, guarda, suceso, aplica, nuevoId, entre, accion, hueco, alTurno, suTurno, LEJOS, medio, dadoDe, tiembla, banda, brota: (...x) => R.brota(...x), pinta1: () => pinta1() });
+  const F = FISICA({ actores: () => X1, efectos: () => FX, E, J, V, jefe, mio, lleva, ficha1, datos, todas, visible, caido, lejos, celdasDe, talla, guarda, suceso, aplica, nuevoId, entre, accion, quedan, gasta, camino, hueco, suTurno, medio, pon1, chispas, tiembla, dadoDe, brota: (...x) => R.brota(...x), pinta1: () => pinta1(), fuerza: id => J.fichas[id]?.f.mods?.FUE ?? heroeDe(id)?.x.fue ?? 2 });
+  const G = MECANICAS({ actores: () => X1, efectos: () => FX, J, V, E, F, jefe, lleva, ficha1, datos, heroeDe, todas, visible, caido, lejos, celdasDe, cabeEn, talla, guarda, suceso, aplica, nuevoId, entre, accion, hueco, alTurno, suTurno, LEJOS, medio, dadoDe, tiembla, banda, brota: (...x) => R.brota(...x), pinta1: () => pinta1() });
   const brotaE = (e, q, mas) => R.brota({ fuego: 'fuego', frío: 'hielo', relámpago: 'rayo', trueno: 'rayo', ácido: 'acido', veneno: 'veneno', necrótico: 'sombra', radiante: 'luz', cura: 'cura' }[e] || 'magia', q, { mas });
-  const FX = SECUELAS({ J, V, jefe, mio, ficha1, datos, todas, visible, caido, lejos, celdasDe, cabeEn, talla, aplica, guarda, suceso, nuevoId, entre, hueco, alTurno, medio, pon1, chispas, tiembla, camino, dice: t => E.dice(t), fisica: () => F, entorno: () => E, echa: id => Q.echa(id), brota: brotaE, pinta1: () => pinta1() });
+  const FX = SECUELAS({ actores: () => X1, J, V, jefe, mio, ficha1, datos, todas, visible, caido, lejos, celdasDe, cabeEn, talla, aplica, guarda, suceso, nuevoId, entre, hueco, alTurno, medio, pon1, chispas, tiembla, camino, dice: t => E.dice(t), fisica: () => F, entorno: () => E, echa: id => Q.echa(id), brota: brotaE, pinta1: () => pinta1() });
   TABLEROS.ponCuesta((x, y) => FX.lento(x, y));
   const H = MAGIA({ efectos: () => FX, zona: (...x) => Z.lee(...x), heroes: () => T().heroes, suceso, metros: n => `${String(n * 1.5).replace(".", ",")} m`, visible, todas, lanza: (...x) => lanza(...x), J, V, jefe, mio, ficha1, datos, heroeDe, caido, cabeEn, lejos, guarda, entre, medio, pon1, chispas, volumen: () => B, brota: (e, q, mas) => R.brota({ fuego: 'fuego', frío: 'hielo', relámpago: 'rayo', trueno: 'rayo', ácido: 'acido', veneno: 'veneno', necrótico: 'sombra', radiante: 'luz', cura: 'cura' }[e] || 'magia', q, { mas }) });
   const B = VOLUMEN({ efectos: () => FX, J, V, E, todas, visible, talla });
   const S1 = SAQUEO({ J, V, jefe, mio, ficha1, datos, heroeDe, visible, caido, lejos, guarda, suceso, nuevoId, entre, accion, dice: t => E.dice(t), suTurno, pon1, medio });
-  const RG = REGLAS({ llama: (...x) => FX.llama(...x), J, V, jefe, mio, lleva, ficha1, datos, heroeDe, todas, visible, caido, lejos, aplica, guarda, suceso, nuevoId, entre, accion, medio, pon1, chispas, suTurno, alTurno, dadoDe, banda, dice: t => E.dice(t), rueda: (q, t, d, n) => C.rueda(q, 'tira ' + t, [[20, d]], n) });
+  const RG = REGLAS({ actores: () => X1, llama: (...x) => FX.llama(...x), J, V, jefe, mio, lleva, ficha1, datos, heroeDe, todas, visible, caido, lejos, aplica, guarda, suceso, nuevoId, entre, accion, medio, pon1, chispas, suTurno, alTurno, dadoDe, banda, dice: t => E.dice(t), rueda: (q, t, d, n) => C.rueda(q, 'tira ' + t, [[20, d]], n) });
   Object.assign(A, RG.A, FX.A, H.A, S1.A, G.A, F.A, E.A, Q.A, N.A, C.A, O.A, Z.A, Y.A, X.A, R.A, W.A);
   Object.assign(A, V.A);
   const quita1 = (e, i) => { const o = e.bolsa[i]; if (!o) return; if (--o.c <= 0) e.bolsa = e.bolsa.filter(y => y !== o); };

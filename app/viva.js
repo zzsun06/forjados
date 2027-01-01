@@ -165,7 +165,7 @@ window.VIVA = K => {
   }
   function cambiaPuerta(k) { const c = P().puertas[k], ps = { ...J.s.puertas }; if (ps[k]) { if (todas().some(f => K.celdasDe(f).some(z => c.some(q => q.join() === z.join())))) return; delete ps[k]; } else ps[k] = 1; J.s.puertas = ps; guarda(); }
   function anima(que, d, ev) {
-    if (que === '@salta') { const f = ficha1(d.a); if (f) { const q = K.medio(f), c = K.ELEMENTOS[d.e] || '#ffd9a0'; K.pon1('fx-bola', q, 900, { '--c': c }); K.chispas(q, c, 18); K.tiembla(true); K.banda(`¡${ev.x}!`); } return true; }
+    if (que === '@salta') { const f = ficha1(d.a); if (f) { const q = K.medio(f), c = K.ELEMENTOS[d.e] || '#ffd9a0'; TEATRO.impacto(K.actores().E(), q, TEATRO.elem(d.e), c, Math.random, 1.1); K.tiembla(true); K.banda(`¡${ev.x}!`); } return true; }
     if (que === '@botin') { if (Array.isArray(d.p)) { const q = K.medio({ xy: d.p }); K.pon1('fx-tesoro', q, 1500, {}, '<i></i>'.repeat(12)); suena('critico'); if (heroeDe(d.a)) K.banda(`${heroeDe(d.a).x.nombre} encuentra ${ev.x}`); } return true; }
     return que === '@puerta' || que === '@abre';
   }

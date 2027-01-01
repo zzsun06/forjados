@@ -31,7 +31,7 @@ function muestra(titulo, r, extra) {
   const e = capa(h`<div class="tirada ${nat === 20 && 'critico'} ${nat === 1 && 'pifia'} ${rueda && 'rodando'}">${rueda ? h`<div class="tapete ${r.ds.length > 2 && 'varios'} ${r.ds.length > 6 && 'muchos'}" aria-hidden="true"></div>` : new Html(dado(r.total, r.caras, 'rueda'))}<b class="total">${r.total}</b><p>${titulo}</p><small>${nat === 20 ? '¡Crítico! ' : nat === 1 ? 'Pifia. ' : ''}${r.detalle}</small>${extra}</div>`, { titulo: 'Tirada', clase: 'chica dadera', pie: h`${boton('otra', 'dados', 'Otra vez', 'suave')}${boton('cerrar', '', 'Hecho')}` });
   if (rueda) rodar($('.tapete', e), r.ds);
   if (r.ds.length) suena('dados', r.ds.length);
-  if (nat === 20 || nat === 1) suena(nat === 20 ? 'critico' : 'pifia', 0, rueda ? .95 : .3);
+  if (nat === 20 || nat === 1) { suena(nat === 20 ? 'critico' : 'pifia', 0, rueda ? .95 : .3); setTimeout(() => e.isConnected && TEATRO.fiesta(nat === 20 ? ['fuegos', 'estrellas', 'runas'][Math.floor(Math.random() * 3)] : 'pifia'), rueda ? 950 : 250); }
   window.MESAS?.tirada(titulo, r, extra);
   const v = $('#ultimas');
   if (v) v.innerHTML = val(ultimas());

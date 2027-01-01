@@ -22,7 +22,7 @@ window.MESAS = (() => {
       for (const c in T.mios) if (!mesa(c)) { delete T.mios[c]; delete T.extra[c]; } // si me sacan y vuelvo a entrar, se mira otra vez qué hay
       T.xs.forEach(x => mios(x.id).catch(() => {}));
       if (T.ver && !mesa(T.ver)) cierraVista();
-      repinta(['inicio', 'campanas', 'c', 'z']);
+      repinta(['inicio', 'campanas', 'juego', 'c', 'z', ...(S.mt === 'amigos' ? ['m'] : [])]);
       cambio(); PARTIDA.heroes();
       invitado();
     }, e => console.error(e));
@@ -139,14 +139,20 @@ window.MESAS = (() => {
       filas: v.filas.slice(0, 80).map(y => ({ id: String(y.id), t: y.t, lado: ['h', 'a', 'e'].includes(y.lado) ? y.lado : 'e', n: String(y.n), f: String(y.f || ''), ini: num(y.ini, -20, 99, 0), xy: [num(y.xy?.[0], 0, cols, 0), num(y.xy?.[1], 0, filas, 0)], talla: num(y.talla, 1, 4, 1), est: (Array.isArray(y.est) ? y.est : []).map(String), dura: y.dura || {}, color: y.color && tono(y.color), fuera: !!y.fuera, svg: y.svg ? cara(y.svg) : y.t === 'h' ? 'img/i-heroes.webp' : '', pg: num(y.pg, 0, 9999, 0), max: num(y.max, 1, 9999, 1) })) };
   }
   const hace = c => { const s = (Date.now() - (c?.toMillis?.() ?? Date.now())) / MINUTO; return s < 1 ? 'ahora' : s < 60 ? `hace ${Math.floor(s)} min` : `hace ${Math.floor(s / 60)} h`; };
-  function ver(c) {
+  // quien dirige y tiene aquí la campaña lo ve como una pestaña más de la pantalla del máster
+  async function verZ(c) {
+    const x = mesa(c), ca = x && dirijo(x) && campana(x.camp);
+    const m = ca && await pide('mesa', { ident: ca.id });
+    return S.ruta.join() === 'z,' + c ? ver(c, m) : ''; // si mientras tanto se ha ido a otro sitio, que no se abra la partida
+  }
+  function ver(c, m) {
     const x = mesa(c);
     if (!yo && CUENTA.yo) return vacio('Un momento', 'Abriendo la partida…');
     if (!yo) return vacio('Primero entra en tu cuenta', 'Las partidas con amigos la necesitan.', boton('ir', 'ajustes', 'Ir a Ajustes', '', { r: 'ajustes' }));
     if (!x) return T.cargadas ? vacio('No estás en esta partida', 'Pide el código a quien dirige y entra con él.', boton('mz_entrar', 'llevar', 'Entrar con un código'), boton('ir', 'campanas', 'Ver mis campañas', 'suave', { r: 'campanas' })) : vacio('Un momento', 'Buscando la partida…');
     abre(c);
     const k = combateDe(T.vivo), manda1 = dirijo(x), toca = k?.filas.find(y => y.id === k.turno), mio = T.heroes.filter(y => y.de === yo.uid), tiros = T.tiradas.filter(y => !y.t.startsWith('@')).slice(0, 30);
-    return h`<header class="mesa-cab"><a class="redondo" href="#campanas" aria-label="Volver">${ico('atras')}</a><div><h1>${x.nombre}</h1><p>${manda1 ? 'Diriges tú' : `Dirige ${x.quien || 'tu máster'}`}</p></div><button type="button" class="redondo" data-a="dados" aria-label="Tirar dados">${ico('dados')}</button></header>
+    return h`${m ? h`${mesaCab(m.id, x.nombre, 'Pantalla del máster')}${mesaTabs(m, 'amigos')}` : h`<header class="mesa-cab"><a class="redondo" href="#juego" aria-label="Volver">${ico('atras')}</a><div><h1>${x.nombre}</h1><p>${manda1 ? 'Diriges tú' : `Dirige ${x.quien || 'tu máster'}`}</p></div><button type="button" class="redondo" data-a="dados" aria-label="Tirar dados">${ico('dados')}</button></header>`}
     ${pendientes(x)}
     ${PARTIDA.boton(x)}
     ${PARTIDA.cita(x)}
@@ -155,7 +161,7 @@ window.MESAS = (() => {
     <section class="panel"><div class="fila entre"><h2>El grupo</h2>${boton('mz_heroe', 'heroes', mio.length ? 'Poner o quitar héroes' : 'Poner a mi héroe', mio.length ? 'suave chico' : '')}</div>${T.heroes.length ? h`<div class="grupo">${T.heroes.map(y => h`<div class="ficha-h" style="--c:${tono(y.x.color)}">${foto(cara(y.x.svg))}<span class="quien-es"><b>${y.x.nombre}</b><small>${y.x.clase} ${y.x.nivel} · ${y.quien}</small></span><span class="def">${ico('escudo')}<b>${y.x.ca}</b></span><span class="vidas">${barraVida({ pg: num(y.x.pg, 0, 9999, 0), max: num(y.x.pgmax, 1, 9999, 1) })}<b>${y.x.pg}<small> de ${y.x.pgmax}</small></b></span>${manda1 && y.de !== yo.uid && boton('mz_echar', 'borrar', 'Sacar de la partida', 'suave chico', { u: y.de, n: y.quien })}</div>`)}</div>` : h`<p>Todavía no hay nadie. Cada jugador pone a su héroe con el botón.</p>`}
     ${manda1 && T.heroes.length > 0 && h`<div class="fila">${boton('mz_subir', 'subir', 'Subir nivel a todos')}${campana(x.camp) && boton('mz_traer', 'llevar', 'Traerlos a mi campaña', 'suave')}</div><p class="nota">Al subir de nivel, cada jugador recibe un aviso y elige lo suyo. Tráelos a tu campaña para meterlos en los combates, y otra vez cuando cambien.</p>`}</section>
     <section class="panel"><div class="fila entre"><h2>Tiradas</h2>${boton('dados', 'dados', 'Tirar', 'chico')}</div><label class="marca"><input type="checkbox" data-mz="tiradas" ${ensena(x) && new Html('checked')}><span>Enseñar a todos lo que tiro yo</span></label>${tiros.length ? h`<ul class="ultimas">${tiros.map(y => h`<li><b>${y.n}</b><span>${y.quien}: ${y.t}${y.x && `. ${y.x}`}</span><small>${y.d} · ${hace(y.cuando)}</small></li>`)}</ul>` : h`<p>Aquí saldrán las tiradas de todos.</p>`}</section>
-    <div class="fila">${manda1 && campana(x.camp) && boton('ir', 'master', 'Pantalla del máster', 'suave', { r: 'm-' + x.camp })}${boton(manda1 ? 'mz_borrar' : 'mz_salir', 'borrar', manda1 ? 'Borrar la partida' : 'Salir de la partida', 'suave')}</div>`;
+    <div class="fila">${boton(manda1 ? 'mz_borrar' : 'mz_salir', 'borrar', manda1 ? 'Borrar la partida' : 'Salir de la partida', 'suave')}</div>`;
   }
   async function despierta(v) {
     if (S.ruta[0] !== 'z') { if (T.ver) cierraVista(); return; }
@@ -171,10 +177,16 @@ window.MESAS = (() => {
   document.addEventListener('change', ev => { if (ev.target.dataset.mz === 'tiradas' && T.ver) localStorage['forjados-tiradas-' + T.ver] = ev.target.checked ? '1' : '0'; });
   const laDeAhora = () => mesa(T.ver);
   return {
-    empieza, cambio, tirada, despierta, V: { z: ver }, dentro: { T, mesa, dirijo, cara, tono, M1, MC, mios, pon, quienSoy, subeFondo, get f() { return f; }, get yo() { return yo; } }, // para partida.js
+    empieza, cambio, tirada, despierta, V: { z: verZ }, dentro: { T, mesa, dirijo, cara, tono, M1, MC, mios, pon, quienSoy, subeFondo, get f() { return f; }, get yo() { return yo; } }, // para partida.js
     avisos: () => h`${T.xs.map(pendientes)}`,
-    seccion: () => CUENTA.yo && h`<section class="banda"><div class="fila entre"><h2>Partidas con amigos</h2><div class="fila">${boton('av_lista', 'campanas', 'Aventuras listas', 'suave')}${boton('mz_entrar', 'llevar', 'Entrar con un código', 'suave')}</div></div>${T.xs.length ? h`<div class="lista2">${T.xs.map(filaMesa)}</div>` : h`<p class="nota">Si diriges tú, abre tu campaña y toca «Jugar con amigos». Si juegas, pide el código a quien dirige.</p>`}</section>`,
-    deCampana: c => { if (!yo) return ''; const x = T.xs.find(y => y.camp === c && dirijo(y)); return x ? boton('ir', 'heroes', 'La partida con amigos', 'suave', { r: 'z-' + x.id }) : boton('mz_crear', 'heroes', 'Jugar con amigos', 'suave', { id: c }); },
+    seccion() { // las que se juegan; las que se dirigen salen con su campaña
+      if (!CUENTA.yo) return '';
+      const xs = T.xs.filter(x => !(dirijo(x) && campana(x.camp)));
+      return h`<section class="banda"><div class="fila entre"><h2>Juego con amigos</h2><div class="fila">${boton('mz_entrar', 'llevar', 'Entrar con un código', 'suave')}</div></div>${xs.length ? h`<div class="lista2">${xs.map(filaMesa)}</div>` : h`<p class="nota">Pide el código o el enlace a quien dirige, y su partida saldrá aquí.</p>`}</section>`;
+    },
+    cargadas: () => !!T.cargadas,
+    de: c => yo && T.xs.find(y => y.camp === c && dirijo(y)) || null,
+    deCampana: c => yo ? boton('mz_crear', 'heroes', 'Crear la partida', 'grande', { id: c }) : '',
     async olvida() { // al borrar la cuenta: mis partidas fuera, y yo fuera de las de los demás
       empieza();
       for (const x of (await f.getDocs(f.query(f.collection(db, 'mesas'), f.where('miembros', 'array-contains', yo.uid)))).docs) await (x.data().jefe === yo.uid ? borra(x.id) : sale(x.id));

@@ -2,19 +2,21 @@
 // La pantalla del máster: el grupo entero, los combates por turnos y lo que trae el libro de la campaña.
 // Las piezas básicas están en piezas.js (h, boton, capa, pide...).
 const SOLO_TU = h`<em class="priv">${ico('ojo' in ICONOS ? 'ojo' : 'luna')}Solo tú</em>`, LO_VEN = h`<em class="publ">${ico('heroes')}Lo ven</em>`;
-const MT = [['panel', 'Panel'], ['grupo', 'Grupo'], ['combate', 'Combate'], ['diario', 'Diario'], ['ideas', 'Ideas'], ['guion', 'Guion'], ['fichas', 'Fichas'], ['tablas', 'Tablas'], ['tiendas', 'Tiendas']];
+const MT = [['panel', 'Panel'], ['amigos', 'Con amigos'], ['grupo', 'Grupo'], ['combate', 'Combate'], ['diario', 'Diario'], ['ideas', 'Ideas'], ['guion', 'Guion'], ['fichas', 'Fichas'], ['tablas', 'Tablas'], ['tiendas', 'Tiendas']];
 const LADO = { h: 'Héroe', a: 'Aliado', e: 'Enemigo' };
 const filaDe = i => S.m.combate?.filas.find(x => x.id === i);
 const enMesa = () => S.ruta[0] === 'm';
 
+// Dirigir es una sola pantalla. «Con amigos» la pinta mesas.js, en z-…, con esta misma cabecera y estas mismas pestañas
+const mesaCab = (id, nombre, dice) => h`<header class="mesa-cab"><a class="redondo" href="#c-${id}" aria-label="Volver a la campaña">${ico('atras')}</a><div><h1>${nombre}</h1><p>${dice}</p></div><button type="button" class="redondo" data-a="dados" aria-label="Tirar dados">${ico('dados')}</button><button type="button" class="redondo b-sonido" data-a="sonido" aria-label="Sonido y ambiente">${ico('sonido')}</button></header>`;
+const mesaTabs = (x, t) => h`<div class="pestanas" role="tablist">${MT.filter(([k]) => k === 'guion' ? x.hay.guion : k === 'tablas' ? x.hay.tablas : k === 'amigos' ? window.CUENTA : true).map(([k, y]) => h`<button type="button" role="tab" data-a="mt" data-v="${k}" data-c="${x.id}" aria-selected="${k === t ? 'true' : 'false'}">${y}${k === 'combate' && x.combate?.ronda > 0 && h`<i class="vivo"></i>`}</button>`)}</div>`;
 async function verMesa(id) {
   const x = S.m = await pide('mesa', { ident: id });
   if (S.mid !== id) Object.assign(S, { mid: id, mf: null, mg: null, mtb: null, mti: null, mga: null, mr: {}, gen: {} });
   S.c = { id };
-  const tabs = MT.filter(([k]) => k === 'guion' ? x.hay.guion : k === 'tablas' ? x.hay.tablas : true);
-  const t = tabs.some(y => y[0] === S.mt) ? S.mt : x.combate ? 'combate' : 'panel';
-  return h`<header class="mesa-cab"><a class="redondo" href="#c-${id}" aria-label="Volver a la campaña">${ico('atras')}</a><div><h1>${x.nombre}</h1><p>Pantalla del máster</p></div><button type="button" class="redondo" data-a="dados" aria-label="Tirar dados">${ico('dados')}</button><button type="button" class="redondo b-sonido" data-a="sonido" aria-label="Sonido y ambiente">${ico('sonido')}</button></header>
-  <div class="pestanas" role="tablist">${tabs.map(([k, y]) => h`<button type="button" role="tab" data-a="mt" data-v="${k}" aria-selected="${k === t ? 'true' : 'false'}">${y}${k === 'combate' && x.combate?.ronda > 0 && h`<i class="vivo"></i>`}</button>`)}</div><div class="tab mt-${t}">${await MV[t](x)}</div>`;
+  const t = MV[S.mt] && (S.mt !== 'guion' || x.hay.guion) && (S.mt !== 'tablas' || x.hay.tablas) && (S.mt !== 'amigos' || window.CUENTA && !window.MESAS?.de(id)) ? S.mt : x.combate ? 'combate' : 'panel';
+  return h`${mesaCab(id, x.nombre, 'Pantalla del máster')}
+  ${mesaTabs(x, t)}<div class="tab mt-${t}">${await MV[t](x)}</div>`;
 }
 function verMaster() {
   const cs = S.r.campanas;
@@ -34,13 +36,17 @@ const MV = {
     const k = x.combate, toca = k?.filas.find(f => f.id === k.turno), ir = (v, i, t, s, quien, mas = '') => h`<section class="panel mando-m"><div class="fila entre"><h2>${ico(i)}${t}</h2>${quien}</div><p>${s}</p>${mas}<div class="fila">${boton('mt', 'subir', 'Abrir', 'suave chico', { v })}</div></section>`;
     return h`<p class="leyenda">${SOLO_TU} no sale de esta pantalla. ${LO_VEN} aparece en la de los jugadores cuando jugáis con amigos.</p><div class="columnas panel-m">
       ${ir('grupo', 'heroes', 'Jugadores', x.grupo.length ? `${plural(x.grupo.length, 'héroe', 'héroes')} en la campaña.` : 'Todavía no la juega nadie.', LO_VEN, h`<div class="caras-m">${x.grupo.map(p => h`<button type="button" data-a="mesa_ver" data-p="${p.id}" title="${p.nombre}: ${p.pg} de ${p.pgmax}">${foto(p.svg)}${barraVida({ pg: p.pg, max: p.pgmax })}</button>`)}</div>`)}
-      <section class="panel mando-m"><div class="fila entre"><h2>${ico('juego')}Sesión con amigos</h2>${LO_VEN}</div><p>Tablero en vivo, con sus mapas, misiones, tiendas y recompensas.</p><div class="fila">${window.MESAS?.deCampana(x.id) || boton('ir', 'ajustes', 'Entrar en mi cuenta', 'suave chico', { r: 'ajustes' })}</div></section>
+      ${window.CUENTA && h`<section class="panel mando-m"><div class="fila entre"><h2>${ico('juego')}Sesión con amigos</h2>${LO_VEN}</div><p>Tablero en vivo, con sus mapas, misiones, tiendas y recompensas.</p><div class="fila">${boton('mt', 'subir', 'Abrir', 'suave chico', { v: 'amigos', c: x.id })}</div></section>`}
       ${ir('combate', 'espada', 'Combate e iniciativa', !k ? 'No hay ninguno en marcha. Te dice si es fácil o peligroso para tu grupo.' : k.ronda ? `Ronda ${k.ronda}. Le toca a ${toca?.n || 'nadie'}.` : 'Preparado, a falta de empezar.', SOLO_TU)}
       ${ir('fichas', 'heroes', 'Criaturas y enemigos', x.hay.fichas ? `${x.hay.fichas} de tu campaña, y las básicas.` : 'Las básicas de las reglas, y las que inventes.', SOLO_TU)}
       ${ir('tiendas', 'llevar', 'Objetos y tiendas', x.hay.tiendas ? plural(x.hay.tiendas, 'tienda abierta', 'tiendas abiertas') + '.' : 'Pon a la venta lo que quieras y repártelo.', SOLO_TU)}
       ${ir('diario', 'escribir', 'Diario', 'Sesiones, misiones, personas y botín.', SOLO_TU)}
       ${ir('ideas', 'hechizos', 'Encuentros e ideas', 'Encuentros, trampas, acertijos y nombres a la medida del grupo.', SOLO_TU)}
       <section class="panel mando-m notas-m"><div class="fila entre"><h2>${ico('editar')}Notas privadas</h2>${SOLO_TU}</div>${area('privadas', x.privadas, 7, 'El posadero es un espía. El mapa falso lleva al pantano…')}<div class="fila">${boton('mesa_privadas', 'ok', 'Guardar notas', 'chico')}</div></section></div>`;
+  },
+  amigos(x) { // todavía no hay partida: aquí se crea. Cuando la hay, la pestaña lleva a ella
+    if (window.CUENTA?.yo && !window.MESAS?.cargadas()) return vacio('Un momento', 'Mirando si ya tienes una partida…');
+    return vacio('Jugad cada uno en su móvil', 'Se abre una partida para esta campaña, con el tablero en vivo. Tus jugadores entran con un enlace o un código.', window.MESAS?.deCampana(x.id) || boton('ir', 'ajustes', 'Entrar en mi cuenta', '', { r: 'ajustes' }));
   },
   grupo(x) {
     const g = x.grupo, n = x.normas, ns = g.map(p => p.nivel), nv = Math.min(...ns), alto = Math.max(...ns), sig = n.hitos[nv + 1];
@@ -172,7 +178,11 @@ const AM = {
   },
   obj_vender(d) { const o = S.f.objetos.find(x => x.id === d.id); cierraTodo(); capa(h`<p>${o.vale == null ? 'No sé cuánto vale. Pon lo que os den.' : 'Las tiendas suelen pagar la mitad de lo que vale.'}</p><div class="dos">${campo('Cuántos', entrada('n', o.cantidad, 'inputmode="numeric" maxlength="4"'))}${campo('Precio de cada uno', entrada('precio', o.vale == null ? '' : String(Math.floor(o.vale / 2) / 100).replace('.', ','), 'inputmode="decimal" maxlength="9"'))}</div>`, { titulo: `Vender: ${o.nombre}`, clase: 'chica', pie: boton('obj_vender_ok', 'ok', 'Vender', '', { id: d.id }) }); },
   async obj_vender_ok(d, b) { const e = b.closest('.capa'), cp = Math.round(parseFloat(lee(e, 'precio').replace(',', '.')) * 100); if (!(cp >= 0)) throw new Error('Pon el precio con números.'); const r = await pide('vender', { ident: S.ruta[1], oid: d.id, cp, n: parseInt(lee(e, 'n')) || 1 }); cierraTodo(); await cambia(r); },
-  mt(d) { S.mt = d.v; return pinta(true).then(() => scrollTo(0, Math.min(scrollY, 90))); },
+  mt(d) { // «Con amigos» vive en otra dirección: se cambia sin dejar rastro, para que «atrás» salga de la pantalla y no repase las pestañas
+    const z = d.v === 'amigos' && window.MESAS?.de(d.c || S.c?.id), va = z ? 'z-' + z.id : S.ruta[0] === 'z' ? 'm-' + d.c : '';
+    if (!z) S.mt = d.v;
+    if (va && location.hash !== '#' + va) return location.replace('#' + va);
+    return pinta(true).then(() => scrollTo(0, Math.min(scrollY, 90))); },
   mesa_ver(d) { Q = { id: d.id, p: d.p }; const x = quienEs(); Q.capa = capa('', { titulo: x.n, clase: 'alta', color: x.color }); return pintaQuien(); },
   mesa_cuanto(d) { const i = $('#mcuanto'); i.value = Math.max(1, Math.min(9999, (parseInt(i.value) || 0) + +d.n)); },
   mesa_golpe(d) {

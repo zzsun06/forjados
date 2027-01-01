@@ -8,7 +8,7 @@ const PALABRAS = {
 const buscaPalabra = e => { const x = e.closest?.('.dato small, .forja-nums small, .seis small, .seis-forja small, .panel > h2, .j-ret em, .datos i, .presenta-nums small'); if (!x) return null; if (x.matches('.j-ret em')) return [x, 'CA']; const t = x.textContent.trim(); return PALABRAS[t] ? [x, t] : null; };
 let globo;
 function ensenaGlobo([x, k]) {
-  globo ||= document.body.appendChild(Object.assign(document.createElement('div'), { className: 'globo', role: 'tooltip' }));
+  globo ||= document.body.appendChild(Object.assign(document.createElement('div'), { className: 'explica-g', role: 'tooltip' }));
   globo.innerHTML = h`<b>${k}</b>${PALABRAS[k]}`.t; globo.hidden = false; const r = x.getBoundingClientRect(), w = globo.offsetWidth, a = globo.offsetHeight;
   globo.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; globo.style.top = (r.top > a + 14 ? r.top - a - 9 : r.bottom + 9) + 'px';
 }

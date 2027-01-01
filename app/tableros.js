@@ -227,7 +227,7 @@ window.TABLEROS = (() => {
     return c;
   }
   const listos = {};
-  async function imagen(id) { return listos[id] ||= await enUrl(await enBlob(dibuja(id))); }
+  async function imagen(id) { return listos[id] ||= await enUrl(await enBlob(dibuja(id, (devicePixelRatio || 1) > 1.4 && innerWidth > 700 ? 1.5 : 1.1))) /* con los puntos que tiene la pantalla, para que no salga borroso */; }
 
   // ------------------------------------------------------------ hasta dónde llega alguien andando
   // Devuelve {«x,y»: pasos}. ocupado(x, y): dónde no puede acabar ni pasar. No se cuela entre dos esquinas

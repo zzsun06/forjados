@@ -2,7 +2,7 @@
 // El álbum del héroe: sus niveles, sus combates y los momentos que apuntes tú. Casi todo se escribe solo.
 
 const cromo = e => CROMOS[e.k] || CROMOS.momento;
-const CROMOS = { nace: ['heroes', '#8ab4f8'], nivel: ['subir', '#e8b93f'], camino: ['subclases', '#a985f2'], campana: ['campanas', '#5fc4a8'], combate: ['espada', '#f0643f'], momento: ['corazon', '#ef82b8'] };
+const CROMOS = { nace: ['heroes', '#d9a441'], nivel: ['subir', '#e8b93f'], camino: ['subclases', '#a985f2'], campana: ['campanas', '#5fc4a8'], combate: ['espada', '#f0643f'], momento: ['corazon', '#ef82b8'] };
 TABS.push(['album', 'Álbum']);
 T.album = async x => {
   const a = S.al = await pide('album', { ident: x.id }), v = S.q.valb || '', xs = a.entradas.filter(e => !v || (v === 'fav' ? e.fav : e.k === v)), n = S.q.cuantos_album || 30;
@@ -33,7 +33,7 @@ function formMomento(e = {}) {
 // ------------------------------------------------------------ el álbum en PDF
 async function paginasAlbum(x, a) {
   await letras();
-  const col = /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : '#8ab4f8', cab = await cabeceraHoja(x), paginas = [], M = 100, AN = 1654, AL = 2339;
+  const col = /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : '#d9a441', cab = await cabeceraHoja(x), paginas = [], M = 100, AN = 1654, AL = 2339;
   let g, y;
   const nueva = () => { const [c, q] = lienzo(AN, AL); paginas.push(c); g = q; g.fillStyle = '#fbf8f1'; g.fillRect(0, 0, AN, AL); g.textAlign = 'left'; if (paginas.length === 1) { g.drawImage(cab, 0, 0, AN, 417); y = 470; } else { g.fillStyle = col; g.fillRect(0, 0, AN, 24); y = 90; } g.textAlign = 'right'; g.fillStyle = '#8a8478'; g.font = `500 26px ${TEXTO}`; g.fillText(`Álbum de ${x.nombre} · ${paginas.length}`, AN - M, AL - 50); g.textAlign = 'left'; };
   nueva();

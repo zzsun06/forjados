@@ -1,6 +1,6 @@
 {
   "name": "Forjados en la Taberna", "short_name": "Forjados", "description": "Crea personajes de dragones y mazmorras y la hoja se hace sola.",
-  "lang": "es", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#121212", "theme_color": "#121212",
+  "lang": "es", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#17100b", "theme_color": "#17100b",
   "icons": [
     { "src": "iconos/192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "iconos/512.png", "sizes": "512x512", "type": "image/png" },

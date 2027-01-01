@@ -54,7 +54,7 @@ const LUCES = {
 const FLOTAN = { nota: '♪', runa: 'ᚱᚨᛟᛞᛉ' };
 const paisajeDe = clase => PAISAJES[normal(clase).replace(/[^a-z]/g, '')] || [() => sierra(7, 150, 3), () => suelo(200, 2), 'luna', 'mota'];
 // El mismo paisaje como dibujo suelto, para las imágenes que se guardan
-const paisajeSuelto = (clase, c) => { const [lejos, cerca, luz] = paisajeDe(clase), k = mezcla(c, '#ffffff', .6); return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 240"><g fill="${k}" color="${k}">${LUCES[luz] || ''}</g><path fill="${mezcla(c, '#121212', .24)}" d="${lejos()}"/><path fill="${mezcla(c, '#0b0b0b', .07)}" d="${cerca()}"/></svg>`; };
+const paisajeSuelto = (clase, c) => { const [lejos, cerca, luz] = paisajeDe(clase), k = mezcla(c, '#ffffff', .6); return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 240"><g fill="${k}" color="${k}">${LUCES[luz] || ''}</g><path fill="${mezcla(c, '#17100b', .24)}" d="${lejos()}"/><path fill="${mezcla(c, '#0e0905', .07)}" d="${cerca()}"/></svg>`; };
 function fondo(clase) {
   const [lejos, cerca, luz, que] = paisajeDe(clase);
   return h`<div class="paisaje" aria-hidden="true"><svg viewBox="0 0 800 240" preserveAspectRatio="xMidYMax slice"><g class="luz">${new Html(LUCES[luz] || '')}</g><path class="lejos" d="${lejos()}"/><path class="cerca" d="${cerca()}"/></svg><div class="flotan ${que}">${Array.from({ length: 14 }, (_, i) => h`<i style="left:${Math.round((i + baila(i, 3)) * 7)}%;--t:${(5 + baila(i, 5) * 6).toFixed(1)}s;--e:${(-baila(i, 9) * 11).toFixed(1)}s;--x:${Math.round(baila(i, 6) * 60 - 30)}px">${[...FLOTAN[que] || ''][i % (FLOTAN[que] || ' ').length] || ''}</i>`)}</div></div>`;

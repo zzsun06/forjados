@@ -16,7 +16,7 @@ window.VIVEZA = K => {
   const cuerpo = f => { const n = normal(`${f?.f || ''} ${f?.n || ''} ${f?.q || ''}`); return /esquelet|liche|hueso/.test(n) ? 'hueso' : /gargola|golem|piedra|tierra|mimico|arbol/.test(n) ? 'piedra' : /cubo|limo|gelatin|babos/.test(n) ? 'baba' : /sombra|fantasma|espectro/.test(n) ? 'sombra' : /elemental de fuego/.test(n) ? 'fuego' : 'sangre'; };
   function lienzo1() {
     let c = $('.j-part'); if (!c) { c = document.createElement('canvas'); c.className = 'j-part'; c.setAttribute('aria-hidden', 'true'); $('.j-campo')?.after(c); }
-    const r = Math.min(1.5, devicePixelRatio || 1), w = Math.round(innerWidth * r), a = Math.round(innerHeight * r); if (c.width !== w || c.height !== a) { c.width = w; c.height = a; } P.r = r; P.c = c; return c;
+    const r = Math.min(innerWidth > 700 ? 3 : 2, devicePixelRatio || 1), w = Math.round(innerWidth * r), a = Math.round(innerHeight * r); if (c.width !== w || c.height !== a) { c.width = w; c.height = a; } P.r = r; P.c = c; return c;
   }
   // xy: en puntos del tablero, como «medio». Al pintar se mira dónde está el tablero, que se mueve al centrar una ficha
   function brota(tipo, [x, y], { mas = 1, hacia = null, ancho = 0 } = {}) {

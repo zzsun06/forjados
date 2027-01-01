@@ -7,7 +7,7 @@ window.MESAS = (() => {
   let f, db, yo, suelta = [], luego, turnoCambio = Promise.resolve();
   const M1 = (c, ...x) => f.doc(db, 'mesas', c, ...x), MC = (c, s) => f.collection(db, 'mesas', c, s);
   const mesa = c => T.xs.find(x => x.id === c), dirijo = x => x?.jefe === yo.uid;
-  const cara = s => /^(img\/[\w.-]+(\|img\/[\w.-]+)*|data:image\/(png|jpeg|webp);base64,[\w+/=]+)$/.test(s || '') ? s : 'img/i-heroes.webp', tono = c => /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '#8ab4f8';
+  const cara = s => /^(img\/[\w.-]+(\|img\/[\w.-]+)*|data:image\/(png|jpeg|webp);base64,[\w+/=]+)$/.test(s || '') ? s : 'img/i-heroes.webp', tono = c => /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '#d9a441';
   const num = (n, a, b, d) => Number.isFinite(+n) ? Math.max(a, Math.min(b, +n)) : d;
   const lee1 = t => { try { return JSON.parse(t); } catch { return null; } };
   const repinta = r => { if (S.r && r.includes(S.ruta?.[0]) && !$('.capa')) pinta(true); };

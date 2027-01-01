@@ -23,7 +23,7 @@ const HAZANAS = {
   panel(x) {
     const t = x.hazanas?.t || {}, l = x.hazanas?.l || [], ya = this.tiene(x).map(m => m[3]);
     return h`<section class="panel"><h2>Hazañas</h2>${l.length > 0 && h`<div class="nums">${[['campanas', 'Partidas', 'p'], ['espada', 'Enemigos', 'k'], ['rayo', 'Daño', 'd'], ['corazon', 'Curado', 'c'], ['dados', 'Críticos', 'x']].map(([i, n, k]) => num(i, n, t[k] || 0))}</div>`}
-    <p class="nota">${ya.length} de ${MEDALLAS.length} medallas. Se ganan jugando con amigos y subiendo de nivel.</p><ul class="medallas">${MEDALLAS.map(m => { const v = m[0] === 'n' ? x.nivel : t[m[0]] || 0, si = ya.includes(m[3]); return h`<li class="${si && 'ganada'}"><i>${ico(m[2])}</i><b>${m[3]}</b><small>${m[4]}${!si && m[1] > 1 && ` (${v} de ${m[1]})`}</small></li>`; })}</ul>
+    <p class="nota">${ya.length} de ${MEDALLAS.length} medallas. Se ganan jugando con amigos y subiendo de nivel.</p><ul class="ganadas">${MEDALLAS.map(m => { const v = m[0] === 'n' ? x.nivel : t[m[0]] || 0, si = ya.includes(m[3]); return h`<li class="${si && 'ganada'}"><i>${ico(m[2])}</i><b>${m[3]}</b><small>${m[4]}${!si && m[1] > 1 && ` (${v} de ${m[1]})`}</small></li>`; })}</ul>
     ${l.length > 0 && h`<h3>Sus partidas</h3><ul class="puntos">${l.slice().reverse().map(y => h`<li><b>${y.t}</b>, ${y.f}. ${[[y.k, 'enemigos vencidos'], [y.d, 'de daño'], [y.c, 'de curación']].filter(z => z[0]).map(z => z.join(' ')).join(', ') || 'Estuvo allí'}.</li>`)}</ul>`}</section>`;
   },
 };

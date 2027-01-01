@@ -20,11 +20,11 @@ const ICONOS = {
   espada: '<path d="M19 4l-9 10M19 4l-1 5-7 6M19 4l-5 1-6 7M7 12l5 5M9 15l-5 5"/>', escudo: '<path d="M12 3l7 3v6c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6z"/>', corazon: '<path d="M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500c0 3-2 6.500-9 11.500z"/>',
   bota: '<path d="M7 4h6v8l6 3v4H7z"/>', rayo: '<path d="M13 3L6 13h5l-1 8 8-11h-5z"/>', luna: '<path d="M19 14A8 8 0 0 1 10 5a8 8 0 1 0 9 9z"/>', fuego: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 2.500 1.500 2.500C12 9 11 6 12 3z"/>',
   sonido: '<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/>',
-  chat: '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>', escribir: '<path d="M4 20c6 0 8-3 9-6M8 14C9 8 13 4 20 4c0 7-4 11-10 11"/>', fichero: '<path d="M4 6h6l2 2h8v11H4z"/>', ok: '<path d="M5 13l4 4L19 7"/>',
+  juego: '<path d="M3 9h18M5 9l-1 11M19 9l1 11M8 9V5h8v4"/><path d="M12 13l3 2v3l-3 2-3-2v-3z"/>', biblioteca: '<path d="M4 4h4v16H4zM8 6h4v14H8zM13.500 6.500l3.800-1 3.700 14-3.800 1z"/>', plegar: '<path d="M4 5h16v14H4zM9 5v14M16 9l-3 3 3 3"/>', gota: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>', chat: '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>', escribir: '<path d="M4 20c6 0 8-3 9-6M8 14C9 8 13 4 20 4c0 7-4 11-10 11"/>', fichero: '<path d="M4 6h6l2 2h8v11H4z"/>', ok: '<path d="M5 13l4 4L19 7"/>',
 };
 const ico = n => new Html(`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONOS[n]}</svg>`);
 
-const escena = () => '<img class="escena" src="img/portada.webp" alt="">';
+const escena = () => '<img class="escena" src="img/taberna.svg" alt="">';
 
 // Un dado de veinte caras visto de frente. n: lo que marca.
 const dado = (n, caras = 20, clase = '') => `<svg class="dado ${clase}" viewBox="0 0 120 120" aria-hidden="true"><path fill="#d2d2d2" d="M60 6l48 27v54l-48 27-48-27V33z"/><path fill="#ececec" d="M60 6l48 27-22 6H34L12 33z"/><path fill="#a6a6a6" d="M12 87l22-48-22-6zM108 87L86 39l22-6z"/><path fill="#868686" d="M12 87l48-4 48 4-48 27z"/><path fill="#ffffff" d="M34 39h52L60 83z"/><path fill="none" stroke="#1a1a1a" stroke-width="2.500" stroke-linejoin="round" d="M60 6l48 27v54l-48 27-48-27V33zM60 6L34 39h52zM12 33l22 6L12 87l48-4zM108 33l-22 6 22 48-48-4zM34 39l26 44 26-44M60 83v31"/><text x="60" y="${String(n).length > 2 ? 62 : 64}" text-anchor="middle" font-size="${String(n).length > 2 ? 17 : 23}">${n}</text></svg>`;

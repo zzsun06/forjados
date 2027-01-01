@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <title>Forjados en la Taberna: creador de personajes de rol</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17100b">
 <meta name="description" content="Crea personajes de dragones y mazmorras en español: eliges raza y clase con dibujos, o lo cuentas con tus palabras, y la hoja se hace sola. Sube de nivel con un botón y mételos en tu campaña.">
 <link rel="canonical" href="https://zzsun06.github.io/forjados/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Forjados en la Taberna">
-<meta property="og:description" content="Crea personajes de dragones y mazmorras y la hoja se hace sola.">
+<meta property="og:description" content="Crea tu héroe, reúne al grupo y jugad a rol cada uno desde su pantalla.">
 <meta property="og:url" content="https://zzsun06.github.io/forjados/">
 <meta property="og:image" content="https://zzsun06.github.io/forjados/img/portada.webp">
 <meta property="og:locale" content="es_ES">
@@ -17,51 +18,57 @@
 <link rel="stylesheet" href="portal.css">
 </head>
 <body>
-<main>
-<header class="franja portada">
-  <img src="img/portada.webp" alt="Cuatro aventureros miran un castillo en ruinas con un dragón encima">
+<header class="cima"><a class="marca" href="#inicio"><img src="img/i-dados.webp" width="176" height="176" alt="">Forjados en la Taberna</a><nav aria-label="Secciones"><a href="#que-hace">Qué hace</a><a href="#como-es">Cómo es</a><a href="#empezar">Cómo se empieza</a></nav><a class="bt chico" href="app/">Entrar</a></header>
+<main id="inicio">
+<section class="franja portada">
+  <img src="img/taberna.svg" width="1600" height="900" alt="Una elfa, un enano y un mago planean su aventura alrededor de un mapa, en una taberna con chimenea" fetchpriority="high">
   <h1>Forjados en la Taberna</h1>
-  <p>Crea personajes de dragones y mazmorras. Dices qué quieres y la hoja se hace sola.</p>
-  <a class="bt" href="app/">Entrar</a>
-</header>
-<section class="franja">
+  <p>Crea tu héroe, reúne al grupo y jugad a rol cada uno desde su pantalla. En español, gratis y sin anuncios.</p>
+  <div class="dos-puertas"><a class="bt" href="app/#crear">Crear personaje</a><a class="bt rojo" href="app/#campanas">Dirigir una campaña</a></div>
+</section>
+<section class="franja" id="que-hace">
+  <h2>Todo lo que cabe en la mesa</h2>
+  <div class="cosas">
+    <article><img src="img/i-crear.webp" width="176" height="176" alt="" loading="lazy"><h3>Forja a tu héroe</h3><p>Eliges con dibujos y las cuentas se hacen solas.</p></article>
+    <article><img src="img/i-heroes.webp" width="176" height="176" alt="" loading="lazy"><h3>Ficha para jugar</h3><p>Vida, dados y conjuros a un toque.</p></article>
+    <article><img src="img/i-campanas.webp" width="176" height="176" alt="" loading="lazy"><h3>Mapas vivos</h3><p>65 mapas con niebla, puertas y trampas, o los tuyos.</p></article>
+    <article><img src="img/i-combate.webp" width="176" height="176" alt="" loading="lazy"><h3>Combates por turnos</h3><p>Hechizos, partículas y dados en 3D que ven todos.</p></article>
+    <article><img src="img/i-master.webp" width="176" height="176" alt="" loading="lazy"><h3>Pantalla del máster</h3><p>Enemigos, diario, tiendas y aventuras listas.</p></article>
+    <article><img src="img/i-llevar.webp" width="176" height="176" alt="" loading="lazy"><h3>Contigo, sin internet</h3><p>En el móvil y el ordenador. Se pone al día sola.</p></article>
+  </div>
+</section>
+<section class="franja madera" id="como-es">
+  <h2>Así es por dentro</h2>
+  <p>Son capturas de verdad, hechas con la web.</p>
+  <div class="vistas">
+    <article class="vista"><img src="capturas/ficha.jpg" width="1280" height="800" alt="Ficha de un personaje con su vida, su armadura y sus habilidades" loading="lazy"><div><h3>Una ficha pensada para jugar</h3><p>Lo importante se queda siempre arriba. Tocas una habilidad y se tira el dado; tocas un rasgo y te dice qué hace.</p></div></article>
+    <article class="vista"><img src="capturas/combate.jpg" width="1280" height="800" alt="Una bola de fuego cae sobre cinco orcos entre unas ruinas, de noche" loading="lazy"><div><h3>Combates que se ven</h3><p>Todos en el mismo tablero, al momento. Mueves tu ficha, lanzas el hechizo y el grupo entero lo ve estallar.</p></div></article>
+    <article class="vista"><img src="capturas/mapa.jpg" width="1280" height="800" alt="El taller donde se dibuja un mapa con muros, puertas, cofres y agua" loading="lazy"><div><h3>Tus mapas, con el dedo</h3><p>Muros, puertas, cofres y trampas. O abre uno de los que ya vienen y empieza a jugar.</p></div></article>
+  </div>
+</section>
+<section class="franja" id="empezar">
+  <h2>En la mesa en tres pasos</h2>
+  <ol class="pasos3">
+    <li><h3>Crea un personaje</h3><p>Raza, clase, pasado y equipo, viéndolo formarse. Si no sabes cuál, un test te propone tres.</p></li>
+    <li><h3>Únete a una campaña</h3><p>Quien dirige te manda un enlace. Lo abres, pones a tu héroe y ya estás en el grupo.</p></li>
+    <li><h3>Empieza a jugar</h3><p>El tablero se abre en la pantalla de todos. Lo demás es cosa vuestra y de los dados.</p></li>
+  </ol>
+</section>
+<section class="franja madera">
   <h2>¿A quién llevas a la aventura?</h2>
   <div class="heroes">
-    <figure><img src="img/r-elfo-f.webp" alt="Retrato de una elfa" loading="lazy"><figcaption>Elfa</figcaption></figure>
-    <figure><img src="img/r-enano.webp" alt="Retrato de un enano" loading="lazy"><figcaption>Enano</figcaption></figure>
-    <figure><img src="img/r-dragon-rojo.webp" alt="Retrato de un dracónido rojo" loading="lazy"><figcaption>Dracónido</figcaption></figure>
-    <figure><img src="img/r-tiefling-f.webp" alt="Retrato de una tiefling" loading="lazy"><figcaption>Tiefling</figcaption></figure>
-    <figure><img src="img/r-orco.webp" alt="Retrato de un orco" loading="lazy"><figcaption>Orco</figcaption></figure>
-    <figure><img src="img/r-gnomo-f.webp" alt="Retrato de una gnoma" loading="lazy"><figcaption>Gnoma</figcaption></figure>
+    <figure><img src="img/r-elfo-f.webp" width="340" height="340" alt="Retrato: Elfa" loading="lazy"><figcaption>Elfa</figcaption></figure>
+    <figure><img src="img/r-enano.webp" width="340" height="340" alt="Retrato: Enano" loading="lazy"><figcaption>Enano</figcaption></figure>
+    <figure><img src="img/r-dragon-rojo.webp" width="340" height="340" alt="Retrato: Dracónido" loading="lazy"><figcaption>Dracónido</figcaption></figure>
+    <figure><img src="img/r-tiefling-f.webp" width="340" height="340" alt="Retrato: Tiefling" loading="lazy"><figcaption>Tiefling</figcaption></figure>
+    <figure><img src="img/r-orco.webp" width="340" height="340" alt="Retrato: Orco" loading="lazy"><figcaption>Orco</figcaption></figure>
+    <figure><img src="img/r-gnomo-f.webp" width="340" height="340" alt="Retrato: Gnoma" loading="lazy"><figcaption>Gnoma</figcaption></figure>
   </div>
-</section>
-<section class="franja">
-  <h2>Así se ve en el móvil</h2>
-  <div class="moviles">
-    <figure><img src="capturas/crear.jpg" width="375" height="812" alt="Pantalla para elegir la raza con retratos" loading="lazy"><figcaption>Eliges con dibujos</figcaption></figure>
-    <figure><img src="capturas/heroe.jpg" width="375" height="812" alt="Hoja de un paladín dracónido de nivel 6 con el botón de subir nivel" loading="lazy"><figcaption>Subes de nivel con un botón</figcaption></figure>
-    <figure><img src="capturas/combate.jpg" width="375" height="812" alt="Combate por turnos con un mapa del bosque y sus fichas" loading="lazy"><figcaption>Todos ven el combate</figcaption></figure>
-  </div>
-</section>
-<section class="franja">
-  <h2>De la idea a la mesa</h2>
-  <div class="cosas">
-    <div><h3>Créalo como quieras</h3><p>Elige raza y clase con dibujos o escribe «una enana guerrera de nivel 5». Lo demás lo reparte la app, y tú lo cambias si quieres.</p></div>
-    <div><h3>Súbelo de nivel</h3><p>Un botón suma lo automático y te pregunta solo lo que hay que decidir. También sube a toda la campaña de una vez.</p></div>
-    <div><h3>Juega con la hoja</h3><p>Dados, vida, conjuros, mochila y tienda. Y si prefieres papel, la descargas en PDF.</p></div>
-    <div><h3>Juega con tus amigos</h3><p>Quien dirige pasa un código. Cada uno pone a su héroe y todos ven el grupo, el mapa y las tiradas en su móvil.</p></div>
-    <div><h3>Ábrela sin internet</h3><p>Se instala en el móvil como una app y se pone al día cuando vuelves a tener conexión.</p></div>
-    <div><h3>Trae los que ya tienes</h3><p>Lee personajes de PDF, Word, texto o una foto de la hoja.</p></div>
-  </div>
-</section>
-<section class="franja mundo">
-  <img src="img/mundo-verde.webp" alt="Mapa pintado de un mundo de fantasía" loading="lazy">
-  <div><h2>¿Diriges tú?</h2><p>Lleva los combates por turnos, un mapa con niebla, el diario de la campaña y el mapa del mundo. Inventa enemigos, objetos y trampas a la medida del grupo.</p></div>
 </section>
 <section class="franja">
   <h2>De momento, con invitación</h2>
-  <p>Estamos empezando con un grupo pequeño. Crea tu cuenta y, cuando te dejen pasar, tendrás tus héroes en el móvil y en el ordenador. Es gratis y no lleva anuncios.</p>
-  <a class="bt" href="app/">Entrar</a>
+  <p>Estamos empezando con un grupo pequeño. Crea tu cuenta y, cuando te dejen pasar, tendrás tus héroes en el móvil y en el ordenador.</p>
+  <a class="bt" href="app/">Entrar en la taberna</a>
 </section>
 </main>
 <footer class="franja">

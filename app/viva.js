@@ -146,15 +146,14 @@ window.VIVA = K => {
   async function alDiario(r) { const c = campana(D().mesa(J.c)?.camp), xs = Object.entries(r.c); if (!c || !xs.length && !r.x) return; await pide('diario_poner', { ident: c.id, que: 'sesiones', d: { f: hoy(), t: 'Partida con amigos', x: [...(r.x ? [r.x + '\n'] : []), ...xs.map(([id, y]) => `${heroeDe(id)?.x.nombre || 'Alguien'}: ${y.d || 0} de daño, ${y.k || 0} enemigos vencidos${y.c ? `, ${y.c} de curación` : ''}.`), r.m.length ? `Misiones cumplidas: ${r.m.join(', ')}.` : ''].filter(Boolean).join('\n') } }); }
 
   // ------------------------------------------------------------ lo que piden los jugadores
-  function abre(h1, d) { // un cofre del mapa o un enemigo caído
+  function abre(h1, d) { // un cofre del mapa. Los enemigos caídos están en saqueo.js
     const s = J.s;
-    if (d.b) { const f = ficha1(d.b); if (!f || f.sq || !caido(f) || f.t === 'h' || lejos(f, h1) > 1) return; f.sq = 1; suceso('@botin', daBotin(h1, (J.m.pers[f.id]?.max || 0) > 40), { p: f.xy, a: h1.id }); }
-    else { const c = cofres().find(y => y[3] === +d.k); if (!c || s.abiertos?.[c[3]] || !vecina(h1, [c[1], c[2]])) return; s.abiertos = { ...s.abiertos, [c[3]]: 1 }; suceso('@botin', daBotin(h1, true), { p: [c[1], c[2]], a: h1.id }); }
+    { const c = cofres().find(y => y[3] === +d.k); if (!c || s.abiertos?.[c[3]] || !vecina(h1, [c[1], c[2]])) return; s.abiertos = { ...s.abiertos, [c[3]]: 1 }; suceso('@botin', daBotin(h1, true), { p: [c[1], c[2]], a: h1.id }); }
     guarda();
   }
   function cumple(que, d, suya) {
     if (que === '@puerta' && suya(d.i)) { const f = ficha1(d.i), c = P()?.puertas[d.k]; if (f && c?.some(q => vecina(f, q))) cambiaPuerta(+d.k); return true; }
-    if (que === '@abre' && suya(d.i)) { const f = ficha1(d.i); if (f && !caido(f)) abre(f, d); return true; }
+    if (que === '@abre' && !d.b && suya(d.i)) { const f = ficha1(d.i); if (f && !caido(f)) abre(f, d); return true; }
     return que === '@salta' || que === '@botin';
   }
   function cambiaPuerta(k) { const c = P().puertas[k], ps = { ...J.s.puertas }; if (ps[k]) { if (todas().some(f => K.celdasDe(f).some(z => c.some(q => q.join() === z.join())))) return; delete ps[k]; } else ps[k] = 1; J.s.puertas = ps; guarda(); }
@@ -168,7 +167,6 @@ window.VIVA = K => {
   const A = {
     async pt_puerta(d) { if (jefe()) return cambiaPuerta(+d.k); const c = P().puertas[d.k], h1 = miHeroe(f => c.some(q => vecina(f, q))); if (!h1) throw new Error('Acerca a tu héroe a la puerta.'); await suceso('@puerta', '', { i: h1.id, k: +d.k }); },
     async pt_cofre(d) { if (J.s.abiertos?.[d.k]) return aviso('Ya está vacío.'); const c = cofres().find(y => y[3] === +d.k), h1 = miHeroe(f => vecina(f, [c[1], c[2]])); if (!h1) { if (jefe()) return aviso('Lo abre un héroe que esté al lado.'); throw new Error('Acerca a tu héroe al cofre.'); } await suceso('@abre', '', { i: h1.id, k: +d.k }); },
-    async pt_registra() { const f = foco(), h1 = miHeroe(y => lejos(y, f) <= 1); if (!h1) throw new Error('Acerca a tu héroe para registrarlo.'); await suceso('@abre', '', { i: h1.id, b: f.id }); },
     pt_niebla() { J.s.niebla = !J.s.niebla; if (J.s.niebla) J.s.visto = ''; cierraTodo(); guarda(); aviso(J.s.niebla ? 'Con niebla: los jugadores solo ven lo que tienen cerca sus héroes.' : 'Sin niebla: se ve todo el mapa.'); },
     pt_estados() { const f = foco(); capa(h`<div class="j-estados">${Object.entries(ESTADO).map(([e, [i, c, t]]) => h`<button type="button" data-a="pt_estado" data-e="${e}" aria-pressed="${f.est?.[e] ? 'true' : 'false'}" style="--k:${c}"><i>${i}</i><span><b>${e[0].toUpperCase() + e.slice(1)}</b><small>${f.est?.[e] ? `Le quedan ${plural(f.est[e], 'turno', 'turnos')}` : t}</small></span></button>`)}</div>${campo('Cuántos turnos dura', elige('n', [[1, '1'], [2, '2'], [3, '3'], [5, '5'], [10, '10'], [99, 'Hasta que lo quites']], 3))}`, { titulo: `Cómo está ${datos(f).n}` }); },
     pt_estado(d, b) { const f = foco(), n = +lee(b.closest('.capa'), 'n') || 3; pone(f, d.e, f.est?.[d.e] ? 0 : n); if (f.est[d.e]) efecto(f.id, d.e, 'falla'); cierraTodo(); guarda(); },

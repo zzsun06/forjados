@@ -30,7 +30,7 @@ window.VISTA = K => {
     const sube = TABLEROS.alto(J.s.fondo, ...m.b) - TABLEROS.alto(J.s.fondo, ...m.a);
     return h`<b>${metros(n)}</b>${sube ? ` Está ${Math.abs(sube) * 1.5} m más ${sube > 0 ? 'alto' : 'bajo'}.`.replace('.5', ',5') : ''}${si.length > 0 && ` Llega: ${lista(si)}.`}${no.length > 0 && ` No llega: ${lista(no)}.`}`;
   }
-  const linea = m => { if (!m.a) return ''; const [x, y] = m.a, [c, d] = m.b || m.a; return h`<svg class="j-regla" viewBox="0 0 ${J.s.cols} ${J.s.filas}" aria-hidden="true"><line x1="${x + .5}" y1="${y + .5}" x2="${c + .5}" y2="${d + .5}"/><circle cx="${x + .5}" cy="${y + .5}" r=".2"/><circle cx="${c + .5}" cy="${d + .5}" r=".2"/></svg>${m.b && h`<b class="j-metros" style="--x:${c};--y:${d}">${metros(largo(m))}</b>`}`.t; };
+  const linea = m => { if (!m.a) return '<svg class="j-regla"></svg>'; /* con ella puesta, el dedo mide y no mueve el mapa */ const [x, y] = m.a, [c, d] = m.b || m.a; return h`<svg class="j-regla" viewBox="0 0 ${J.s.cols} ${J.s.filas}" aria-hidden="true"><line x1="${x + .5}" y1="${y + .5}" x2="${c + .5}" y2="${d + .5}"/><circle cx="${x + .5}" cy="${y + .5}" r=".2"/><circle cx="${c + .5}" cy="${d + .5}" r=".2"/></svg>${m.b && h`<b class="j-metros" style="--x:${c};--y:${d}">${metros(largo(m))}</b>`}`.t; };
   function monta(e) {
     const t = $('.j-tab', e), donde = ev => { const r = t.getBoundingClientRect(), p = [Math.floor((ev.clientX - r.left) / J.l), Math.floor((ev.clientY - r.top) / J.l)]; return p[0] < 0 || p[1] < 0 || p[0] >= J.s.cols || p[1] >= J.s.filas ? null : p; };
     const pinta = () => { K.pintaPasos(); const s = $('.j-modo span'); if (s) s.innerHTML = val(dice(J.modo)); };

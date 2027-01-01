@@ -29,7 +29,7 @@ window.ZONAS = K => {
     const a = ficha1(d.de), z = d.z; if (!a || !Array.isArray(d.p) || !Array.isArray(z) || !['cono', 'linea', 'cubo', 'radio'].includes(z[0])) return;
     const z1 = [z[0], entre(+z[1] || 1, 1, 24)], p1 = d.p.map(Number), xs = pilla(z1, a.xy, p1); if (d.e) setTimeout(() => { if (!J.s) return; K.alMapa(d.e, celdas(z1, a.xy, p1), z[0] === 'radio' ? p1 : a.xy); guarda(); }, 900); /* el hechizo también toca el mapa */ if (!xs.length) return;
     const tira = {}; for (const f of xs) { const n = 1 + Math.floor(Math.random() * 20) + (f.t === 'h' ? Math.max(0, +K.heroeDe(f.id)?.x.ini || 0) : +J.m.pers[f.id]?.ini || 0); tira[f.id] = [n, !!d.cd && n >= d.cd]; }
-    J.porver.push({ n: Math.max(0, +d.n || 0), cd: +d.cd || 0, e: d.e, mitad: d.m, nombre: ev.x, quien: datos(a).n, de: d.de, xs: xs.map(f => f.id), tira, est: V.HECHIZO.find(y => y[0].test(ev.x))?.[1] }); if (!$('.capa')) K.resuelve();
+    J.porver.push({ n: Math.max(0, +d.n || 0), cd: +d.cd || 0, e: d.e, mitad: d.m, nombre: ev.x, quien: datos(a).n, de: d.de, xs: xs.map(f => f.id), tira, est: V.HECHIZO.find(y => y[0].test(ev.x))?.[1] }); K.luego();
   }
   function reparte(p) {
     const xs = p.xs.map(ficha1).filter(f => f && !caido(f)), ops = p.n ? [['1', 'Todo'], ['.5', 'La mitad'], ['0', 'Nada']] : [['1', 'Le afecta'], ['0', 'Se libra']];
@@ -40,11 +40,11 @@ window.ZONAS = K => {
   function anima(ev, d) {
     const a = ficha1(d.de); if (!a || !Array.isArray(d.p)) return;
     const c = K.color(d.e), xs = celdas([d.z[0], entre(+d.z[1] || 1, 1, 24)], a.xy, d.p.map(Number)), o = d.z[0] === 'radio' || d.z[0] === 'cubo' ? d.p : a.xy, p = K.medio(a), q = [(d.p[0] + .5) * J.l, (d.p[1] + .5) * J.l];
-    K.pon1('fx-runa', p, 1100, { '--c': c }); suena('cura');
+    K.magia1().nombre(p, ev.x, c); K.pon1('fx-runa', p, 1100, { '--c': c }); suena('cura'); if (d.z[0] === 'radio' && Math.hypot(q[0] - p[0], q[1] - p[1]) > J.l) K.pon1('fx-orbe', p, 660, { '--c': c })?.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${q[0] - p[0]}px, ${q[1] - p[1]}px)` }], { duration: 620, easing: 'ease-in', fill: 'forwards' });
     setTimeout(() => {
       const e = document.createElement('div'); e.className = 'fx-zona e-' + normal(d.e || 'magia'); e.style.setProperty('--c', c);
       e.innerHTML = xs.map(([x, y]) => `<i style="--x:${x};--y:${y};--d:${(Math.hypot(x - o[0], y - o[1]) * .05).toFixed(2)}s"></i>`).join('');
-      $('.j-fx')?.append(e); setTimeout(() => e.remove(), 2300); K.chispas(d.z[0] === 'radio' || d.z[0] === 'cubo' ? q : p, c, 30); K.tiembla(true); K.magia(d.z[0] === 'radio' || d.z[0] === 'cubo' ? q : p, d.e, 1); xs.filter((_, i) => i % 4 === 0).forEach(([x, y], i) => setTimeout(() => K.magia2([(x + .5) * J.l, (y + .5) * J.l], d.e), 60 + i * 35));
+      K.magia1().huella(xs, c, d.e); $('.j-fx')?.append(e); setTimeout(() => e.remove(), 2300); K.chispas(d.z[0] === 'radio' || d.z[0] === 'cubo' ? q : p, c, 30); K.tiembla(true); K.magia(d.z[0] === 'radio' || d.z[0] === 'cubo' ? q : p, d.e, 1); xs.filter((_, i) => i % 4 === 0).forEach(([x, y], i) => setTimeout(() => K.magia2([(x + .5) * J.l, (y + .5) * J.l], d.e), 60 + i * 35));
     }, 650);
   }
   const A = {

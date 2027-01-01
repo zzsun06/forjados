@@ -66,6 +66,7 @@ window.VOLUMEN = K => {
     c.globalCompositeOperation = 'destination-out'; const hueco = (x, y, rad, f) => { const a = ox + x * L, b = oy + y * L; if (a < -L * 2 || b < -L * 2 || a > an + L * 2 || b > al + L * 2) return; const d = c.createRadialGradient(a, b, rad * .55, a, b, rad); d.addColorStop(0, `rgba(0,0,0,${f})`); d.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = d; c.beginPath(); c.arc(a, b, rad, 0, 7); c.fill(); };
     for (const [x, y] of huecos) { c.fillStyle = '#000'; c.fillRect(ox + x * L + 1, oy + y * L + 1, L - 2, L - 2); } // la puerta cerrada se ve siempre
     for (const f of todas()) if (visible(f)) { const n = talla(f); hueco(f.xy[0] + n / 2, f.xy[1] + n / 2, L * (n / 2 + .32), .9); } for (const [k, v] of Object.entries(J.s.cosas || {})) if (k[0] !== '$' && v.q > 0 && !v.r) { const [x, y] = k.split(',').map(Number); hueco(x + .5, y + .5, L * .8, .8); } for (const o of J.s.cosas?.$s || []) if (o.q > 0) hueco(o.x + .5, o.y + .5, L * .6, .8);
+    for (const z of claros) for (const [x, y] of z.cs) hueco(x + .5, y + .5, L * .8, .9);
     c.globalCompositeOperation = 'source-over';
     const ms = performance.now() - t0; lento = ms > 15 ? lento + 1 : 0; if (lento > 12) capas = 2; // en un móvil justo, menos capas. Un tirón suelto no cuenta
     if (caen.length) mueve();
@@ -77,5 +78,7 @@ window.VOLUMEN = K => {
     const xs = J.s.cosas?.$c || [], k = z => `${z.x},${z.y},${z.k}`; if (!vistos || donde !== J.s.fondo) { donde = J.s.fondo; vistos = new Set(xs.map(k)); return; }
     for (const z of xs) if (!vistos.has(k(z))) { vistos.add(k(z)); if (!sinMover() && puesto()) caen.push({ ...z, t: performance.now() }); } for (const q of [...vistos]) if (!xs.some(z => k(z) === q)) vistos.delete(q);
   }
-  return { pinta: () => { caidos(); pinta(); }, sacude, puesto };
+  let claros = []; // donde cae un hechizo se aparta lo de encima un momento, para que se vea
+  const abre = (cs, ms) => { const z = { cs }; claros.push(z); firma = ''; mueve(); setTimeout(() => { claros = claros.filter(y => y !== z); firma = ''; if (J.abierta) mueve(); }, ms); };
+  return { pinta: () => { caidos(); pinta(); }, sacude, puesto, abre };
 };

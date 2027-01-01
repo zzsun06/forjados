@@ -134,6 +134,7 @@ const G = {
     window.MESAS?.cambio();
   },
 };
+addEventListener('online', () => G.sube()); // al volver internet se sube en el momento, sin esperar al siguiente intento
 // Los ajustes llevan también lo inventado (objetos, subclases): al unir dos aparatos se queda lo de los dos
 function juntaAjustes(a, b) {
   const clave = x => x && typeof x === 'object' ? x.id || [x.clase, x.nombre].join('·') : x;

@@ -1,6 +1,6 @@
 'use strict';
 // La forja: lo que se decide de un héroe después de la raza y la clase. A la izquierda se le ve formarse mientras eliges.
-const FORJA = [['concepto', 'Nombre', 'escribir'], ['especie', 'Especie', 'heroes'], ['clase', 'Clase', 'espada'], ['fondo', 'Trasfondo', 'campanas'], ['carac', 'Características', 'dados'], ['equipo', 'Equipo', 'objetos'], ['fin', 'Revisión', 'ok']];
+const FORJA = [['concepto', 'Nombre', 'escribir'], ['especie', 'Especie', 'heroes'], ['clase', 'Clase', 'espada'], ['fondo', 'Trasfondo', 'campanas'], ['carac', 'Características y habilidades', 'dados'], ['equipo', 'Equipo y conjuros', 'objetos'], ['fin', 'Revisión', 'ok']];
 const FONDO_ES = { 'Acólito': 'Creció entre velas y rezos', Criminal: 'Sabe por qué puerta no hay que entrar', Erudito: 'Ha leído más de lo que ha vivido', Soldado: 'Marchó antes de saber por qué', Artesano: 'Sus manos valen más que su espada', Artista: 'Nació para que lo miren', 'Buscador de mazmorras': 'Baja donde otros se dan la vuelta', Callejero: 'La calle fue su escuela', 'Charlatán': 'Te vendería tu propia bota', Comerciante: 'Todo tiene un precio', Embrujado: 'Algo lo sigue desde niño', 'Ermitaño': 'Habla poco y ve mucho', 'Estudioso de las máquinas': 'Desmonta para entender', Exiliado: 'No puede volver a casa', Granjero: 'Se levanta antes que el sol', Guardia: 'Conoce cada callejón y cada excusa', 'Héroe del pueblo': 'Una vez dijo que no a un tirano', Marinero: 'Lee las nubes mejor que los libros', Noble: 'Su apellido abre puertas y trae enemigos', Vagabundo: 'Su casa es el camino' };
 const COSTE = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 }, gastado = r => Object.values(r).reduce((a, v) => a + (COSTE[v] ?? 99), 0);
 const MARCOS = [['', 'Sencillo'], ['oro', 'Oro'], ['fuego', 'Fuego'], ['hielo', 'Hielo'], ['sombra', 'Sombra'], ['hojas', 'Hojas'], ['sangre', 'Sangre']];
@@ -13,7 +13,7 @@ const RELATOS = [
   (n, a, b, c) => `Todo empezó el día en que ${n} perdió ${a}. Hay noches en las que todavía mira atrás, porque teme ${b}. Pero cada mañana se levanta y sigue, buscando lo mismo: ${c}.`,
 ];
 const relato = w => { const n = (w.nombre || '').trim() || 'Nuestro héroe', a = w.q1, b = w.q2, c = w.q3, xs = []; if (a && b && c) xs.push(RELATOS[(w.vez || 0) % RELATOS.length](n, a, b, c)); else { if (a) xs.push(`${n} perdió ${a}.`); if (b) xs.push(`Teme ${b}.`); if (c) xs.push(`Busca ${c}.`); } for (const l of w.lazos || []) if (l.n) xs.push(`Con ${l.n}: ${l.r}.`); return xs.join(' '); };
-const datosForja = w => ({ raza: w.raza, linaje: w.linaje || null, clase: w.clase, nombre: w.nombre, nivel: parseInt(w.nivel) || 1, fem: !!w.fem, trasfondo: w.trasfondo || null, reparto: w.reparto || null, suben: w.suben || null, kit: w.kit || 0, pinta: w.pinta || '', foto: w.foto || '', color: w.color || '', marco: w.marco || '', notas: relato(w), subclase: w.subclase || null, fijas: w.fijas || null });
+const datosForja = w => ({ raza: w.raza, linaje: w.linaje || null, clase: w.clase, nombre: w.nombre, nivel: parseInt(w.nivel) || 1, fem: !!w.fem, trasfondo: w.trasfondo || null, reparto: w.reparto || null, suben: w.suben || null, kit: w.kit || 0, pinta: w.pinta || '', foto: w.foto || '', color: w.color || '', marco: w.marco || '', notas: relato(w), subclase: w.subclase || null, fijas: w.fijas || null, elec: w.elec || null, hecho1: !!(w.visto4 && w.visto5) });
 async function miraForja() { // cómo va quedando, con los números de verdad
   const w = S.borr.crear, yo = w.vuelta = (w.vuelta || 0) + 1, antes = w.v, v = await pide('previa', { datos: { ...datosForja(w), foto: '', notas: '' } });
   if (S.borr.crear !== w || w.vuelta !== yo) return;
@@ -36,9 +36,9 @@ const PASOS_FORJA = {
       ${m === 'dados' && h`<div class="tiradas6 tirada"><div class="tapete muchos"></div></div><div class="fila centro">${boton('forja_tira', 'dados', w.tirado ? 'Tirar otra vez' : 'Tirar 4 dados y quitar el peor', 'grande')}</div>`}
       <p class="nota">${m === 'puntos' ? h`Te quedan <b>${quedan}</b> de 27 puntos. Cuanto más alto, más cuesta.` : m === 'dados' && !w.tirado ? 'Se tira seis veces y luego colocas cada número donde quieras.' : 'Toca dos para cambiarlas entre ellas.'}</p>
       <div class="seis-forja">${Object.entries(S.t.caract).map(([k, t]) => { const suma = v.caract[k]; return h`<div class="${w.coge === k && 'cogida'} ${v.prior.indexOf(k) < 2 && 'suya'}">${m === 'puntos' ? h`<small>${t}</small><b>${suma}</b><i>${signo(Math.floor((suma - 10) / 2))}</i><span class="mas-menos"><button type="button" data-a="forja_punto" data-k="${k}" data-n="-1" aria-label="Menos ${t}" ${r[k] <= 8 && new Html('disabled')}>−</button><button type="button" data-a="forja_punto" data-k="${k}" data-n="1" aria-label="Más ${t}" ${(r[k] >= 15 || COSTE[r[k] + 1] - COSTE[r[k]] > quedan) && new Html('disabled')}>+</button></span>` : h`<button type="button" data-a="forja_coge" data-k="${k}"><small>${t}</small><b>${suma}</b><i>${signo(Math.floor((suma - 10) / 2))}</i></button>`}</div>`; })}</div>
-      ${v.variante ? h`<p class="nota">El humano variante sube dos características a su gusto: te lo pregunta en el nivel 1.</p>` : h`${campo(`Lo que sube por ser ${w.trasfondo}`, elige('suben', [...pares.map(p => [p.join(), `+2 a ${S.t.caract[p[0]]} y +1 a ${S.t.caract[p[1]]}`]), [f.caract.join(), '+1 a las tres']], su.join(), 'data-c="forja"'))}`}<p class="nota">Las dos marcadas son las que más usa su clase.</p>`;
+      ${v.variante ? h`<p class="nota">El humano variante sube dos características a su gusto: te lo pregunta en el nivel 1.</p>` : h`${campo(`Lo que sube por ser ${w.trasfondo}`, elige('suben', [...pares.map(p => [p.join(), `+2 a ${S.t.caract[p[0]]} y +1 a ${S.t.caract[p[1]]}`]), [f.caract.join(), '+1 a las tres']], su.join(), 'data-c="forja"'))}`}<p class="nota">Las dos marcadas son las que más usa su clase.</p>${elige1(w, false)}`;
   },
-  equipo(w) { return h`<h2>¿Con qué sale de casa?</h2><p>Después puedes comprar, cambiar y encontrar más cosas.</p><div class="kits">${w.v.kits.map((k, i) => h`<button type="button" class="${(w.kit || 0) === i && 'elegida'}" data-a="forja_pon" data-k="kit" data-v="${i}" aria-pressed="${(w.kit || 0) === i ? 'true' : 'false'}"><b>${k.n}</b><div>${k.cosas.slice(0, 5).map(c => h`<figure>${dibujoCosa(c, 'objetos')}<figcaption>${c}</figcaption></figure>`)}</div><small>Armadura ${k.ca} · ${k.ataque}</small></button>`)}</div>${w.v.kits.length < 2 && h`<p class="nota">Su clase tiene un solo equipo de salida.</p>`}`; },
+  equipo(w) { return h`<h2>¿Con qué sale de casa?</h2><p>Después puedes comprar, cambiar y encontrar más cosas.</p><div class="kits">${w.v.kits.map((k, i) => h`<button type="button" class="${(w.kit || 0) === i && 'elegida'}" data-a="forja_pon" data-k="kit" data-v="${i}" aria-pressed="${(w.kit || 0) === i ? 'true' : 'false'}"><b>${k.n}</b><div>${k.cosas.slice(0, 5).map(c => h`<figure>${dibujoCosa(c, 'objetos')}<figcaption>${c}</figcaption></figure>`)}</div><small>Armadura ${k.ca} · ${k.ataque}</small></button>`)}</div>${w.v.kits.length < 2 && h`<p class="nota">Su clase tiene un solo equipo de salida.</p>`}${elige1(w, true)}`; },
   aspecto(w) { return h`<h2>¿Cómo es?</h2>${panelAspecto(w, w.v.caras, 'forja_pon')}<div class="fila">${boton('forja_foto', 'heroes', w.foto ? 'Cambiar la foto' : 'Poner una foto mía', 'suave')}${w.foto && boton('forja_pon', 'borrar', 'Quitar la foto', 'suave', { k: 'foto', v: '' })}</div>`; },
   historia(w) {
     const otros = S.r.personajes.map(p => p.nombre), ls = w.lazos || [];
@@ -47,6 +47,9 @@ const PASOS_FORJA = {
       ${relato(w) && h`<blockquote class="relato-forja">${relato(w)}</blockquote>${w.q1 && w.q2 && w.q3 && boton('forja_otra', 'azar', 'Contarlo de otra forma', 'suave chico')}`}<p class="nota">Se guarda en sus notas, y quien dirige puede leerlo cuando lo pongas en una partida.</p>`;
   },
 };
+// lo que se decide en el nivel 1, con lo recomendado ya marcado
+const DE_MAGIA = ['trucos', 'conjuros'];
+const elige1 = (w, magia) => w.v.elige.filter(q => DE_MAGIA.includes(q.clave) === magia).map(q => h`<section class="elige1"><div class="fila entre"><h3>${q.titulo}</h3><em>${q.cuantos === 1 ? 'Elige 1' : `Elige ${q.cuantos}`}</em></div><p class="nota">${q.ayuda}</p><div class="ops1">${q.opciones.map(o => h`<button type="button" data-a="forja_elige" data-k="${q.clave}" data-v="${o.v}" aria-pressed="${q.ahora.includes(o.v) ? 'true' : 'false'}"><b>${o.t}</b>${o.d && h`<small>${o.d}</small>`}</button>`)}</div></section>`);
 const panelAspecto = (w, caras, a) => h`<h3>Retrato</h3><div class="caras-forja">${caras.map(([k, s, t]) => h`<button type="button" data-a="${a}" data-k="pinta" data-v="${k}" aria-pressed="${!w.foto && (w.pinta || '') === k ? 'true' : 'false'}">${foto(s)}<small>${t}</small></button>`)}</div><h3>Color</h3><div class="colores">${COLORES.map(c => h`<button type="button" data-a="${a}" data-k="color" data-v="${c}" style="--k:${c || 'var(--alto)'}" aria-label="${c ? 'Color ' + c : 'El de su clase'}" aria-pressed="${(w.color || '') === c ? 'true' : 'false'}">${!c && 'Clase'}</button>`)}</div><h3>Marco</h3><div class="marcos">${MARCOS.map(([k, t]) => h`<button type="button" class="${k && 'm-' + k}" data-a="${a}" data-k="marco" data-v="${k}" aria-pressed="${(w.marco || '') === k ? 'true' : 'false'}">${t}</button>`)}</div>`;
 const VENTAJA_CLASE = c => [`Dado de golpe: d${c.dado}`, `Le importa: ${c.principal}`, c.magia ? 'Lanza conjuros' : 'No lanza conjuros', plural(c.subs, 'camino que elegir', 'caminos que elegir')];
 Object.assign(PASOS_FORJA, {
@@ -70,9 +73,9 @@ Object.assign(PASOS_FORJA, {
   },
   fin(w) {
     const v = w.v, fila = (t, x, i) => h`<li><span>${t}</span><b>${x}</b>${boton('forja_ir', 'editar', 'Cambiar', 'suave chico', { i })}</li>`, kit = v.kits[w.kit || 0];
-    return h`<h2>Repasa y forja</h2><ul class="repaso">${fila('Nombre', w.nombre || 'Lo pone la app', 0)}${fila('Nivel', w.nivel, 0)}${fila('Especie', w.raza + (w.linaje ? ` · ${w.linaje}` : ''), 1)}${fila('Clase', w.clase + (w.subclase && +w.nivel >= 3 ? ` · ${w.subclase}` : ''), 2)}${fila('Trasfondo', w.trasfondo, 3)}${fila('Características', Object.entries(v.caract).map(([k, n]) => `${k} ${n}`).join(', '), 4)}${fila('Equipo', kit.n, 5)}</ul>
+    return h`<h2>Repasa y forja</h2><ul class="repaso">${fila('Nombre', w.nombre || 'Lo pone la app', 0)}${fila('Nivel', w.nivel, 0)}${fila('Especie', w.raza + (w.linaje ? ` · ${w.linaje}` : ''), 1)}${fila('Clase', w.clase + (w.subclase && +w.nivel >= 3 ? ` · ${w.subclase}` : ''), 2)}${fila('Trasfondo', w.trasfondo, 3)}${fila('Características', Object.entries(v.caract).map(([k, n]) => `${k} ${n}`).join(', '), 4)}${v.elige.filter(q => !DE_MAGIA.includes(q.clave)).map(q => fila(q.titulo, q.ahora.join(', '), 4))}${fila('Equipo', kit.n, 5)}${v.elige.filter(q => DE_MAGIA.includes(q.clave)).map(q => fila(q.titulo, q.ahora.join(', '), 5))}</ul>
       <details class="plegado" ${(w.pinta || w.color || w.marco || w.foto) && new Html('open')}><summary>${ico('heroes')}Aspecto: retrato, color y marco</summary>${PASOS_FORJA.aspecto(w)}</details><details class="plegado" ${(w.q1 || w.q2 || w.q3 || w.lazos?.length) && new Html('open')}><summary>${ico('escribir')}Historia y lazos con el grupo</summary>${PASOS_FORJA.historia(w)}</details>
-      <p class="nota">Al forjarlo eliges sus habilidades, sus conjuros y lo de cada nivel. Si tienes prisa, la app lo hace por ti y luego lo repasas.</p>`;
+      ${+w.nivel > 1 && h`<p class="nota">Lo de los niveles 2 a ${w.nivel} lo eliges al forjarlo, uno a uno.</p>`}`;
   },
 });
 const piezasDe = (xs, k, v, im, t, s) => { const una = x => h`<button type="button" class="pieza ${k === 'clase' && 'clase'}" style="${x.color && `--c:${x.color}`}" data-a="crear_pon" data-k="${k}" data-v="${x.k}" aria-pressed="${x.k === v ? 'true' : 'false'}">${foto(im(x))}<b>${t(x)}${x.extra && ' ★'}</b>${s && h`<small>${s(x)}</small>`}</button>`, ex = xs.filter(x => x.extra); return h`<div class="piezas ${k}">${xs.filter(x => !x.extra).map(una)}<button type="button" class="pieza azar" data-a="crear_azar" data-k="${k}">${new Html(dado('?'))}<b>Al azar</b></button></div>${ex.length > 0 && h`<h3>De fans y otros autores ★</h3><div class="piezas ${k}">${ex.map(una)}</div>`}`; };
@@ -125,7 +128,7 @@ const A_FORJA = {
   async forja_ir(d) {
     guardaForja(); const w = S.borr.crear, i = +d.i, tope = faltaEn(w);
     if (i > tope) return aviso(tope === 1 ? (w.raza ? 'Elige antes su linaje.' : 'Elige antes su especie.') : 'Elige antes su clase.');
-    w.f = i; w.coge = ''; if (tope === 9) await miraForja(); else await pinta(true); scrollTo(0, 0);
+    w.f = i; w.coge = ''; w['visto' + i] = true; if (tope === 9) await miraForja(); else await pinta(true); scrollTo(0, 0);
   },
   async forja_cero() { if (!await pregunta('¿Empezar de cero?', 'Se borra el borrador de este héroe. Los que ya has creado no se tocan.', 'Empezar de cero', true)) return; S.borr.crear = { ...RAZA0 }; local.pon('borrador', null); await pinta(); },
   async forja_idea() {
@@ -142,6 +145,12 @@ const A_FORJA = {
     const w = S.borr.crear, t = $('.tiradas6 .tapete'), sale = []; b.disabled = true;
     for (let i = 0; i < 6 && t.isConnected; i++) { const xs = tirar('4d6').xs.sort((p, q) => q - p); sale.push(xs[0] + xs[1] + xs[2]); t.innerHTML = ''; suena('dados', 4); await new Promise(s => rodar(t, xs.map((v, j) => [6, v, j === 3]), s)); await new Promise(s => setTimeout(s, 260)); }
     if (S.borr.crear !== w || sale.length < 6) return; sale.sort((p, q) => q - p); w.tirado = Object.fromEntries(w.v.prior.map((c, i) => [c, sale[i]])); w.reparto = { ...w.tirado }; await miraForja(); aviso(`Has sacado ${sale.join(', ')}. Los he colocado según tu clase.`);
+  },
+  async forja_elige(d) { // marca una opción; si ya están todas, la nueva ocupa el sitio de la primera que se marcó
+    guardaForja(); const w = S.borr.crear, q = w.v.elige.find(y => y.clave === d.k), xs = [...(w.elec?.[d.k] || q.ahora)], i = xs.indexOf(d.v);
+    if (i >= 0) { if (q.cuantos > 1) aviso('Toca otra para cambiarla por esa.'); return; }
+    if (xs.length >= q.cuantos) xs.shift(); xs.push(d.v); w.elec = { ...w.elec, [d.k]: xs }; suena('elige');
+    const y = $$('.ops1').map(e => e.scrollTop); await miraForja(); $$('.ops1').forEach((e, j) => { e.scrollTop = y[j] || 0; }); // la lista se queda por donde iba
   },
   forja_dice(d) { guardaForja(); const w = S.borr.crear; w[d.k] = w[d.k] === d.v ? '' : d.v; return pinta(true); },
   forja_otra() { guardaForja(); S.borr.crear.vez = (S.borr.crear.vez || 0) + 1; return pinta(true); },

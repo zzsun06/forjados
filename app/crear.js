@@ -3,7 +3,7 @@
 
 // ------------------------------------------------------------ crear
 const RAZA0 = { raza: '', linaje: '', clase: '', nombre: '', nivel: 1, fem: false, campana: '', modo: 'dibujos' };
-const OTRO0 = { v: null, subclase: '', subs: null, subsDe: '', fijas: null, reparto: null, tirado: null, modo2: '', suben: null, kit: 0, pinta: '' }; // al cambiar de raza o de clase, lo que dependía de ella
+const OTRO0 = { v: null, elec: null, visto4: false, visto5: false, subclase: '', subs: null, subsDe: '', fijas: null, reparto: null, tirado: null, modo2: '', suben: null, kit: 0, pinta: '' }; // al cambiar de raza o de clase, lo que dependía de ella
 const caraDe = (x, w) => w.fem ? x.svgf : x.svg;
 const asistente = () => asistente7(S.borr.crear ||= { ...RAZA0 });
 function guardaCrear() { const e = $('#f-crear'), w = S.borr.crear; if (e) for (const i of $$('[name]', e)) w[i.name] = i.value; }
@@ -17,7 +17,8 @@ async function estrena(r) {
   aviso(`${p.nombre} ya está en tu archivador.${r.avisos?.length ? ' ' + r.avisos.join(' ') : ''}`);
   if (r.cambios?.length) S.nuevas = { id: r.id, t: `Adaptado a ${campana(p.campana)?.nombre}`, xs: r.cambios };
   S.recien = r.id;
-  if (r.desde) empiezaElegir({ ident: r.id, n: r.desde, modo: 'varios' });
+  if (r.desde) return empiezaElegir({ ident: r.id, n: r.desde, modo: 'varios' });
+  S.recien = null; await presenta(r.id);
 }
 
 // ------------------------------------------------------------ elegir paso a paso (subclase, subir de nivel, repasar)

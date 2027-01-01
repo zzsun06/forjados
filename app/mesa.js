@@ -1,7 +1,8 @@
 'use strict';
 // La pantalla del máster: el grupo entero, los combates por turnos y lo que trae el libro de la campaña.
 // Las piezas básicas están en piezas.js (h, boton, capa, pide...).
-const MT = [['grupo', 'Grupo'], ['combate', 'Combate'], ['diario', 'Diario'], ['ideas', 'Ideas'], ['guion', 'Guion'], ['fichas', 'Fichas'], ['tablas', 'Tablas'], ['tiendas', 'Tiendas']];
+const SOLO_TU = h`<em class="priv">${ico('ojo' in ICONOS ? 'ojo' : 'luna')}Solo tú</em>`, LO_VEN = h`<em class="publ">${ico('heroes')}Lo ven</em>`;
+const MT = [['panel', 'Panel'], ['grupo', 'Grupo'], ['combate', 'Combate'], ['diario', 'Diario'], ['ideas', 'Ideas'], ['guion', 'Guion'], ['fichas', 'Fichas'], ['tablas', 'Tablas'], ['tiendas', 'Tiendas']];
 const LADO = { h: 'Héroe', a: 'Aliado', e: 'Enemigo' };
 const filaDe = i => S.m.combate?.filas.find(x => x.id === i);
 const enMesa = () => S.ruta[0] === 'm';
@@ -11,7 +12,7 @@ async function verMesa(id) {
   if (S.mid !== id) Object.assign(S, { mid: id, mf: null, mg: null, mtb: null, mti: null, mga: null, mr: {}, gen: {} });
   S.c = { id };
   const tabs = MT.filter(([k]) => k === 'guion' ? x.hay.guion : k === 'tablas' ? x.hay.tablas : true);
-  const t = tabs.some(y => y[0] === S.mt) ? S.mt : x.combate ? 'combate' : 'grupo';
+  const t = tabs.some(y => y[0] === S.mt) ? S.mt : x.combate ? 'combate' : 'panel';
   return h`<header class="mesa-cab"><a class="redondo" href="#c-${id}" aria-label="Volver a la campaña">${ico('atras')}</a><div><h1>${x.nombre}</h1><p>Pantalla del máster</p></div><button type="button" class="redondo" data-a="dados" aria-label="Tirar dados">${ico('dados')}</button><button type="button" class="redondo b-sonido" data-a="sonido" aria-label="Sonido y ambiente">${ico('sonido')}</button></header>
   <div class="pestanas" role="tablist">${tabs.map(([k, y]) => h`<button type="button" role="tab" data-a="mt" data-v="${k}" aria-selected="${k === t ? 'true' : 'false'}">${y}${k === 'combate' && x.combate?.ronda > 0 && h`<i class="vivo"></i>`}</button>`)}</div><div class="tab mt-${t}">${await MV[t](x)}</div>`;
 }
@@ -29,6 +30,18 @@ const barraVida = x => h`<span class="vida ${x.pg / x.max <= .25 ? 'poca' : x.pg
 const conDados = t => new Html(esc(t).replace(/\b(\d+d\d+(?:\s?[+−-]\s?\d+)?)/g, (_, d) => `<button type="button" class="dadito" data-a="mesa_tira" data-f="${d.replace(/\s/g, '').replace('−', '-')}">${d}</button>`));
 
 const MV = {
+  panel(x) {
+    const k = x.combate, toca = k?.filas.find(f => f.id === k.turno), ir = (v, i, t, s, quien, mas = '') => h`<section class="panel mando-m"><div class="fila entre"><h2>${ico(i)}${t}</h2>${quien}</div><p>${s}</p>${mas}<div class="fila">${boton('mt', 'subir', 'Abrir', 'suave chico', { v })}</div></section>`;
+    return h`<p class="leyenda">${SOLO_TU} no sale de esta pantalla. ${LO_VEN} aparece en la de los jugadores cuando jugáis con amigos.</p><div class="columnas panel-m">
+      ${ir('grupo', 'heroes', 'Jugadores', x.grupo.length ? `${plural(x.grupo.length, 'héroe', 'héroes')} en la campaña.` : 'Todavía no la juega nadie.', LO_VEN, h`<div class="caras-m">${x.grupo.map(p => h`<button type="button" data-a="mesa_ver" data-p="${p.id}" title="${p.nombre}: ${p.pg} de ${p.pgmax}">${foto(p.svg)}${barraVida({ pg: p.pg, max: p.pgmax })}</button>`)}</div>`)}
+      <section class="panel mando-m"><div class="fila entre"><h2>${ico('juego')}Sesión con amigos</h2>${LO_VEN}</div><p>Tablero en vivo, con sus mapas, misiones, tiendas y recompensas.</p><div class="fila">${window.MESAS?.deCampana(x.id) || boton('ir', 'ajustes', 'Entrar en mi cuenta', 'suave chico', { r: 'ajustes' })}</div></section>
+      ${ir('combate', 'espada', 'Combate e iniciativa', !k ? 'No hay ninguno en marcha. Te dice si es fácil o peligroso para tu grupo.' : k.ronda ? `Ronda ${k.ronda}. Le toca a ${toca?.n || 'nadie'}.` : 'Preparado, a falta de empezar.', SOLO_TU)}
+      ${ir('fichas', 'heroes', 'Criaturas y enemigos', x.hay.fichas ? `${x.hay.fichas} de tu campaña, y las básicas.` : 'Las básicas de las reglas, y las que inventes.', SOLO_TU)}
+      ${ir('tiendas', 'llevar', 'Objetos y tiendas', x.hay.tiendas ? plural(x.hay.tiendas, 'tienda abierta', 'tiendas abiertas') + '.' : 'Pon a la venta lo que quieras y repártelo.', SOLO_TU)}
+      ${ir('diario', 'escribir', 'Diario', 'Sesiones, misiones, personas y botín.', SOLO_TU)}
+      ${ir('ideas', 'hechizos', 'Encuentros e ideas', 'Encuentros, trampas, acertijos y nombres a la medida del grupo.', SOLO_TU)}
+      <section class="panel mando-m notas-m"><div class="fila entre"><h2>${ico('editar')}Notas privadas</h2>${SOLO_TU}</div>${area('privadas', x.privadas, 7, 'El posadero es un espía. El mapa falso lleva al pantano…')}<div class="fila">${boton('mesa_privadas', 'ok', 'Guardar notas', 'chico')}</div></section></div>`;
+  },
   grupo(x) {
     const g = x.grupo, n = x.normas, ns = g.map(p => p.nivel), nv = Math.min(...ns), alto = Math.max(...ns), sig = n.hitos[nv + 1];
     if (!g.length) return vacio('Nadie la juega todavía', 'Mete a los héroes en la campaña y aquí verás su vida, su defensa y sus estados.', boton('ir', 'heroes', 'Elegir héroes', '', { r: 'c-' + x.id }));
@@ -131,6 +144,7 @@ const mid = () => S.mid;
 const salen = (xs, marcados) => xs.length > 0 && h`<div class="salen"><h3>Quién sale</h3><p class="nota">Marca a los que pelean y pon cuántos.</p>${xs.map(s => h`<div><label class="marca"><input type="checkbox" name="sale" value="${s.n}" ${marcados(s) && new Html('checked')}><span>${s.n} <small>desafío ${s.vd}</small></span></label><input name="cuantos" inputmode="numeric" maxlength="2" value="${s.c}" aria-label="Cuántos ${s.n}"></div>`)}${boton('mesa_salen', 'espada', 'Al combate')}</div>`;
 
 const AM = {
+  async mesa_privadas(d, b) { await cambia(pide('mesa_privadas', { ident: mid(), texto: lee(b.closest('section'), 'privadas') })); },
   async tienda() {
     TI = { ...await pide('tienda', { ident: S.ruta[1] }), p: S.ruta[1] };
     const gs = [...TI.tiendas.map(t => t.t), 'Equipo', 'Armas', 'Armaduras', 'Mágicos'];

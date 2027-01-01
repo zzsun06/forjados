@@ -37,7 +37,7 @@ const COSAS = [
   ['cuerno', /cuerno/], ['flauta', /flauta|instrumento musical|caramillo/],
 ];
 const PINTURAS = {}; // clave: dirección de la imagen. Van todas en un fichero, porque la página publicada no admite muchos sueltos
-const pinturasListas = fetch('img/objetos.json').then(r => r.json()).then(d => { for (const k in d) PINTURAS[k] = URL.createObjectURL(new Blob([Uint8Array.from(atob(d[k]), c => c.charCodeAt(0))], { type: 'image/webp' })); }).catch(() => {});
+const pinturasListas = cuandoLibre().then(() => fetch('img/objetos.json')).then(r => r.json()).then(d => { for (const k in d) PINTURAS[k] = URL.createObjectURL(new Blob([Uint8Array.from(atob(d[k]), c => c.charCodeAt(0))], { type: 'image/webp' })); }).catch(() => {});
 const claveCosa = nombre => { const n = normal(nombre || ''); return COSAS.find(x => x[1].test(n))?.[0] || ''; };
 const pinturaDe = nombre => PINTURAS[claveCosa(nombre)] || '';
 // Su dibujo, o el emblema de su tipo si no lo tiene pintado

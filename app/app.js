@@ -36,7 +36,7 @@ async function pinta(quieto) {
   v.className = 'v-' + S.ruta[0];
   v.innerHTML = val(x);
   if (S.ruta.join() === antes || quieto) scrollTo(0, arriba); else { scrollTo(0, 0); v.classList.add('entra'); }
-  pintaNube();
+  pintaNube(); quitaGlobo(); marcaPlegadas(); pintaEncuentra();
   if ($('.mapa', v) && S.ruta[0] === 'm') despiertaMapa($('.mapa', v));
   window.MESAS?.despierta(v);
   if ($('.mundi', v)) despiertaMundo($('.mundi', v));
@@ -57,13 +57,13 @@ const V = {
     const ps = S.r.personajes, fc = S.q.donde === '-' || campana(S.q.donde) ? S.q.donde : '', b = normal(S.q.heroes || '');
     const ve = ps.filter(p => (!fc || (fc === '-' ? !p.campana : p.campana === fc)) && normal(`${p.nombre} ${p.raza} ${p.clase} ${p.subclase}`).includes(b));
     return h`${cabeza('Héroes', ps.length ? plural(ps.length, 'personaje guardado', 'personajes guardados') : '', h`${boton('importar', 'fichero', 'Importar', 'suave')}${boton('ir', 'crear', 'Crear', '', { r: 'crear' })}`)}
-    ${ps.length > 6 && busca('heroes', 'Buscar por nombre, raza o clase')}${S.r.campanas.length > 0 && ps.length > 0 && fichas('donde', [['', 'Todos'], ...S.r.campanas.map(c => [c.id, c.nombre]), ['-', 'Sin campaña']], fc)}
+    ${ps.length > 2 && busca('heroes', 'Buscar por nombre, raza o clase')}${S.r.campanas.length > 0 && ps.length > 0 && fichas('donde', [['', 'Todos'], ...S.r.campanas.map(c => [c.id, c.nombre]), ['-', 'Sin campaña']], fc)}
     ${ps.length ? h`<div class="cartas">${ve.slice().reverse().map(carta)}${!b && HUECO}</div>` : vacio('Todavía no hay nadie', 'Crea tu primer héroe o trae los que ya tengas en PDF, Word, texto o una foto de la hoja.', boton('ir', 'crear', 'Crear un héroe', '', { r: 'crear' }), boton('importar', 'fichero', 'Importar', 'suave'), hayEjemplos() && boton('ejemplos', 'heroes', 'Traer a Puck y Jinwoo', 'suave'))}`;
   },
   crear() { return asistente(); },
   campanas() {
-    const cs = S.r.campanas;
-    return h`${cabeza('Campañas', 'Mete a un héroe en una y se adapta: nivel, habilidades, equipo e historia.', h`${boton('campana_importar', 'fichero', 'Importar', 'suave')}${boton('campana_nueva', 'crear', 'Nueva')}`)}${cs.length ? h`<div class="lista2">${cs.slice().reverse().map(c => estandarte(c))}</div>` : vacio('Ninguna campaña', 'Créala con dos frases o importa la que tengas escrita: la app saca los lugares, las personas y los enemigos.', boton('campana_nueva', 'crear', 'Nueva campaña'), boton('campana_importar', 'fichero', 'Importar', 'suave'))}${window.MESAS?.seccion()}`;
+    const b = normal(S.q.campanas || ''), todas = S.r.campanas, cs = todas.filter(c => normal(`${c.nombre} ${c.temas.join(' ')} ${c.descripcion || ''}`).includes(b));
+    return h`${cabeza('Campañas', 'Mete a un héroe en una y se adapta: nivel, habilidades, equipo e historia.', h`${boton('campana_importar', 'fichero', 'Importar', 'suave')}${boton('campana_nueva', 'crear', 'Nueva')}`)}${todas.length > 2 && busca('campanas', 'Buscar por nombre o tema')}${todas.length > 0 && !cs.length ? h`<p class="nota">Ninguna campaña con ese nombre.</p>` : cs.length ? h`<div class="lista2">${cs.slice().reverse().map(c => estandarte(c))}</div>` : vacio('Ninguna campaña', 'Créala con dos frases o importa la que tengas escrita: la app saca los lugares, las personas y los enemigos.', boton('campana_nueva', 'crear', 'Nueva campaña'), boton('campana_importar', 'fichero', 'Importar', 'suave'))}${window.MESAS?.seccion()}`;
   },
   juego() {
     const cs = S.r.campanas, medias = cs.filter(c => c.combate);
@@ -73,7 +73,7 @@ const V = {
     <section class="banda"><h2>Dirigir en persona</h2>${cs.length ? h`<div class="lista2">${cs.slice().reverse().map(c => h`<a class="estandarte" href="#m-${c.id}"><div class="nv">${ico('master')}</div><div><h3>${c.nombre}</h3><p>Pantalla del máster: grupo, combate y diario</p></div></a>`)}</div>` : h`<p class="nota">Crea una campaña y tendrás su pantalla del máster, con combates, enemigos y diario.</p><div class="fila">${boton('campana_nueva', 'crear', 'Nueva campaña')}</div>`}</section>
     <section class="banda"><h2>A mano</h2><div class="baldosas">${[MENU.find(x => x[0] === 'dados'), MENU.find(x => x[0] === 'master')].map(baldosa)}<button type="button" class="baldosa" data-a="tutorial"><img src="img/i-ayuda.webp" alt="" loading="lazy"><b>Tutorial</b><small>Un combate de dos minutos</small></button></div></section>`;
   },
-  biblioteca() { return h`${cabeza('Biblioteca', 'Todo lo que se puede consultar sin salir de la partida.')}<div class="baldosas">${[['hechizos', 'Libro de hechizos', `${S.t.hechizos.length} hechizos, con lo que hacen`], ['subclases', 'Subclases', 'Oficiales, de fans y tuyas'], ['objetos', 'Objetos', `${S.t.objetos.length} objetos de las reglas y los tuyos`], ['ayuda', 'Cómo se usa', 'Lo básico en un minuto'], ['creditos', 'Créditos y licencias', 'De dónde sale cada cosa']].map(baldosa)}</div>`; },
+  biblioteca() { return h`${cabeza('Biblioteca', 'Todo lo que se puede consultar sin salir de la partida.')}${busca('todo', 'Buscar en todo: un hechizo, un objeto, un héroe…')}<div id="encuentra"></div><div class="baldosas">${[['hechizos', 'Libro de hechizos', `${S.t.hechizos.length} hechizos, con lo que hacen`], ['subclases', 'Subclases', 'Oficiales, de fans y tuyas'], ['objetos', 'Objetos', `${S.t.objetos.length} objetos de las reglas y los tuyos`], ['ayuda', 'Cómo se usa', 'Lo básico en un minuto'], ['creditos', 'Créditos y licencias', 'De dónde sale cada cosa']].map(baldosa)}</div>`; },
   menu() { return h`${cabeza('Menú')}<div class="nube"></div><div class="baldosas">${MENU.map(baldosa)}</div><claude-share hidden>${boton('nada', 'llevar', 'Compartir la app', 'suave ancho')}</claude-share>${window.Movil?.puedeMandarse() && boton('mandar_app', 'llevar', 'Pasar la app a otro móvil', 'suave ancho')}`; },
   ...window.MESAS?.V,
   h: verHeroe, c: verCampana, m: verMesa, w: verMundo, master: verMaster,
@@ -233,6 +233,7 @@ async function llega() {
   await window.CUENTA?.lista; // en la web pública, primero hay que entrar
   await G.abre();
   await leeSonido();
+  await traeBorrador().catch(e => console.warn(e));
   const [r, t] = await Promise.all([local.lee('resumen'), local.lee('tablas')]);
   if (r && t) { S.r = r; S.t = t; if (!/^#[hcmw]-|subclases/.test(location.hash)) pinta(); } // lo de la última vez, mientras se abre el motor
   G.conecta();

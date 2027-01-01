@@ -3,24 +3,12 @@
 
 // ------------------------------------------------------------ crear
 const RAZA0 = { raza: '', linaje: '', clase: '', nombre: '', nivel: 1, fem: false, campana: '', modo: 'dibujos' };
-const OTRO0 = { v: null, f: 0, reparto: null, tirado: null, modo2: '', suben: null, kit: 0, pinta: '' }; // al cambiar de raza o de clase, lo que dependía de ella
+const OTRO0 = { v: null, subclase: '', subs: null, subsDe: '', fijas: null, reparto: null, tirado: null, modo2: '', suben: null, kit: 0, pinta: '' }; // al cambiar de raza o de clase, lo que dependía de ella
 const caraDe = (x, w) => w.fem ? x.svgf : x.svg;
-function asistente() {
-  const w = S.borr.crear ||= { ...RAZA0 }, T = S.t, fans = S.r.fans;
-  const r = T.razas.find(x => x.k === w.raza), c = T.clases.find(x => x.k === w.clase);
-  const paso = !r ? 'raza' : r.linajes.length && !w.linaje ? 'linaje' : !c ? 'clase' : 'final';
-  const donde = campo('Campaña', elige('campana', [['', 'Sin campaña'], ...S.r.campanas.map(x => [x.id, x.nombre])], w.campana, 'data-c="crear"'));
-  const cab = h`${cabeza({ raza: 'Elige la raza', linaje: `Qué ${w.raza.toLowerCase()}`, clase: 'Elige la clase', final: 'Forja a tu héroe' }[w.modo === 'texto' ? 'x' : paso] || 'Cuéntalo tú')}<div class="fila entre">${w.modo === 'dibujos' && w.raza && boton('crear_atras', 'atras', 'Atrás', 'suave')}<div class="partido">${[['dibujos', 'Con dibujos'], ['texto', 'Escribiendo']].map(([k, t]) => h`<button type="button" data-a="crear_modo" data-v="${k}" aria-pressed="${w.modo === k ? 'true' : 'false'}">${t}</button>`)}</div>${w.modo === 'dibujos' && h`<div class="partido">${[['', 'Él'], ['1', 'Ella']].map(([k, t]) => h`<button type="button" data-a="crear_fem" data-v="${k}" aria-pressed="${!!k === w.fem ? 'true' : 'false'}">${t}</button>`)}</div>`}</div>`;
-  if (w.modo === 'texto') return h`${cab}<section class="panel" id="f-crear">${campo('Cómo es', area('texto', w.texto || '', 4, 'Una elfa maga llamada Lía, muy lista, de nivel 3'))}${donde}<div class="fila">${boton('crear_texto', 'ok', 'Crear', 'grande')}</div><p class="nota">Lo que no digas lo pone la app.</p></section>`;
-  const migas = h`<div class="migas">${[['raza', w.raza, r && caraDe(r, w)], ['linaje', w.linaje, w.linaje && r && caraDe(r.linajes.find(x => x.k === w.linaje), w)], ['clase', w.clase, c?.cara]].filter(x => x[1]).map(([k, t, svg]) => h`<button type="button" data-a="crear_volver" data-v="${k}">${foto(svg)}<span>${t}<small>Cambiar ${k === 'linaje' ? 'subraza' : k}</small></span></button>`)}</div>`;
-  if (paso === 'final') return forja(w, c, cab, migas, donde);
-  const xs = (paso === 'raza' ? T.razas : paso === 'linaje' ? r.linajes : T.clases).filter(x => fans || !x.extra);
-  const una = x => paso === 'clase' ? h`<button type="button" class="pieza clase" style="--c:${x.color}" data-a="crear_pon" data-k="clase" data-v="${x.k}">${foto(x.cara)}<b>${w.fem ? x.fem : x.k}${x.extra && ' ★'}</b><small>${x.frase}</small></button>` : h`<button type="button" class="pieza" data-a="crear_pon" data-k="${paso}" data-v="${x.k}">${foto(caraDe(x, w))}<b>${w.fem && x.fem ? x.fem : x.k}${x.extra && ' ★'}</b></button>`;
-  const of = xs.filter(x => !x.extra), ex = xs.filter(x => x.extra);
-  return h`${cab}${migas}${paso === 'raza' && !w.clase && h`<button type="button" class="llama-test" data-a="test_abre">${ico('ayuda')}<span><b>¿Qué héroe eres?</b><small>Seis preguntas y te propongo tres</small></span></button>`}${paso === 'clase' && h`<div class="fila">${boton('clase_ayuda', 'ayuda', 'No sé cuál elegir', 'suave')}${boton('compara', 'copiar', 'Comparar dos', 'suave')}</div>`}<div class="piezas ${paso}">${of.map(una)}<button type="button" class="pieza azar" data-a="crear_azar" data-k="${paso}">${new Html(dado('?'))}<b>Al azar</b></button></div>${ex.length > 0 && h`<h2>De fans y otros autores ★</h2><div class="piezas ${paso}">${ex.map(una)}</div>`}`;
-}
+const asistente = () => asistente7(S.borr.crear ||= { ...RAZA0 });
 function guardaCrear() { const e = $('#f-crear'), w = S.borr.crear; if (e) for (const i of $$('[name]', e)) w[i.name] = i.value; }
 async function estrena(r) {
+  local.pon('borrador', null);
   S.borr.crear = { ...RAZA0 };
   await refresca();
   S.tab = 'hoja';
@@ -126,15 +114,13 @@ function fiesta(r, { color, clase }) {
 
 const A_CREAR = {
   // crear
-  crear_modo(d) { guardaCrear(); S.borr.crear.modo = d.v; pinta(true); }, crear_fem(d) { S.borr.crear.v = null; return A.crear_cara({ fem: !!d.v }); },
+  crear_fem(d) { S.borr.crear.v = null; return A.crear_cara({ fem: !!d.v }); },
   async crear_cara(x) { guardaCrear(); const w = Object.assign(S.borr.crear, x), { raza, linaje, clase, fem } = w; w.cara = raza && clase ? await pide('cara', { raza, linaje: linaje || null, clase, fem }) : ''; await pinta(true); },
-  async crear_pon(d) { Object.assign(S.borr.crear, d.k === 'raza' ? { raza: d.v, linaje: '' } : { [d.k]: d.v }, OTRO0); await A.crear_cara(); scrollTo(0, 0); },
-  crear_volver(d) { guardaCrear(); Object.assign(S.borr.crear, d.v === 'raza' ? { raza: '', linaje: '' } : { [d.v]: '' }, OTRO0); pinta(); },
-  crear_atras() { const w = S.borr.crear; if (w.clase && w.f > 0) return A.forja_ir({ i: w.f - 1 }); const k = ['clase', 'linaje', 'raza'].find(x => w[x]); if (k) A.crear_volver({ v: k }); scrollTo(0, 0); },
+  async crear_pon(d) { guardaForja(); Object.assign(S.borr.crear, d.k === 'raza' ? { raza: d.v, linaje: '' } : { [d.k]: d.v }, OTRO0); await A.crear_cara(); if (d.k !== 'raza' && S.borr.crear.raza && S.borr.crear.clase) await miraForja(); },
+  crear_volver(d) { guardaForja(); Object.assign(S.borr.crear, d.v === 'raza' ? { raza: '', linaje: '' } : { [d.v]: '' }, OTRO0); pinta(); },
   crear_azar(d) { const xs = $$(`[data-a=crear_pon][data-k=${d.k}]`); return A.crear_pon(xs[Math.floor(Math.random() * xs.length)].dataset); },
   crear_nivel(d) { guardaCrear(); const i = $('#f-crear [name=nivel]'); i.value = Math.max(1, Math.min(20, (parseInt(i.value) || 1) + +d.n)); S.borr.crear.nivel = i.value; },
   async crear_ok() { guardaForja(); const w = S.borr.crear; await estrena(await pide('crear_con', { datos: datosForja(w), campana: w.campana || null })); },
-  async crear_texto() { guardaCrear(); await estrena(await pide('crear', { texto: S.borr.crear.texto || '', campana: S.borr.crear.campana || null })); },
   // elegir
   paso_marca(d) { const m = E.m, v = d.v, c = E.d.cuantos; if (m.has(v)) { if (c > 1) { m.delete(v); E.a = E.a.filter(x => x !== v); } } else { if (m.size >= c) { const q = [...m].reverse().find(x => !E.a.includes(x)) ?? [...m][0]; m.delete(q); E.a = E.a.filter(x => x !== q); } m.add(v); E.a.push(v); } pintaOpciones(); },
   paso_sub(d) { E.ver = d.v; pintaOpciones(); if (innerWidth < 700) $('.elige-sub .elegida')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); },

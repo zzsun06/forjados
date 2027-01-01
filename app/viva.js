@@ -18,16 +18,16 @@ window.VIVA = K => {
     if (vista.clave !== clave) { const xs = new Set(); for (const f of hs) for (const k of TABLEROS.ve(J.s.fondo, J.s.cols, J.s.filas, f.xy, 9, cerrada)) xs.add(k); vista = { clave, xs }; }
     return vista.xs;
   }
-  const tapada = f => hayNiebla() && !jefe() && f.t !== 'h' && !veAhora().has(f.xy[1] * J.s.cols + f.xy[0]);
+  const tapada = f => hayNiebla() && !K.manda() && f.t !== 'h' && !veAhora().has(f.xy[1] * J.s.cols + f.xy[0]);
   function apuntaVisto() { if (!hayNiebla()) return; const n = J.s.cols * J.s.filas, v = (J.s.visto?.length === n ? J.s.visto : '0'.repeat(n)).split(''); for (const k of veAhora()) v[k] = '1'; J.s.visto = v.join(''); }
-  const conocido = (x, y) => !hayNiebla() || jefe() || J.s.visto?.[y * J.s.cols + x] === '1' || veAhora().has(y * J.s.cols + x);
+  const conocido = (x, y) => !hayNiebla() || K.manda() || J.s.visto?.[y * J.s.cols + x] === '1' || veAhora().has(y * J.s.cols + x);
   function pintaNiebla2() {
     let c = $('.j-niebla'); const s = J.s;
     if (!hayNiebla()) { c?.remove(); J.nieblaYa = ''; return; }
-    const ve = veAhora(), clave = vista.clave + (s.visto || '').length + jefe();
+    const ve = veAhora(), clave = vista.clave + (s.visto || '').length + K.manda();
     if (!c) { c = document.createElement('canvas'); c.className = 'j-niebla'; $('.j-tab').append(c); J.nieblaYa = ''; }
     if (J.nieblaYa === clave) return;
-    J.nieblaYa = clave; c.width = s.cols * 6; c.height = s.filas * 6; c.classList.toggle('mia', jefe());
+    J.nieblaYa = clave; c.width = s.cols * 6; c.height = s.filas * 6; c.classList.toggle('mia', K.manda());
     const g = c.getContext('2d'); g.fillStyle = '#05070b'; g.fillRect(0, 0, c.width, c.height);
     for (let y = 0; y < s.filas; y++) for (let x = 0; x < s.cols; x++) { const k = y * s.cols + x, a = ve.has(k), b = a || s.visto?.[k] === '1'; if (!b) continue; g.clearRect(x * 6, y * 6, 6, 6); if (!a) { g.fillStyle = '#05070b99'; g.fillRect(x * 6, y * 6, 6, 6); } }
   }
@@ -110,12 +110,12 @@ window.VIVA = K => {
     $('.j-cosas', e).before(luces); e.append(aire);
   }
   function pintaCosas() { // puertas, cofres y trampas, encima del mapa
-    const e = $('.j-cosas'), s = J.s, ps = P()?.puertas || [], clave = [s.fondo, JSON.stringify(s.puertas || 0), JSON.stringify(s.abiertos || 0), JSON.stringify(s.saltadas || 0), jefe() && JSON.stringify(J.m?.trampas || 0), hayNiebla() && (s.visto || '') + vista.clave].join('|');
+    const e = $('.j-cosas'), s = J.s, ps = P()?.puertas || [], clave = [s.fondo, JSON.stringify(s.puertas || 0), JSON.stringify(s.abiertos || 0), JSON.stringify(s.saltadas || 0), K.manda() && JSON.stringify(J.m?.trampas || 0), hayNiebla() && (s.visto || '') + vista.clave].join('|');
     if (!e || J.cosasYa === clave) return;
     J.cosasYa = clave;
     e.innerHTML = ps.map((c, k) => { const [x, y] = c[0], v = c.length > 1 ? c[1][0] === x : P().g[y - 1]?.[x] === '#'; return conocido(x, y) ? `<button type="button" class="puerta ${v ? 'vertical' : ''} ${s.puertas?.[k] ? 'abierta' : ''}" data-a="pt_puerta" data-k="${k}" aria-label="Puerta ${s.puertas?.[k] ? 'abierta' : 'cerrada'}" style="--x:${x};--y:${y};--n:${c.length}"><i></i><i></i></button>` : ''; }).join('')
       + cofres().map(([t, x, y, k]) => conocido(x, y) ? `<button type="button" class="cofre ${t} ${s.abiertos?.[k] ? 'abierto' : ''}" data-a="pt_cofre" data-k="${k}" aria-label="${t === 'cofre' ? 'Cofre' : 'Montón de tesoro'}" style="--x:${x};--y:${y}"></button>` : '').join('')
-      + (s.saltadas || []).map(([x, y]) => `<i class="saltada" style="--x:${x};--y:${y}"></i>`).join('') + (jefe() ? (J.m?.trampas || []).map((t, i) => `<button type="button" class="trampa" data-a="pt_trampa_quita" data-i="${i}" aria-label="Trampa: ${TRAMPAS[t.t]?.[0]}" style="--x:${t.xy[0]};--y:${t.xy[1]}">!</button>`).join('') : '');
+      + (s.saltadas || []).map(([x, y]) => `<i class="saltada" style="--x:${x};--y:${y}"></i>`).join('') + (K.manda() ? (J.m?.trampas || []).map((t, i) => `<button type="button" class="trampa" data-a="pt_trampa_quita" data-i="${i}" aria-label="Trampa: ${TRAMPAS[t.t]?.[0]}" style="--x:${t.xy[0]};--y:${t.xy[1]}">!</button>`).join('') : '');
   }
   function pinta() {
     ambiente(); pintaCosas(); pintaNiebla2();

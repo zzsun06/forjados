@@ -8,7 +8,9 @@ const val = v => v instanceof Html ? v.t : Array.isArray(v) ? v.map(val).join(''
 const h = (s, ...v) => new Html(s.reduce((a, p, i) => a + val(v[i - 1]) + p)); // todo lo que entra se escapa, menos lo que ya es Html
 // Un retrato por capas llega como «img/a.webp|img/b.webp»: la de arriba es la imagen y las demás van de fondo
 const capas = s => s.startsWith('img/') ? s.split('|') : [s];
-const foto = (svg, clase = '', alt = '') => svg.startsWith('img/') && svg.includes('|') ? h`<img class="${clase} suya" alt="${alt}" decoding="async" src="${capas(svg).at(-1)}" style="background:${capas(svg).slice(0, -1).reverse().map(x => `url(${x}) center/cover`).join()}">` : /^(data:|img\/)/.test(svg) ? h`<img class="${clase} suya" alt="${alt}" decoding="async" src="${svg}">` : h`<img class="${clase}" alt="${alt}" decoding="async" src="data:image/svg+xml,${new Html(encodeURIComponent(svg).replace(/'/g, '%27'))}">`;
+// los dibujos grandes esperan a que la pantalla ya se vea, para que la app abra antes
+const cuandoLibre = () => new Promise(s => { const va = () => setTimeout(s, 700); document.readyState === 'complete' ? va() : addEventListener('load', va, { once: true }); });
+const foto = (svg, clase = '', alt = '') => svg.startsWith('img/') && svg.includes('|') ? h`<img class="${clase} suya" alt="${alt}" decoding="async" loading="lazy" src="${capas(svg).at(-1)}" style="background:${capas(svg).slice(0, -1).reverse().map(x => `url(${x}) center/cover`).join()}">` : /^(data:|img\/)/.test(svg) ? h`<img class="${clase} suya" alt="${alt}" decoding="async" loading="lazy" src="${svg}">` : h`<img class="${clase}" alt="${alt}" decoding="async" loading="lazy" src="data:image/svg+xml,${new Html(encodeURIComponent(svg).replace(/'/g, '%27'))}">`;
 // El dibujo de una subclase va en una esquina de su capa: aquí se amplía esa esquina. Las inventadas llevan su medallón
 const medalla = (svg, alt = '') => svg.startsWith('img/s-') ? h`<i class="medalla" role="img" aria-label="${alt}" style="background-image:url(${svg})"></i>` : foto(svg, '', alt);
 const signo = n => n < 0 ? '−' + -n : '+' + n;

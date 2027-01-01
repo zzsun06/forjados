@@ -13,7 +13,7 @@ async function verHeroe(id) {
   <div class="nivelazo"><small>nivel</small><b>${x.nivel}</b>${x.nivel < 20 ? boton('subir', 'subir', 'Subir nivel', 'brilla') : h`<span class="placa">Máximo</span>`}</div></section>
   ${x.falta ? h`<div class="reclamo" style="--c:${x.color}"><p><b>Ya puede tener subclase.</b> Decides tú cuál.</p>${boton('subclase', 'subclases', 'Elegir subclase')}</div>` : x.revisar.length > 0 && h`<div class="reclamo" style="--c:${x.color}"><p>La app eligió por ti en ${x.revisar.length > 1 ? 'los niveles' : 'el nivel'} ${x.revisar.join(', ')}.</p>${boton('repasar', 'editar', 'Repasar', '', { n: x.revisar[0] })}</div>`}
   ${n && h`<div class="novedades"><button type="button" class="redondo" data-a="novedades_no" aria-label="Quitar">${ico('cerrar')}</button><h3>${n.t}</h3><ul>${n.xs.map(y => h`<li>${y}</li>`)}</ul></div>`}
-  ${viva(x, f)}
+  ${viva(x, f)}<button type="button" class="dado-flota" data-a="dados" aria-label="Tirar dados">${new Html(dado(20))}</button>
   <div class="pestanas" role="tablist">${TABS.map(([k, y]) => h`<button type="button" role="tab" data-a="tab" data-v="${k}" aria-selected="${k === t ? 'true' : 'false'}">${y}</button>`)}</div><div class="tab t-${t}" style="--c:${x.color}">${await T[t](x, f)}</div>`;
 }
 const num = (i, t, v, tira) => h`<button type="button" class="num" ${tira ? h`data-a="tira" data-t="${t}" data-f="${tira}"` : QUE[t] ? h`data-a="que_es" data-v="${t}"` : new Html('tabindex="-1"')}>${ico(i)}<b>${v}</b><small>${t}</small></button>`;

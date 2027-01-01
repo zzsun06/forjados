@@ -1,6 +1,7 @@
 'use strict';
 // Lo que se puede tocar del mapa: árboles, hierba y muebles se buscan, se golpean, se queman y se usan.
-// Cómo ha quedado cada cosa va en «cosas» de la sesión, por cuadro: d golpes, r rota, q le queda de arder, b registrada, u usada.
+// Cómo ha quedado cada cosa va en «cosas» de la sesión, por cuadro: d golpes, r ya no está (v: se ha movido, c: quemada), q le
+// queda de arder, b registrada, u usada. Y tres listas: $s lo que se ha movido de sitio, $p suelo nuevo (hielo, puentes), $c lo caído.
 // Lo decide el aparato de quien dirige. Ojo: este fichero se carga antes que piezas.js
 window.ENTORNO = K => {
   const { J, V, jefe, mio, lleva, ficha1, datos, todas, visible, caido, lejos, celdasDe, guarda, suceso, aplica, nuevoId, entre, accion } = K;
@@ -15,38 +16,57 @@ window.ENTORNO = K => {
   };
   const FRASES = ['«Quien abra la tercera puerta, que no mire atrás.»', '«Aquí yace quien se fio del posadero.»', '«El rey duerme, pero su corona no.»', '«Se busca gato negro. No acercarse.»', '«La llave está donde nadie barre.»', '«Tres veces llamó, y a la cuarta le contestaron.»', '«El dragón solo teme a las cosquillas.»', '«Lo que arde de noche se entierra de día.»', '«Debo doce monedas a la bruja. No volver sin ellas.»', '«Bajo el agua se oye mejor la verdad.»'];
   const azar1 = xs => xs[Math.floor(Math.random() * xs.length)], d1 = n => 1 + Math.floor(Math.random() * n), may = t => t[0].toUpperCase() + t.slice(1);
-  const P = () => TABLEROS.plano(J.s?.fondo), clave = (x, y) => `${x},${y}`, como = (x, y) => J.s.cosas?.[clave(x, y)] || {};
+  const P = () => TABLEROS.plano(J.s?.fondo), clave = (x, y) => `${x},${y}`, F = () => K.fisica(), ANCHAS = /^(tienda|carro|fuente)$/;
+  const sueltas = () => J.s.cosas?.$s || [], suelta = (x, y) => sueltas().find(o => o.x === x && o.y === y), suelo = (x, y) => J.s.cosas?.$p?.[clave(x, y)], como = (x, y) => suelta(x, y) || J.s.cosas?.[clave(x, y)] || {};
+  const delMapa = () => Object.entries(J.s.cosas || {}).filter(([k]) => k[0] !== '$').map(([k, e]) => [...k.split(',').map(Number), e]);
   const CAMPO = ['hierba', 'bosque', 'jungla', 'seca', 'otono'];
   function que(x, y) { // qué hay en ese cuadro, o null
-    const p = P(), q = p?.g0?.[y]?.[x]; if (!q || como(x, y).r) return null;
+    const o = suelta(x, y); if (o) return o.k;
+    const p = P(), q = p?.g0?.[y]?.[x]; if (!q || suelo(x, y) || J.s.cosas?.[clave(x, y)]?.r) return null;
     if (q === 't') return 'arbol'; if (q === 'a') return ['rio', 'mar', 'oscura', undefined].includes(p.p.a) ? 'agua' : null; if (q === 'c') return 'casa';
     const c = p.cosas.find(z => z[2] === y && (z[1] === x || z[1] === x - 1 && /^(tienda|carro|fuente)$/.test(z[0]))); if (c) return COSAS[c[0]] ? c[0] : null;
     return q === '.' && CAMPO.includes(p.p.s) && !p.salones.some(([a, b, w, h2]) => x >= a && y >= b && x < a + w && y < b + h2) ? 'hierba' : null;
   }
   // los dos cuadros de una cosa ancha son la misma
   const ancla = (x, y) => { const c = P()?.cosas.find(z => z[2] === y && z[1] === x - 1 && /^(tienda|carro|fuente)$/.test(z[0])); return c ? [x - 1, y] : [x, y]; };
-  const pone = (x, y, mas) => { J.s.cosas = { ...J.s.cosas, [clave(x, y)]: { ...como(x, y), ...mas } }; };
+  const ancla1 = (x, y) => suelta(x, y) ? [x, y] : ancla(x, y);
+  function pone(x, y, mas) { const o = suelta(x, y); J.s.cosas = { ...J.s.cosas, ...(o ? { $s: mas.r ? sueltas().filter(y1 => y1 !== o) : sueltas().map(y1 => y1 === o ? { ...o, ...mas } : y1) } : { [clave(x, y)]: { ...como(x, y), ...mas } }) }; aplicaMapa(); }
   let ya = '';
-  function aplicaMapa() { // lo roto deja pasar. Se calcula igual en todos los aparatos
+  function aplicaMapa() { // lo roto deja pasar y lo movido estorba en otro sitio. Se calcula igual en todos los aparatos
     const s = J.s, t = s.fondo + JSON.stringify(s.cosas || 0); if (t === ya || !P()) return; ya = t;
-    const xs = []; for (const k in s.cosas || {}) if (s.cosas[k].r) { const [x, y] = k.split(',').map(Number); xs.push([x, y]); if (P().cosas.some(z => z[1] === x && z[2] === y && /^(tienda|carro|fuente)$/.test(z[0]))) xs.push([x + 1, y]); }
-    TABLEROS.rompe(s.fondo, xs);
+    const xs = []; for (const [x, y, e] of delMapa()) if (e.r) { xs.push([x, y]); if (P().cosas.some(z => z[1] === x && z[2] === y && ANCHAS.test(z[0]))) xs.push([x + 1, y]); }
+    TABLEROS.rompe(s.fondo, xs, [...Object.entries(s.cosas?.$p || {}).map(([k]) => [...k.split(',').map(Number), '=']), ...sueltas().map(o => [o.x, o.y, 'o'])]);
   }
-  const cerca = f => { const xs = [], n = K.talla(f), vistas = new Set(); for (let y = f.xy[1] - 1; y <= f.xy[1] + n; y++) for (let x = f.xy[0] - 1; x <= f.xy[0] + n; x++) { const q = que(x, y), [a, b] = ancla(x, y); if (!q || vistas.has(clave(a, b)) || q === 'hierba' && (x !== f.xy[0] || y !== f.xy[1])) continue; vistas.add(clave(a, b)); xs.push([q, a, b]); } return xs; };
+  // ------------------------------------------------------------ para las físicas
+  function suelta1(x, y) { const o = suelta(x, y); if (o) return o; const k = que(x, y), { d, q, b, u } = como(x, y), n = { id: nuevoId(), k, x, y, d, q, b, u }; J.s.cosas = { ...J.s.cosas, [clave(x, y)]: { r: 1, v: 1 }, $s: [...sueltas(), n].slice(-40) }; aplicaMapa(); return n; }
+  const mueve = (o, [x, y]) => { const n = { ...o, x, y }; J.s.cosas = { ...J.s.cosas, $s: sueltas().map(y1 => y1.id === o.id ? n : y1) }; o.x = x; o.y = y; aplicaMapa(); };
+  const quita = (o, trizas) => { J.s.cosas = { ...J.s.cosas, $s: sueltas().filter(y => y.id !== o.id) }; aplicaMapa(); if (trizas) suceso('@fis', '', { k: 'golpe', p: [o.x, o.y] }); };
+  const ponSuelo = (x, y, v) => { const q = { ...J.s.cosas?.$p }; if (v) q[clave(x, y)] = v; else delete q[clave(x, y)]; J.s.cosas = { ...J.s.cosas, $p: q }; aplicaMapa(); };
+  const ponCaido = c => { J.s.cosas = { ...J.s.cosas, $c: [...(J.s.cosas?.$c || []), c].slice(-30) }; };
+  const arde1 = (x, y) => como(x, y).q > 0 && !como(x, y).r, apaga = (x, y) => { if (arde1(x, y)) pone(x, y, { q: 0 }); };
+  const llueve = () => ['lluvia', 'tormenta'].includes(J.s.tiempo) && !/salas|celdas|cueva|interior|nave|canales|laberinto/.test(P()?.t || '');
+  function prende(x, y, q) { const [a, b] = ancla1(x, y), k = que(a, b); if (!k || !COSAS[k][2] || arde1(a, b) || delMapa().filter(z => z[2].q > 0).length > 22) return false; pone(a, b, { q: q || (k === 'hierba' ? 2 : 3) }); return true; }
+  function dana(x, y, n, f, dir) { const [a, b] = ancla1(x, y), k = que(a, b), c = COSAS[k]; if (!c?.[1]) return; const d = (como(a, b).d || 0) + n; if (d >= c[1]) rompe(a, b, k, f, dir); else pone(a, b, { d }); }
+  const cerca = f => { const xs = [], n = K.talla(f), vistas = new Set(); for (let y = f.xy[1] - 1; y <= f.xy[1] + n; y++) for (let x = f.xy[0] - 1; x <= f.xy[0] + n; x++) { const q = que(x, y), [a, b] = ancla1(x, y); if (!q || vistas.has(clave(a, b)) || q === 'hierba' && (x !== f.xy[0] || y !== f.xy[1])) continue; vistas.add(clave(a, b)); xs.push([q, a, b]); } return xs; };
 
   // ------------------------------------------------------------ lo que pasa, en el aparato de quien dirige
   const dice = t => suceso('@habla *', '', t.slice(0, 190)).catch(e => console.error(e));
   const da = (f, o) => { if (f.t === 'h') J.s.buzon = [...J.s.buzon, { id: nuevoId(), para: f.id, que: 'da', o, c: 1 }].slice(-80); };
-  function rompe(x, y, k, f) { pone(x, y, { r: 1, q: 0 }); if (f) { const n = datos(f).n, b = COSAS[k][3] && !como(x, y).b && f.t === 'h' && Math.random() < .4; if (b) suceso('@botin', V.daBotin(f, false), { p: [x, y], a: f.id }); else dice(`${n} destroza ${COSAS[k][0]}.`); } }
+  function rompe(x, y, k, f, dir) {
+    const b = f?.t === 'h' && COSAS[k][3] && !como(x, y).b && Math.random() < .4; pone(x, y, { r: 1, q: 0 });
+    if (b) suceso('@botin', V.daBotin(f, false), { p: [x, y], a: f.id }); else if (f && !F().CAE[k]) dice(`${datos(f).n} destroza ${COSAS[k][0]}.`);
+    F().derrumba(x, y, k, dir || f && [x - f.xy[0], y - f.xy[1]]);
+  }
   function hace(f, x, y, a, n) {
-    const k = que(x, y), c = COSAS[k], e = como(x, y), t = J.s.turno, yo = datos(f).n; if (!c || caido(f) || lejos(f, { xy: [x, y] }) > 1) return;
-    if (t && f.t === 'h') { if (K.suTurno() !== f.id || t.toca?.[f.id] === t.ronda) return; t.toca = { ...t.toca, [f.id]: t.ronda }; }
+    const k = que(x, y), c = COSAS[k], e = como(x, y), t = J.s.turno, yo = datos(f).n; if (!c || caido(f) || lejos(f, { xy: [x, y] }) > 1 || V.quieto(f)) return;
+    if (t && (f.t === 'h' || f.amo)) { if (K.suTurno() !== f.id || t.toca?.[f.id] === t.ronda) return; t.toca = { ...t.toca, [f.id]: t.ronda }; }
     if (a === 'busca' && c[3]) {
       if (e.b) dice(`${yo} mira ${c[0]}, pero ya no queda nada.`);
       else { pone(x, y, { b: 1 }); if (n >= 12 && f.t === 'h') suceso('@botin', V.daBotin(f, n >= 18), { p: [x, y], a: f.id }); else if (n <= 3) { dice(`${yo} mete la mano donde no debe. ¡Ay!`); aplica(f.id, d1(4)); } else dice(`${yo} registra ${c[0]} y no encuentra nada.`); }
     } else if (a === 'golpea' && c[1]) {
-      const d = (e.d || 0) + n; if (d >= c[1]) rompe(x, y, k, f); else { pone(x, y, { d }); dice(`${yo} golpea ${c[0]}. ${d > c[1] / 2 ? 'Está a punto de romperse.' : 'Aguanta.'}`); }
-    } else if (a === 'quema' && c[2]) { if (e.q) return; pone(x, y, { q: k === 'hierba' ? 2 : 3 }); dice(`${yo} prende fuego: arde ${c[0]}. ¡Apartaos!`); }
+      const d = (e.d || 0) + n; suceso('@fis', '', { k: 'golpe', p: [x, y] }); if (d >= c[1]) rompe(x, y, k, f); else { pone(x, y, { d }); dice(`${yo} golpea ${c[0]}. ${d > c[1] / 2 ? 'Está a punto de romperse.' : 'Aguanta.'}`); }
+    } else if (a === 'quema' && c[2]) { if (e.q) return; if (llueve() && k !== 'barril') dice(`${yo} intenta prender ${c[0]}, pero con esta lluvia no hay manera.`); else { prende(x, y); dice(k === 'barril' ? `${yo} prende el barril. ¡Corred, que eso explota!` : `${yo} prende fuego: arde ${c[0]}. ¡Apartaos!`); } }
+    else if (a === 'empuja') F().empujaCosa(f, x, y, n);
     else if (a === 'usa' && c[4]) usa(f, x, y, k, c, yo);
     guarda();
   }
@@ -64,53 +84,74 @@ window.ENTORNO = K => {
       toca() { if (!una) return dice('Ya no brilla.'); pone(x, y, { u: 1 }); if (d1(2) === 1) { V.pone(f, 'bendecido', 3); dice(`${yo} la toca y siente una fuerza antigua.`); } else { dice(`${yo} la toca y salta una chispa enorme.`); aplica(f.id, d1(6)); V.pone(f, 'aturdido', 1); } },
     })[c[4][0]]?.();
   }
-  function arde() { // un rato de fuego: quema a quien esté encima o pegado, se extiende y consume
-    const cs = Object.entries(J.s.cosas || {}).filter(([, e]) => e.q > 0 && !e.r); if (!cs.length || !jefe()) return;
-    let hay = cs.length;
-    for (const [q, e] of cs) {
-      const [x, y] = q.split(',').map(Number), k = que(x, y), solido = k !== 'hierba' && !/^alfombra/.test(k || '');
+  function arde() { // un rato de fuego: quema a quien esté encima o pegado, se extiende y consume. El hielo se va derritiendo
+    if (!jefe()) return; let hay = 0, toca = false;
+    for (const [k, v] of Object.entries(J.s.cosas?.$p || {})) if (v.n) { toca = true; const [x, y] = k.split(',').map(Number); if (v.n > 1) ponSuelo(x, y, { ...v, n: v.n - 1 }); else { ponSuelo(x, y, null); for (const f of todas()) if (!caido(f) && celdasDe(f).every(([a, b]) => P()?.g[b]?.[a] === 'a') && lejos(f, { xy: [x, y] }) < 1) { V.pone(f, 'mojado', 4); dice(`El hielo cede bajo ${datos(f).n}.`); } } }
+    const cs = [...delMapa(), ...sueltas().map(o => [o.x, o.y, o])].filter(c => c[2].q > 0 && !c[2].r), agua = llueve(); hay = cs.length;
+    for (const [x, y] of cs) {
+      if (!arde1(x, y)) continue; toca = true; const e = como(x, y), k = que(x, y), solido = k !== 'hierba' && !/^alfombra/.test(k || '');
+      if (k === 'barril' && e.q < 3 && !agua) { F().explota(x, y, suelta(x, y)); continue; }
       for (const f of todas()) if (visible(f) && !caido(f) && lejos(f, { xy: [x, y] }) <= (solido ? 1 : 0)) aplica(f.id, d1(solido ? 4 : 6));
-      for (let b = y - 1; b <= y + 1; b++) for (let a = x - 1; a <= x + 1; a++) { const z = que(a, b), [m, n] = ancla(a, b); if (hay < 14 && z && COSAS[z][2] && !como(m, n).q && Math.random() < (z === 'hierba' ? .12 : .3)) { pone(m, n, { q: z === 'hierba' ? 2 : 3 }); hay++; } }
-      pone(x, y, e.q > 1 ? { q: e.q - 1 } : { q: 0, r: 1, c: 1 });
+      if (!agua) for (let b = y - 1; b <= y + 1; b++) for (let a = x - 1; a <= x + 1; a++) { const z = que(a, b); if (hay < 14 && z && COSAS[z][2] && Math.random() < (z === 'hierba' ? .12 : .3) && prende(a, b)) hay++; }
+      if (agua) { pone(x, y, { q: 0 }); continue; }
+      if (e.q > 1) pone(x, y, { q: e.q - 1 }); else { const o = suelta(x, y); if (o) quita(o, true); else { pone(x, y, { q: 0, r: 1, c: 1 }); if (k === 'arbol' && Math.random() < .35) F().derrumba(x, y, k); } }
     }
-    guarda();
+    if (J.s.tiempo === 'tormenta' && P()?.p.arb && Math.random() < .07) { const xs = []; P().g0.forEach((r, y) => r.forEach((q, x) => { if (q === 't' && que(x, y)) xs.push([x, y]); })); const r = azar1(xs); if (r) { toca = true; suceso('@fis', '', { k: 'rayo', p: r }); dice('Un rayo parte un árbol en dos.'); rompe(...r, 'arbol'); } }
+    if (toca) guarda();
   }
-  setInterval(() => { if (J.abierta && jefe() && J.s?.fase === 'juego' && !J.s.turno) arde(); }, 7000); // sin turnos, el fuego va con el reloj
+  let ratos = 0;
+  setInterval(() => { if (!(J.abierta && jefe() && J.s?.fase === 'juego' && !J.s.turno)) return; arde(); if (++ratos % 2) return; let hay = false; for (const f of todas()) if (Object.keys(f.est || {}).length) { V.empiezaTurno(f); hay = true; } if (hay) guarda(); }, 7000); // sin turnos, el fuego y los estados van con el reloj
 
   // ------------------------------------------------------------ cómo se ve
+  const LUZ = /^(farol|hoguera|chimenea|cristal|trono|altar|runa|caldero)$/, parches = new Map();
+  function parche(x, y, faltan, r) { // ese trozo del mapa, dibujado sin lo que ya no está
+    const cerca1 = [...faltan].filter(k => { const [a, b] = k.split(',').map(Number); return Math.abs(a - x) <= r + 3 && Math.abs(b - y) <= r + 3; }).sort(), k = [J.s.fondo, x, y, ...cerca1].join('|');
+    if (!parches.has(k)) { if (parches.size > 80) parches.clear(); const c = TABLEROS.dibuja(J.s.fondo, TABLEROS.escala(), { ventana: [x - r, y - r, 2 * r + 2, 2 * r + 1], faltan }); c.dataset.p = k; parches.set(k, c); } return parches.get(k);
+  }
+  const pon1 = (caja, k, nuevo) => { let e = caja.querySelector(`[data-k="${k}"]`); if (!e) { e = nuevo(); e.dataset.k = k; caja.append(e); } e.vale = true; return e; };
   function pinta() {
     const t = $('.j-tab'); if (!t) return;
-    let e = $('.j-entorno', t); if (!e) { e = document.createElement('div'); e.className = 'j-entorno'; $('.j-cosas', t).after(e); }
-    const html = Object.entries(J.s.cosas || {}).map(([q, c]) => { const [x, y] = q.split(',').map(Number); if (!(c.r || c.q || c.d) || !V.conocido(x, y)) return ''; const g = P()?.g0[y]?.[x], st = `style="--x:${x};--y:${y};--s:${TABLEROS.suelo(J.s.fondo)}"`; return c.r ? `<i class="roto ${g === 't' ? 'arbol' : P()?.cosas.some(z => z[1] === x && z[2] === y && /^(mesa|carro|tienda|puesto|hoguera)$/.test(z[0])) ? 'ancho' : ''} ${c.c ? 'ceniza' : ''}" ${st}></i>` : c.q ? `<i class="arde" ${st}><b>🔥</b><b>🔥</b></i>` : `<i class="grieta" ${st}></i>`; }).join('');
-    if (e.dataset.ya !== html) { e.dataset.ya = html; e.innerHTML = html; }
+    let e = $('.j-entorno', t); if (!e) { e = document.createElement('div'); e.className = 'j-entorno'; e.innerHTML = '<div></div><div></div>'; $('.j-cosas', t).before(e); ult = ''; }
+    const c = J.s.cosas || {}, firma = J.s.fondo + JSON.stringify(c); if (firma === ult) return; ult = firma; if (e.dataset.m !== J.s.fondo) { e.dataset.m = J.s.fondo; e.innerHTML = '<div></div><div></div>'; }
+    const [abajo, arriba] = e.children; for (const x of [...abajo.children, ...arriba.children]) x.vale = false;
+    const pos = (x, a, b) => { x.style.setProperty('--x', a); x.style.setProperty('--y', b); return x; }, i1 = clase => { const x = document.createElement('i'); x.className = clase; return x; };
+    const ido = P() ? delMapa().filter(z => z[2].r && P().g0[z[1]]?.[z[0]] !== '.' || z[2].r && P().cosas.some(q => q[1] === z[0] && q[2] === z[1])) : [], faltan = new Set(ido.map(z => clave(z[0], z[1])));
+    for (const [x, y] of ido) { const k = P().cosas.find(q => q[1] === x && q[2] === y)?.[0], r = LUZ.test(k || '') ? 4 : 1, im = parche(x, y, faltan, r), d = pon1(abajo, `p${x},${y}`, () => i1('parche')); if (d.dataset.de !== im.dataset.p) { d.dataset.de = im.dataset.p; const z = im.cloneNode(); z.getContext('2d').drawImage(im, 0, 0); d.replaceChildren(z); } pos(d, x - r, y - r); d.style.setProperty('--w', 2 * r + 2); d.style.setProperty('--h', 2 * r + 1); }
+    for (const [k, v] of Object.entries(c.$p || {})) { const [x, y] = k.split(',').map(Number), d = pon1(arriba, 's' + k, () => i1('suelo1')); d.className = 'suelo1 s-' + v.c; if (v.c === 'piedra' && !d.firstChild) d.innerHTML = `<img src="${TABLEROS.pieza(J.s.fondo, 'roca')}" alt="">`; pos(d, x, y); }
+    for (const [n, v] of (c.$c || []).entries()) { const d = pon1(arriba, `c${v.x},${v.y},${v.k}`, () => i1('caido1')); d.className = 'caido1 c-' + v.k; pos(d, v.x, v.y); d.style.setProperty('--n', v.n); d.style.setProperty('--g', Math.atan2(v.dy, v.dx) + 'rad'); d.style.setProperty('--f', Math.hypot(v.dx, v.dy)); }
+    for (const [x, y, v] of delMapa()) { if (v.r && !v.v) pos(pon1(arriba, `r${x},${y}`, () => i1(`roto ${v.c ? 'ceniza' : ''} ${P()?.g0[y]?.[x] === 't' ? 'arbol' : ''}`)), x, y); else if (!v.r && v.d && !v.q) pos(pon1(arriba, `g${x},${y}`, () => i1('grieta')), x, y); if (v.q > 0 && !v.r) pos(pon1(arriba, `q${x},${y}`, () => { const d = i1('arde'); d.innerHTML = '<b>🔥</b><b>🔥</b>'; return d; }), x, y); }
+    for (const o of c.$s || []) { const d = pon1(arriba, 'o' + o.id, () => { const d1 = i1('suelta'); d1.innerHTML = `<img src="${TABLEROS.pieza(J.s.fondo, o.k)}" alt=""><u></u>`; return d1; }), antes = d.style.getPropertyValue('--x'); if (antes !== '' && ['barril', 'roca', 'tronco'].includes(o.k)) { d.giro = (d.giro || 0) + (o.x - antes + (o.y - d.style.getPropertyValue('--y'))) * 130; d.firstChild.style.transform = `rotate(${d.giro}deg)`; } pos(d, o.x, o.y); d.lastChild.textContent = o.q > 0 ? '🔥' : ''; }
+    for (const x of [...abajo.children, ...arriba.children]) if (!x.vale) x.remove();
   }
+  let ult = '';
   function anima(que1, d, ev) {
     if (que1 !== '@toca') return false;
     const f = ficha1(d.i); if (!f || !Array.isArray(d.p)) return true;
-    const q = K.medio({ xy: d.p }), t = { busca: 'Busca', golpea: 'Golpea', quema: 'Prende fuego', usa: 'Usa algo' }[d.a] || 'Toca algo';
+    const q = K.medio({ xy: d.p }), t = { busca: 'Busca', golpea: 'Golpea', quema: 'Prende fuego', usa: 'Usa algo', empuja: 'Empuja' }[d.a] || 'Toca algo';
     K.dadoDe(datos(f).n, ev.n || '✦', t); K.chispas(q, { quema: '#ff7a2f', busca: '#ffd479', golpea: '#d9c9a8' }[d.a] || '#9fd8ff', 12); if (d.a === 'golpea') { suena('golpe'); K.tiembla(false); } return true;
   }
   const elDe = (x, y) => { const fs = J.s.fs.filter(f => !caido(f) && (jefe() || lleva(f.id)) && lejos(f, { xy: [x, y] }) <= 1); return fs.find(f => f.id === J.elegida) || fs.find(f => f.t === 'h' && mio(f.id)) || fs.find(f => f.t === 'h'); };
   function menu(f, k, x, y) {
     const c = COSAS[k], e = como(x, y), dt = { i: f.id, x, y };
-    capa(h`<p>${datos(f).n} está al lado ${('de ' + c[0]).replace(/^de el /, 'del ')}.${J.s.turno ? ' En combate, una vez por turno.' : ''}</p><div class="opciones">${c[3] && opcion('en_hace', 'buscar', 'Buscar', e.b ? 'Ya está registrado' : 'A ver si hay algo escondido', { ...dt, q: 'busca' })}${c[4] && opcion('en_hace', 'mano', c[4][1], '', { ...dt, q: 'usa' })}${c[1] > 0 && opcion('en_hace', 'espada', 'Golpear hasta romper', c[1] > 20 ? 'Es muy duro' : 'Si se rompe, se puede pasar', { ...dt, q: 'golpea' })}${c[2] && !e.q && opcion('en_hace', 'fuego', 'Quemar', 'El fuego se extiende y hace daño a quien esté al lado', { ...dt, q: 'quema' })}</div>`, { titulo: may(c[0]), clase: 'chica' });
+    capa(h`<p>${datos(f).n} está al lado ${('de ' + c[0]).replace(/^de el /, 'del ')}.${J.s.turno ? ' En combate, una vez por turno.' : ''}</p><div class="opciones">${c[3] && opcion('en_hace', 'buscar', 'Buscar', e.b ? 'Ya está registrado' : 'A ver si hay algo escondido', { ...dt, q: 'busca' })}${c[4] && opcion('en_hace', 'mano', c[4][1], '', { ...dt, q: 'usa' })}${F().PESO[k] && opcion('en_hace', 'empuja', 'Empujar', { barril: 'Rueda, y cuesta abajo no para', roca: 'Pesa, pero si rueda arrasa', tronco: 'Pesa, pero si rueda arrasa' }[k] || (F().PESO[k] > 1 ? 'Pesa bastante' : 'Lo apartas un cuadro'), { ...dt, q: 'empuja' })}${F().LANZA.includes(k) && opcion('en_lanza', 'salto', 'Lanzárselo a alguien', e.q && k === 'barril' ? '¡Está ardiendo! Explotará al caer' : 'Hasta 12 metros', { ...dt, k })}${c[1] > 0 && opcion('en_hace', 'espada', 'Golpear hasta romper', F().CAE[k] ? 'Al romperse, cae hacia el otro lado' : c[1] > 20 ? 'Es muy duro' : 'Si se rompe, se puede pasar', { ...dt, q: 'golpea' })}${c[2] && !e.q && opcion('en_hace', 'fuego', 'Quemar', k === 'barril' ? 'Explota al poco rato y lanza a todos por los aires' : 'El fuego se extiende y hace daño a quien esté al lado', { ...dt, q: 'quema' })}</div>`, { titulo: may(c[0]), clase: 'chica' });
   }
   function tocado(x, y) { // se ha tocado un cuadro del mapa. Devuelve true si era algo con lo que hacer cosas
     const k = que(x, y); if (!k || k === 'hierba' || k === 'agua' && J.modo || !V.conocido(x, y)) return false;
-    const [a, b] = ancla(x, y), f = elDe(x, y); if (!f) { aviso(`Es ${COSAS[k][0]}. Acércate para usarlo.`); return true; }
+    const [a, b] = ancla1(x, y), f = elDe(x, y); if (!f) { aviso(`Es ${COSAS[k][0]}. Acércate para usarlo.`); return true; }
     menu(f, k, a, b); return true;
   }
   const A = {
     en_mira() { const f = ficha1(J.elegida); if (!f) return; const xs = cerca(f); if (!xs.length) return aviso('No hay nada que tocar aquí al lado. Acércate a un árbol, un mueble o lo que veas.'); if (xs.length === 1) return menu(f, ...xs[0]); capa(h`<div class="opciones">${xs.map(([k, x, y]) => opcion('en_cosa', 'mano', may(COSAS[k][0].replace(/^(el|la|los) /, '')), como(x, y).q ? 'Está ardiendo' : como(x, y).d ? 'Tiene golpes' : '', { i: f.id, k, x, y }))}</div>`, { titulo: '¿Qué tocas?', clase: 'chica' }); },
     en_cosa(d) { cierraTodo(); const f = ficha1(d.i); if (f && que(+d.x, +d.y) === d.k) menu(f, d.k, +d.x, +d.y); },
+    en_lanza(d) { cierraTodo(); J.modo = { que: 'lanza', id: d.i, o: [+d.x, +d.y], k: d.k }; K.pinta1(); },
     async en_hace(d) {
       const f = ficha1(d.i), t = J.s.turno, x = +d.x, y = +d.y; cierraTodo(); if (!f) return;
-      if (t && f.t === 'h' && (K.suTurno() !== f.id || t.toca?.[f.id] === t.ronda)) return aviso(K.suTurno() !== f.id ? 'Espera a su turno.' : 'Este turno ya ha tocado algo.');
-      const fu = f.t === 'h' ? Math.max(0, +(K.fuerza(f.id)) || 0) : 3, n = d.q === 'busca' ? tirar('1d20+' + (f.t === 'h' ? 2 : 0)).total : d.q === 'golpea' ? tirar(`1d8+${fu}`).total : 0;
+      if (t && (f.t === 'h' || f.amo) && (K.suTurno() !== f.id || t.toca?.[f.id] === t.ronda)) return aviso(K.suTurno() !== f.id ? 'Espera a su turno.' : 'Este turno ya ha tocado algo.');
+      const fu = f.t === 'h' ? Math.max(0, +(K.fuerza(f.id)) || 0) : 3, n = d.q === 'busca' ? tirar('1d20+' + (f.t === 'h' ? 2 : 0)).total : d.q === 'golpea' ? tirar(`1d8+${fu}`).total : d.q === 'empuja' ? tirar(`1d20+${fu}`).total : 0;
       await suceso('@toca', '', { i: f.id, p: [x, y], a: d.q }, n);
     },
   };
   const cumple = (que1, d, ev, suya) => { if (que1 !== '@toca') return false; const f = ficha1(d.i); if (f && suya(d.i) && Array.isArray(d.p)) hace(f, +d.p[0], +d.p[1], d.a, entre(+ev.n || 0, 0, 40)); return true; };
   const boton1 = f => (jefe() || lleva(f.id)) && !caido(f) && cerca(f).length > 0 && accion('en_mira', 'mano', 'Interactuar');
-  return { A, cumple, anima, pinta, aplicaMapa, tocado, boton: boton1, arde };
+  return { A, cumple, anima, pinta, aplicaMapa, tocado, boton: boton1, arde, dice, may, COSAS, que, pone, suelta1, mueve, quita, suelo, ponSuelo, ponCaido, arde1, apaga, prende, dana };
 };

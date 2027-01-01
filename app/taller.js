@@ -3,8 +3,8 @@
 window.TALLER = K => {
   const { J, T, D, N, nuevoId, suceso } = K, W = TABLEROS.W, H = TABLEROS.H;
   // ------------------------------------------------------------ dibujar un mapa
-  const PINCELES = [['.', 'Suelo', '#0000'], ['#', 'Muro', '#1c1a1f'], [':', 'Camino', '#c9a86a99'], ['a', 'Agua', ''], ['t', 'Árbol', '#2f6a35'], ['P', 'Puerta', '#9a5a24'], ['C', 'Cofre', '#e0a93a'], ['T', 'Trampa', '#d8402c'], ['M', 'Mesa', '#a87444'], ['L', 'Columna', '#c8c4ba'], ['H', 'Hoguera', '#ff8a2c'], ['E', 'Estatua', '#8a96a4']];
-  const SIGNO = { t: '♣', P: '▥', C: '◆', T: '!', M: 'M', L: '●', H: '▲', E: '♟' };
+  const PINCELES = [['.', 'Suelo', '#0000'], ['#', 'Muro', '#1c1a1f'], [':', 'Camino', '#c9a86a99'], ['a', 'Agua', ''], ['t', 'Árbol', '#2f6a35'], ['P', 'Puerta', '#9a5a24'], ['C', 'Cofre', '#e0a93a'], ['T', 'Trampa', '#d8402c'], ['M', 'Mesa', '#a87444'], ['L', 'Columna', '#c8c4ba'], ['H', 'Hoguera', '#ff8a2c'], ['E', 'Estatua', '#8a96a4'], ['h', 'Loma', '#9a8a4a'], ['j', 'Cima', '#c8b46a']];
+  const SIGNO = { t: '♣', P: '▥', C: '◆', T: '!', M: 'M', L: '●', H: '▲', E: '♟', h: '1', j: '2' };
   const O = { g: null, tema: 'pradera', pincel: '#', ancho: 1, l: 22, atras: [], n: '', k: '' };
   const vacio1 = () => Array.from({ length: H }, () => Array(W).fill('.'));
   const guardaPaso = () => { O.atras.push(O.g.map(r => r.join('')).join('')); if (O.atras.length > 40) O.atras.shift(); };
@@ -13,6 +13,7 @@ window.TALLER = K => {
     const p = TABLEROS.plano(J.s?.fondo); if (!p) return vacio1();
     const g = p.g.map(r => r.map(c => c === '=' ? ':' : c === 'c' ? '#' : c === 'o' ? '.' : c)), DE = { cofre: 'C', tesoro: 'C', mesa: 'M', columna: 'L', hoguera: 'H', estatua: 'E' };
     for (const [q, x, y] of p.cosas) if (DE[q] && g[y]?.[x]) g[y][x] = DE[q];
+    p.h.forEach((r, y) => r.forEach((v, x) => { if (v && g[y][x] === '.') g[y][x] = v > 1 ? 'j' : 'h'; }));
     for (const c of p.puertas) for (const [x, y] of c) g[y][x] = 'P';
     return g;
   }
@@ -25,7 +26,7 @@ window.TALLER = K => {
   }
   function pintaTodo() { const e = $('#taller canvas'); if (!e) return; const r = Math.min(2, devicePixelRatio || 1); e.width = W * O.l * r; e.height = H * O.l * r; e.style.width = W * O.l + 'px'; const c = e.getContext('2d'); c.scale(r, r); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) celda(c, x, y); O.c = c; }
   function pon(x, y, q = O.pincel) { if (x < 0 || y < 0 || x >= W || y >= H || O.g[y][x] === q) return; O.g[y][x] = q; celda(O.c, x, y); }
-  const brocha = (x, y) => { const n = /[.#:at]/.test(O.pincel) ? O.ancho : 1, m = Math.floor((n - 1) / 2); for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) pon(x - m + a, y - m + b); };
+  const brocha = (x, y) => { const n = /[.#:athj]/.test(O.pincel) ? O.ancho : 1, m = Math.floor((n - 1) / 2); for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) pon(x - m + a, y - m + b); };
   function linea([x0, y0], [x1, y1]) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) brocha(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n)); }
   function abre(m) {
     cierraTodo(); $('#taller')?.remove();

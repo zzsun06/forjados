@@ -27,7 +27,7 @@ window.ZONAS = K => {
   // en el aparato de quien dirige: tira las salvaciones, y él puede cambiar el resultado antes de aplicarlo
   function cumple(ev, d) {
     const a = ficha1(d.de), z = d.z; if (!a || !Array.isArray(d.p) || !Array.isArray(z) || !['cono', 'linea', 'cubo', 'radio'].includes(z[0])) return;
-    const xs = pilla([z[0], entre(+z[1] || 1, 1, 24)], a.xy, d.p.map(Number)); if (!xs.length) return;
+    const z1 = [z[0], entre(+z[1] || 1, 1, 24)], p1 = d.p.map(Number), xs = pilla(z1, a.xy, p1); if (d.e) setTimeout(() => { if (!J.s) return; K.alMapa(d.e, celdas(z1, a.xy, p1), z[0] === 'radio' ? p1 : a.xy); guarda(); }, 900); /* el hechizo también toca el mapa */ if (!xs.length) return;
     const tira = {}; for (const f of xs) { const n = 1 + Math.floor(Math.random() * 20) + (f.t === 'h' ? Math.max(0, +K.heroeDe(f.id)?.x.ini || 0) : +J.m.pers[f.id]?.ini || 0); tira[f.id] = [n, !!d.cd && n >= d.cd]; }
     J.porver.push({ n: Math.max(0, +d.n || 0), cd: +d.cd || 0, e: d.e, mitad: d.m, nombre: ev.x, quien: datos(a).n, de: d.de, xs: xs.map(f => f.id), tira, est: V.HECHIZO.find(y => y[0].test(ev.x))?.[1] }); if (!$('.capa')) K.resuelve();
   }

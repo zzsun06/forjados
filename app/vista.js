@@ -27,7 +27,8 @@ window.VISTA = K => {
   function dice(m) {
     if (!m.a) return 'Arrastra de un cuadro a otro para medir.'; if (!m.b) return 'Toca hasta dónde quieres medir, o arrastra de un sitio a otro.';
     const n = largo(m), f = ficha1(J.elegida), xs = f && f.xy.join() === m.a.join() && n ? alcances(f) : [], si = xs.filter(y => y[1] >= n * 1.5).map(y => y[0]), no = xs.filter(y => y[1] < n * 1.5).map(y => y[0]), lista = ys => ys.slice(0, 4).join(', ') + (ys.length > 4 ? ` y ${ys.length - 4} más` : '');
-    return h`<b>${metros(n)}</b>${si.length > 0 && ` Llega: ${lista(si)}.`}${no.length > 0 && ` No llega: ${lista(no)}.`}`;
+    const sube = TABLEROS.alto(J.s.fondo, ...m.b) - TABLEROS.alto(J.s.fondo, ...m.a);
+    return h`<b>${metros(n)}</b>${sube ? ` Está ${Math.abs(sube) * 1.5} m más ${sube > 0 ? 'alto' : 'bajo'}.`.replace('.5', ',5') : ''}${si.length > 0 && ` Llega: ${lista(si)}.`}${no.length > 0 && ` No llega: ${lista(no)}.`}`;
   }
   const linea = m => { if (!m.a) return ''; const [x, y] = m.a, [c, d] = m.b || m.a; return h`<svg class="j-regla" viewBox="0 0 ${J.s.cols} ${J.s.filas}" aria-hidden="true"><line x1="${x + .5}" y1="${y + .5}" x2="${c + .5}" y2="${d + .5}"/><circle cx="${x + .5}" cy="${y + .5}" r=".2"/><circle cx="${c + .5}" cy="${d + .5}" r=".2"/></svg>${m.b && h`<b class="j-metros" style="--x:${c};--y:${d}">${metros(largo(m))}</b>`}`.t; };
   function monta(e) {

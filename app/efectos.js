@@ -45,7 +45,7 @@ window.SECUELAS = K => {
   function luces() {
     const xs = [], p = TABLEROS.plano(J.s.fondo); if (p) for (const [k, x, y] of p.cosas) if (LAMPARA[k] && !J.s.cosas?.[`${x},${y}`]?.r && !V.bajoTecho(x, y)) xs.push([x + .5, y + .5, ...LAMPARA[k]]);
     for (const z of zonas()) if (z.k === 'luz' || z.k === 'fuego' || z.k === 'espiritus') { const f = z.sg && ficha1(z.sg), c = f ? f.xy : z.p; if (c) xs.push([c[0] + .5, c[1] + .5, (z.rr || 4) + (z.k === 'luz' ? 0 : 2), z.c || CLASES[z.k].c]); }
-    for (const f of todas()) if (visible(f) && !caido(f) && (V.tiene(f, 'antorcha') || V.tiene(f, 'en llamas'))) xs.push([f.xy[0] + .5, f.xy[1] + .5, 5, '#ffb45a']);
+    for (const f of todas()) if (!f.fuera && !caido(f) && (V.tiene(f, 'antorcha') || V.tiene(f, 'en llamas'))) xs.push([f.xy[0] + .5, f.xy[1] + .5, 5, '#ffb45a']);
     for (const [k, v] of Object.entries(J.s.cosas || {})) if (k[0] !== '$' && v.q > 0 && !v.r) { const [x, y] = k.split(',').map(Number); xs.push([x + .5, y + .5, 3, '#ff8a3a']); } for (const [o] of portales().map(o => [o])) for (const q of [o.a, o.b]) xs.push([q[0] + .5, q[1] + .5, 2, o.c]); return xs;
   }
   const claveLuz = () => luces().map(l => l.join()).join(';'), deNoche = () => J.s.hora === 'noche';

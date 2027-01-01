@@ -69,7 +69,7 @@ function rodar(caja, dados, hecho) {
     pintaDado(p.svg.firstChild, p, mult(p.fin, vuelta(p.eje, p.a * r)));
     p.svg.style.transform = x < 1 ? `translate(${((i % 2 ? 190 : -190) * r).toFixed(1)}px, ${(-Math.abs(Math.cos(x * 8)) * 90 * (1 - x) ** 1.4).toFixed(1)}px)` : '';
   });
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { pon(1e6); return fin(); }
+  if (sinMover()) { pon(1e6); return fin(); }
   const t0 = performance.now(), total = Math.max(...ps.map(p => p.t));
   let ya;
   const acaba = () => { if (ya) return; ya = true; pon(1e6); fin(); };

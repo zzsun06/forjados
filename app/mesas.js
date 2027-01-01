@@ -197,7 +197,7 @@ window.MESAS = (() => {
       async mz_crear(d) {
         const c = campana(d.id), k = Array.from(crypto.getRandomValues(new Uint8Array(8)), n => LETRAS[n % 32]).join('');
         await f.setDoc(M1(k), { nombre: c.nombre.slice(0, 120), camp: c.id, jefe: yo.uid, quien: quienSoy(), miembros: [yo.uid], nivel: 0, cuando: f.serverTimestamp() });
-        ve('z-' + k);
+        if (S.ruta[0] === 'm') location.replace('#z-' + k); else ve('z-' + k); // desde la pantalla del máster es cambiar de pestaña: «atrás» sale de ella
       },
       mz_entrar() { cierraTodo(); capa(campo('Código', entrada('codigo', '', 'maxlength="12" autocapitalize="characters" placeholder="ABCD2345"')), { titulo: 'Entrar en una partida', clase: 'chica', pie: h`${boton('cerrar', '', 'Cancelar', 'suave')}${boton('mz_entrar_ok', 'ok', 'Entrar')}` }); },
       async mz_entrar_ok(d, b) {

@@ -1,7 +1,7 @@
 'use strict';
 // Lo vistoso del tablero: partículas en los golpes, el sonido de cada sitio y el selector de personajes y enemigos.
 window.VIVEZA = K => {
-  const { J, V, ficha1, datos, mio, jefe, caido, heroeDe } = K, quieto = matchMedia('(prefers-reduced-motion: reduce)'), T2 = Math.PI * 2;
+  const { J, V, ficha1, datos, mio, jefe, caido, heroeDe } = K, quieto = { get matches() { return sinMover(); } }, T2 = Math.PI * 2;
   const az = (a, b) => a + Math.random() * (b - a), una1 = xs => xs[Math.floor(Math.random() * xs.length)];
   // ------------------------------------------------------------ partículas: un lienzo del tamaño de la pantalla que solo trabaja cuando hay algo
   const P = { xs: [], c: null, va: 0, t: 0 };

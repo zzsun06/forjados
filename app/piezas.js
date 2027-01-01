@@ -19,6 +19,11 @@ const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 const boton = (a, icono, texto, clase = '', datos = {}) => h`<button type="button" class="bt ${clase}" data-a="${a}" ${Object.entries(datos).map(([k, v]) => h`data-${k}="${v}" `)}>${icono && ico(icono)}<span>${texto}</span></button>`;
 const vacio = (titulo, texto, ...bts) => h`<div class="vacio">${new Html(dado('?', 20, 'grande'))}<h3>${titulo}</h3><p>${texto}</p><div class="fila centro">${bts}</div></div>`;
 
+// cómo se ve en este aparato: el tamaño de la letra y si se mueven las cosas
+const sinMover = () => localStorage['forjados-quieto'] === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+function poneVista() { const d = document.documentElement, z = { grande: '1.12', enorme: '1.25' }[localStorage['forjados-letra']]; d.style.setProperty('--letra', z || '1'); d.classList.toggle('letra', !!z); d.classList.toggle('quieto', localStorage['forjados-quieto'] === '1'); }
+poneVista();
+
 let espera;
 function aviso(t, malo, bt) {
   const e = $('#aviso');

@@ -68,7 +68,7 @@ window.GRUPO = K => {
   const debeSubir = f => { const n = D().mesa(J.c)?.nivel || 0; return f?.t === 'h' && mio(f.id) && heroe(f.id) && heroe(f.id).nivel < n; };
   const accion = (a, i, t, d = {}, c = '') => h`<button type="button" class="j-a ${c}" data-a="${a}" ${Object.entries(d).map(([k, v]) => h`data-${k}="${v}" `)}>${ico(i)}<span>${t}</span></button>`;
   const deTodos = f => h`${debeSubir(f) && accion('pt_subeme', 'subir', 'Subir de nivel', {}, 'ya')}${f.t !== 'h' && genero(f) && !caido(f) && accion('pt_compra', 'llevar', 'Tienda', {}, 'ya')}`;
-  const deMaster = f => h`${f.k === 'enemigo' && !caido(f) && accion('pt_jefe', 'master', f.jefe ? 'Es el jefe' : 'Hacer jefe', {}, f.jefe ? 'puesta' : '')}${f.t !== 'h' && f.k !== 'enemigo' && accion('pt_tienda', 'llevar', genero(f) ? 'Cambiar tienda' : 'Poner tienda')}`;
+  const deMaster = f => h`${f.k === 'enemigo' && !caido(f) && accion('pt_jefe', 'master', f.jefe ? 'Es el jefe' : 'Hacer jefe', {}, f.jefe ? 'puesta' : '')}${f.t !== 'h' && !f.amo && f.k !== 'enemigo' && accion('pt_tienda', 'llevar', genero(f) ? 'Cambiar tienda' : 'Poner tienda')}`;
   const barra = () => h`${accion('pt_nivel', 'subir', 'Subir al grupo')}${accion('pt_descanso', 'fuego', 'Descansar')}`;
 
   function verTienda(t, h1) {

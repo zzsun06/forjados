@@ -5,7 +5,7 @@
 // del máster los cumple. Lo que le pasa a un héroe (daño, curas, regalos) se le deja en «buzon» y lo recoge su jugador.
 window.PARTIDA = (() => {
   const J = { c: null, s: null, m: null, abierta: false, salida: '', elegida: '', modo: null, turno: '', grupo: 0, l: 0, vistos: null, ocupado: {}, porver: [], fichas: {}, antes: {}, recoge: Promise.resolve(), dicho: '', oido: 0 };
-  const D = () => MESAS.dentro, T = () => D().T, x1 = () => D().mesa(J.c), jefe = () => !!J.c && D().dirijo(x1());
+  const D = () => MESAS.dentro, T = () => D().T, x1 = () => D().mesa(J.c), jefe = () => !J.tele && !!J.c && D().dirijo(x1()); // en el modo tele solo se mira, aunque sea la cuenta de quien dirige
   const nuevoId = () => Math.random().toString(36).slice(2, 8), entre = (n, a, b) => Math.max(a, Math.min(b, n)), espera1 = ms => new Promise(s => setTimeout(s, ms));
   const lee1 = t => { try { return JSON.parse(t); } catch { return null; } };
   const ELEMENTOS = { fuego: '#ff7a2f', frío: '#7fd8ff', relámpago: '#ffe45c', trueno: '#b9a6ff', ácido: '#a6e34a', veneno: '#7fcf4a', necrótico: '#8a6bd8', radiante: '#ffe9a0', psíquico: '#ff8ad8', fuerza: '#9fb4ff', cura: '#7ff0a0' };
@@ -15,7 +15,7 @@ window.PARTIDA = (() => {
   const FONDOS = [['bosque', 'Bosque'], ['camino', 'Camino y río'], ['mazmorra', 'Mazmorra'], ['cueva', 'Cueva'], ['taberna', 'Taberna'], ['nieve', 'Nieve']];
 
   // ------------------------------------------------------------ quién es cada ficha
-  const heroeDe = id => T().heroes.find(y => y.id === id), mio = id => heroeDe(id)?.de === D().yo.uid;
+  const heroeDe = id => T().heroes.find(y => y.id === id), mio = id => !J.tele && heroeDe(id)?.de === D().yo.uid;
   const ficha1 = id => J.s?.fs.find(f => f.id === id) || (jefe() ? J.m?.ocultas.find(f => f.id === id) : null);
   const manda = () => jefe() && !J.mira; // «mira»: quien dirige está viendo el tablero como un jugador
   const todas = () => [...(J.s?.fs || []), ...(manda() && J.m ? J.m.ocultas.map(f => ({ ...f, oculta: true })) : [])];
@@ -69,9 +69,40 @@ window.PARTIDA = (() => {
   }
   const suceso = (t, x, d, n = 0) => { if (/^@(mueve|ataque|magia|fin|corre)/.test(t)) espera2(); const { f, MC, yo, quienSoy } = D(); return f.addDoc(MC(J.c, 'tiradas'), { de: yo.uid, quien: quienSoy(), t: t.slice(0, 80), n: Math.round(n) || 0, d: (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 200), x: String(x || '').slice(0, 120), cuando: f.serverTimestamp() }); };
   let luego;
+  // ------------------------------------------------------------ deshacer, para quien dirige
+  // Antes de cada cambio se guarda cómo estaba el tablero. Lo que ya se ha dado (bolsas, cofres, tiendas, misiones) no se toca,
+  // y un cambio de mapa empieza de cero. La vida de cada héroe está en el aparato de su jugador: se le manda la diferencia
+  const ATRAS = { s: ['fs', 'turno', 'niebla', 'visto', 'puertas', 'cuenta'], m: ['pers', 'ocultas', 'trampas'] };
+  const heridas = ya => (J.s.buzon || []).filter(b => (b.que === 'dano' || b.que === 'cura') && !ya?.has(b.id));
+  const copia1 = () => ({ s: Object.fromEntries(ATRAS.s.map(k => [k, J.s[k] ?? null])), m: Object.fromEntries(ATRAS.m.map(k => [k, J.m[k] ?? null])) });
+  function pgDe(id, bz) { // su vida contando lo que tiene pendiente de recoger
+    const x = heroeDe(id)?.x; if (!x) return null;
+    const max = +x.pgmax || 1, r = new Set(x.recib || []);
+    return bz.reduce((n, b) => b.para !== id || r.has(b.id) ? n : entre(n + (b.que === 'cura' ? b.n : -b.n), 0, max), +x.pg || 0);
+  }
+  function apuntaAtras() {
+    const c = copia1(), { visto, ...solo } = c.s, t = JSON.stringify(c), firma = JSON.stringify([solo, c.m]), bz = heridas(), mapa = J.s.fondo + J.s.cols + '×' + J.s.filas, h = J.hecho;
+    if (!h || h.ini !== J.s.ini || h.mapa !== mapa) J.atras = [];
+    else if (h.firma !== firma || heridas(h.ids).length) { const antes = bz.filter(b => h.ids.has(b.id)); J.atras = [...J.atras, { t: h.t, ids: h.ids, pg: Object.fromEntries(T().heroes.map(y => [y.id, pgDe(y.id, antes)])) }].slice(-20); }
+    J.hecho = { ini: J.s.ini, mapa, firma, t, ids: new Set(bz.map(b => b.id)) };
+  }
+  function deshace() {
+    const z = J.atras?.pop(); if (!z) return aviso('No hay nada que deshacer.');
+    const c = JSON.parse(z.t), saqueados = new Set(J.s.fs.filter(f => f.sq).map(f => f.id)), dados = new Set(heridas(z.ids).map(b => b.para)), bz = heridas();
+    const vuelta = [...dados].map(id => [id, (z.pg[id] ?? 0) - (pgDe(id, bz) ?? 0)]).filter(([id, n]) => n && z.pg[id] != null && heroeDe(id));
+    Object.assign(J.s, c.s); Object.assign(J.m, c.m); J.m.ocultas ||= [];
+    for (const f of J.s.fs) if (saqueados.has(f.id)) f.sq = 1; // lo registrado ya está en una bolsa
+    J.s.buzon = [...J.s.buzon, ...vuelta.map(([id, n]) => ({ id: nuevoId(), para: id, que: n > 0 ? 'cura' : 'dano', n: Math.abs(n) }))].slice(-80);
+    J.s.rev = (J.s.rev || 0) + 1; J.antes = {}; J.modo = null;
+    const sigue = J.m.auto && J.s.turno && ficha1(suTurno())?.t !== 'h'; if (sigue) J.m.auto = false; // si no, el enemigo volvería a hacerlo al momento
+    J.hecho = null; const quedan = J.atras; apuntaAtras(); J.atras = quedan;
+    guarda(); heroes();
+    if (J.s.fase === 'juego' && Date.now() - (J.dicho1 || 0) > 15000 && (J.dicho1 = Date.now())) suceso('@habla *', '', 'Quien dirige deshace lo último.').catch(e => console.error(e));
+    aviso('Deshecho.' + (sigue ? ' Los enemigos ya no juegan solos: actívalo otra vez en «Más».' : ''));
+  }
   function guarda(ya) { // solo quien dirige
     if (!jefe()) return;
-    V.apuntaVisto(); pinta1(); recoge();
+    V.apuntaVisto(); apuntaAtras(); pinta1(); recoge();
     clearTimeout(luego);
     const c = J.c, s = J.s, m = J.m, va = () => { const { f, M1 } = D(); return Promise.all([f.setDoc(M1(c, 'vivo', 'sesion'), { j: JSON.stringify(s) }), f.setDoc(M1(c, 'vivo', 'master'), { j: JSON.stringify(m) })]).catch(e => { console.error(e); aviso('No he podido guardar la partida. Mira la conexión.', true); }); };
     if (ya) return va();
@@ -202,7 +233,7 @@ window.PARTIDA = (() => {
   const extra = id => (T().extra[J.c] ||= {})[id] ||= { bolsa: [], monedas: 0, recib: [] };
   function recoge() { J.recoge = J.recoge.then(recoge1).catch(e => console.error(e)); }
   async function recoge1() {
-    if (!J.s || !M.listo) return;
+    if (!J.s || !M.listo || J.tele) return;
     const c = J.c, suyos = Object.keys(await D().mios(c));
     for (const id of suyos) {
       const e = extra(id), xs = J.s.buzon.filter(b => b.para === id && !e.recib.includes(b.id));
@@ -240,12 +271,13 @@ window.PARTIDA = (() => {
   const caja = () => $('#juego');
   async function entra(conIntro) {
     J.abierta = true; J.salida = ''; J.ocupado = {};
+    if (jefe() && J.m && J.hecho?.ini !== J.s.ini) apuntaAtras(); // de aquí parte lo que se puede deshacer
     if (!caja()) {
       const e = document.createElement('div');
       e.id = 'juego';
       e.innerHTML = '<div class="j-campo" tabindex="0" aria-label="Tablero"><div class="j-tab"><div class="j-suelo"></div><div class="j-cosas"></div><div class="j-pasos"></div><div class="j-fichas"></div><div class="j-fx"></div></div></div><header class="j-cab"></header><div class="j-grupo"></div><div class="j-cron" aria-live="polite"></div><div class="j-banda" hidden></div><div class="j-dados"></div><div class="j-dial" hidden></div><footer class="j-hud"></footer>';
       document.body.append(e);
-      $('.j-tab', e).addEventListener('click', toca);
+      $('.j-tab', e).addEventListener('click', toca); W.monta(e);
     }
     document.body.classList.add('jugando');
     J.l ||= innerWidth < 700 ? 44 : 60;
@@ -294,6 +326,7 @@ window.PARTIDA = (() => {
       if (f && s.turno) { banda(mio(f.id) ? '¡Te toca!' : `Turno de ${datos(f).n}`, mio(f.id)); if (jefe() && f.t !== 'h' || mio(f.id)) J.elegida = f.id; centra(f.id); }
     }
     if (!J.elegida && !jefe() && mias().length) { J.elegida = mias()[0].id; setTimeout(() => centra(J.elegida, true)); }
+    if (J.tele) J.l = W.cabe();
     const tab = $('.j-tab', e);
     tab.style.setProperty('--cols', s.cols); tab.style.setProperty('--filas', s.filas); tab.style.setProperty('--l', J.l + 'px');
     suelo().catch(x => console.error(x));
@@ -315,6 +348,7 @@ window.PARTIDA = (() => {
     }
     for (const p of [...cajon.children]) if (!quedan.has(p.dataset.id)) p.remove();
     pintaCab(); pintaHud(); pintaPasos(); pintaDial(); V.pinta(); W.pon(); N.pinta(); Y.pinta(); X.pinta(); R.pinta();
+    if (J.tele) W.enfoca();
   }
   function anda(p, [x, y]) {
     const antes = p.dataset.xy;
@@ -334,6 +368,7 @@ window.PARTIDA = (() => {
   const medioLibre = () => [$('.j-campo').clientWidth / 2, Math.max(150, ($('.j-hud').offsetTop + 130) / 2)]; // el centro de lo que se ve, entre la cabecera y el menú de abajo
   function centra(id, ya) {
     const f = ficha1(id) || J.s?.fs[0], c = $('.j-campo'), t = $('.j-tab');
+    if (J.tele) return W.enfoca();
     if (!f || !c) return;
     const [x, y] = medioLibre();
     c.scrollTo({ left: t.offsetLeft + (f.xy[0] + .5) * J.l - x, top: t.offsetTop + (f.xy[1] + .5) * J.l - y, behavior: ya ? 'auto' : 'smooth' });
@@ -346,6 +381,7 @@ window.PARTIDA = (() => {
   }
   function pintaPasos() { // los cuadros a los que puede llegar
     const e = $('.j-pasos'), f = J.modo?.que === 'mueve' && ficha1(J.modo.id);
+    if (J.modo?.que === 'regla') { e.innerHTML = W.linea(J.modo); return; }
     if (J.modo?.que === 'zona') { e.innerHTML = Z.previa(J.modo).map(([x, y]) => `<i class="z" style="--x:${x};--y:${y}"></i>`).join(''); return; }
     if (!f) { e.innerHTML = ''; return; }
     e.innerHTML = Object.keys(alcanza(f)).map(k => { const [x, y] = k.split(','); return `<i style="--x:${+x};--y:${+y}"></i>`; }).join('');
@@ -355,13 +391,14 @@ window.PARTIDA = (() => {
   // lo que el máster usa de vez en cuando: en una ventana, para que la barra quepa
   const otras = () => h`<div class="j-otras">${N.barra()}${accion('pt_cielo', 'luna', 'Cielo')}${accion('pt_pistas', 'fichero', 'Pistas')}${accion('pt_niebla', 'ojo' in ICONOS ? 'ojo' : 'luna', J.s.niebla ? 'Quitar niebla' : 'Niebla')}${accion('pt_trampas', 'rayo', 'Trampas')}${accion('pt_escenas', 'copiar', 'Mis escenas')}${accion('pt_auto', 'azar', J.m?.auto ? 'Enemigos: solos' : 'Enemigos: tú', {}, J.m?.auto ? 'puesta' : '')}${J.s.fase !== 'prepara' && accion('pt_fin', 'luna', 'Guardar y acabar')}</div>`;
   function pintaHud() {
+    if (J.tele) { $('.j-hud').innerHTML = W.mandoTele().t; return; }
     if (J.mira) { $('.j-hud').innerHTML = h`<div class="j-mira"><span><b>Así lo ven tus jugadores</b><small>Sin trampas, sin escondidos y sin los números de los enemigos.</small></span>${boton('pt_mira_no', 'cerrar', 'Volver a dirigir')}</div>`.t; return; }
     const f = ficha1(J.elegida), s = J.s, mando = f && (jefe() || mio(f.id)), x = f && visible(f) ? datos(f) : null, nada = f && (f.fuera || x?.pg <= 0);
     const puede = mando && !nada && (!s.turno || jefe() || suTurno() === f.id);
-    $('.j-hud').innerHTML = h`${jefe() && h`<div class="j-master">${accion('pt_lugar', 'campanas', 'Cambiar de mapa', {}, 'viaje')}${s.fase === 'prepara' && accion('pt_empieza', 'espada', 'Empezar con todos', {}, 'ya')}${J.porver.length > 0 && accion('pt_resuelve', 'fuego', `Repartir daño (${J.porver.length})`, {}, 'ya')}${accion('pt_nueva', 'crear', 'Añadir')}${s.turno ? h`${accion('pt_pasa', 'subir', 'Siguiente turno', {}, 'ya')}${accion('pt_paz', 'corazon', 'Acabar combate')}` : accion('pt_combate', 'espada', 'Combate')}${accion('pt_narra', 'escribir', 'Narrar')}${accion('pt_da', 'objetos', 'Dar')}${C.barra(accion)}${accion('pt_otras', 'mas', 'Más')}</div>`}
+    $('.j-hud').innerHTML = h`${jefe() && h`<div class="j-master">${J.atras?.length > 0 && accion('pt_deshace', 'volver', 'Deshacer')}${accion('pt_lugar', 'campanas', 'Cambiar de mapa', {}, 'viaje')}${s.fase === 'prepara' && accion('pt_empieza', 'espada', 'Empezar con todos', {}, 'ya')}${J.porver.length > 0 && accion('pt_resuelve', 'fuego', `Repartir daño (${J.porver.length})`, {}, 'ya')}${accion('pt_nueva', 'crear', 'Añadir')}${s.turno ? h`${accion('pt_pasa', 'subir', 'Siguiente turno', {}, 'ya')}${accion('pt_paz', 'corazon', 'Acabar combate')}` : accion('pt_combate', 'espada', 'Combate')}${accion('pt_narra', 'escribir', 'Narrar')}${accion('pt_da', 'objetos', 'Dar')}${C.barra(accion)}${accion('pt_otras', 'mas', 'Más')}</div>`}
       ${x ? h`<div class="j-yo" style="--c:${x.c}"><div class="j-ret">${foto(x.svg)}${x.ca != null && h`<em>${ico('escudo')}${x.ca}</em>`}</div><div class="j-quien"><b>${x.n}</b><small>${x.sub}</small>${barraVida({ pg: x.pg, max: x.max })}${(f.t === 'h' || jefe()) && h`<span>${x.pg} de ${x.max}</span>`}</div></div>
-      ${mando && h`<div class="j-acciones">${nada && f.t === 'h' ? h`<p>Ha caído. Que alguien lo cure.</p>${accion('dados', 'dados', 'Dados')}` : h`${puede && accion('pt_mueve', 'bota', 'Moverse', {}, J.modo?.que === 'mueve' ? 'puesta' : '')}${jefe() && accion('pt_coloca', 'campanas', 'Colocar', {}, J.modo?.que === 'coloca' ? 'puesta' : '')}${puede && s.turno && !s.turno.corre?.includes(f.id) && accion('pt_corre', 'rayo', 'Correr')}${puede && accion('pt_ataca', 'espada', 'Atacar')}${puede && f.t === 'h' && mio(f.id) && heroeDe(f.id)?.x.mag !== 0 && accion('pt_magia', 'hechizos', 'Hechizos')}${accion('pt_habla', 'ayuda', 'Hablar')}${accion('pt_gesto', 'corazon', 'Gesto')}${accion('sonido', 'sonido', 'Sonido', {}, 'j-son')}`}${f.t === 'h' ? h`${!jefe() && J.s.pistas?.length > 0 && accion('pt_pistas', 'fichero', 'Pistas')}${mio(f.id) && accion('pt_bolsa', 'objetos', 'Bolsa', { id: f.id })}${!nada && accion('dados', 'dados', 'Dados')}` : h`${accion('pt_decide', 'azar', 'Qué hace')}${accion('pt_pregunta', 'heroes', 'Preguntar')}${!nada && accion('pt_sola', 'rayo', 'Que juegue')}${accion('pt_foto', 'heroes', 'Foto')}${accion('pt_ajusta', 'editar', 'Cambiar')}`}${jefe() && f.t === 'h' && accion('pt_ajusta', 'corazon', 'Vida')}${jefe() && accion('pt_estados', 'fuego', 'Estados')}${N.deTodos(f)}${jefe() && N.deMaster(f)}${s.turno && suTurno() === f.id && !jefe() && accion('pt_termina', 'ok', 'Terminar turno', {}, 'ya')}</div>`}${!mando && h`<div class="j-acciones">${N.deTodos(f)}</div>`}${nada && f.t !== 'h' && !f.sq && mias().length > 0 && h`<div class="j-acciones">${accion('pt_registra', 'objetos', 'Registrar', {}, 'ya')}</div>`}` : h`<p class="j-vacia">${jefe() ? 'Toca una ficha para moverla o hacer que actúe.' : mias().length ? 'Toca a tu héroe para jugar con él.' : 'Todavía no has puesto a tu héroe. Sal del tablero y toca «Poner a mi héroe».'}</p>`}
-      ${J.modo && h`<div class="j-modo"><span>${{ mueve: f && quedan(f) ? `Toca un cuadro azul. ${s.turno ? 'Este turno le quedan' : 'Cada vez anda hasta'} ${metros(quedan(f))}.` : 'Este turno ya no puede moverse más.', coloca: 'Toca dónde lo pones, sin límite.', trampa: 'Toca dónde escondes la trampa.', ataque: `Toca a quién ataca con ${J.modo.n}.`, magia: `Toca a quién le lanza ${J.modo.n}.`, zona: J.modo.que === 'zona' && Z.dice(J.modo) }[J.modo.que]}</span>${J.modo.p && boton('pt_zona_ya', 'fuego', 'Lanzar', 'chico')}${boton('pt_nada', 'cerrar', 'Dejarlo', 'suave chico')}</div>`}`.t;
+      ${mando && h`<div class="j-acciones">${nada && f.t === 'h' ? h`<p>Ha caído. Que alguien lo cure.</p>${accion('dados', 'dados', 'Dados')}` : h`${puede && accion('pt_mueve', 'bota', 'Moverse', {}, J.modo?.que === 'mueve' ? 'puesta' : '')}${jefe() && accion('pt_coloca', 'campanas', 'Colocar', {}, J.modo?.que === 'coloca' ? 'puesta' : '')}${puede && s.turno && !s.turno.corre?.includes(f.id) && accion('pt_corre', 'rayo', 'Correr')}${puede && accion('pt_ataca', 'espada', 'Atacar')}${puede && f.t === 'h' && mio(f.id) && heroeDe(f.id)?.x.mag !== 0 && accion('pt_magia', 'hechizos', 'Hechizos')}${accion('pt_regla', 'regla', 'Medir', {}, J.modo?.que === 'regla' ? 'puesta' : '')}${accion('pt_habla', 'ayuda', 'Hablar')}${accion('pt_gesto', 'corazon', 'Gesto')}${accion('sonido', 'sonido', 'Sonido', {}, 'j-son')}`}${f.t === 'h' ? h`${!jefe() && J.s.pistas?.length > 0 && accion('pt_pistas', 'fichero', 'Pistas')}${mio(f.id) && accion('pt_bolsa', 'objetos', 'Bolsa', { id: f.id })}${!nada && accion('dados', 'dados', 'Dados')}` : h`${accion('pt_decide', 'azar', 'Qué hace')}${accion('pt_pregunta', 'heroes', 'Preguntar')}${!nada && accion('pt_sola', 'rayo', 'Que juegue')}${accion('pt_foto', 'heroes', 'Foto')}${accion('pt_ajusta', 'editar', 'Cambiar')}`}${jefe() && f.t === 'h' && accion('pt_ajusta', 'corazon', 'Vida')}${jefe() && accion('pt_estados', 'fuego', 'Estados')}${N.deTodos(f)}${jefe() && N.deMaster(f)}${s.turno && suTurno() === f.id && !jefe() && accion('pt_termina', 'ok', 'Terminar turno', {}, 'ya')}</div>`}${!mando && h`<div class="j-acciones">${N.deTodos(f)}</div>`}${nada && f.t !== 'h' && !f.sq && mias().length > 0 && h`<div class="j-acciones">${accion('pt_registra', 'objetos', 'Registrar', {}, 'ya')}</div>`}` : h`<p class="j-vacia">${jefe() ? 'Toca una ficha para moverla o hacer que actúe.' : mias().length ? 'Toca a tu héroe para jugar con él.' : 'Todavía no has puesto a tu héroe. Sal del tablero y toca «Poner a mi héroe».'}</p>`}
+      ${J.modo && h`<div class="j-modo"><span>${{ mueve: f && quedan(f) ? `Toca un cuadro azul. ${s.turno ? 'Este turno le quedan' : 'Cada vez anda hasta'} ${metros(quedan(f))}.` : 'Este turno ya no puede moverse más.', coloca: 'Toca dónde lo pones, sin límite.', trampa: 'Toca dónde escondes la trampa.', ataque: `Toca a quién ataca con ${J.modo.n}.`, magia: `Toca a quién le lanza ${J.modo.n}.`, zona: J.modo.que === 'zona' && Z.dice(J.modo), regla: J.modo.que === 'regla' && W.dice(J.modo) }[J.modo.que]}</span>${J.modo.p && boton('pt_zona_ya', 'fuego', 'Lanzar', 'chico')}${boton('pt_nada', 'cerrar', 'Dejarlo', 'suave chico')}</div>`}`.t;
   }
   function pintaCronica() {
     const e = $('.j-cron');
@@ -435,7 +472,7 @@ window.PARTIDA = (() => {
 
   // ------------------------------------------------------------ tocar el tablero
   async function toca(ev) {
-    if (J.mira) return;
+    if (J.mira || J.tele || J.modo?.que === 'regla') return;
     if (ev.target.closest('[data-a]')) return; // puertas, cofres y trampas tienen su propio botón
     const p = ev.target.closest('.j-f'), r = $('.j-tab').getBoundingClientRect(), xy = [Math.floor((ev.clientX - r.left) / J.l), Math.floor((ev.clientY - r.top) / J.l)], m = J.modo;
     if (m?.que === 'zona') { const q = p && ficha1(p.dataset.id)?.xy || xy; if (q[0] < 0 || q[1] < 0 || q[0] >= J.s.cols || q[1] >= J.s.filas) return; m.p = q; return pinta1(); }
@@ -517,6 +554,7 @@ window.PARTIDA = (() => {
     pt_zoom(d) { const c = $('.j-campo'), e = $('.j-tab'), k = J.l, [x, y] = medioLibre(), px = (c.scrollLeft + x - e.offsetLeft) / k, py = (c.scrollTop + y - e.offsetTop) / k; J.l = entre(J.l + 12 * d.n, 28, 110); pinta1(); c.scrollTo(e.offsetLeft + px * J.l - x, e.offsetTop + py * J.l - y); },
     pt_mira(d) { J.elegida = d.id; J.modo = null; pinta1(); centra(d.id); },
     pt_nada() { J.modo = null; pinta1(); },
+    pt_deshace() { if (jefe()) deshace(); },
     pt_otras() { const e = capa(otras(), { titulo: 'Más para dirigir' }); e.addEventListener('click', ev => { if (ev.target.closest('.j-a')) cierra(e); }); },
     pt_coloca() { J.modo = J.modo?.que === 'coloca' ? null : { que: 'coloca', id: J.elegida }; pinta1(); },
     async pt_corre() { const f = elegida(), t = J.s.turno; if (jefe()) { t.corre = [...(t.corre || []), f.id]; J.modo = { que: 'mueve', id: f.id }; return guarda(); } t.corre = [...(t.corre || []), f.id]; J.modo = { que: 'mueve', id: f.id }; pinta1(); await suceso('@corre', '', { i: f.id }); },
@@ -682,7 +720,7 @@ window.PARTIDA = (() => {
   const Y = CIELO({ J, V, ficha1, mio, jefe, suceso, guarda, el, suyo });
   const X = PISTAS({ J, T, D, jefe, nuevoId, guarda });
   const R = VIVEZA({ J, V, ficha1, datos, mio, jefe, caido, heroeDe, medio, tiembla });
-  const W = VISTA({ J, D, jefe, ficha1, datos, pinta1: () => pinta1(), zoom: n => A.pt_zoom({ n }) });
+  const W = VISTA({ J, D, jefe, mio, ficha1, datos, lejos, LEJOS, pintaPasos: () => pintaPasos(), pinta1: () => pinta1(), zoom: n => A.pt_zoom({ n }) });
   Object.assign(A, N.A, C.A, O.A, Z.A, Y.A, X.A, R.A, W.A);
   Object.assign(A, V.A);
   const quita1 = (e, i) => { const o = e.bolsa[i]; if (!o) return; if (--o.c <= 0) e.bolsa = e.bolsa.filter(y => y !== o); };
@@ -697,7 +735,9 @@ window.PARTIDA = (() => {
       return true;
     },
     cita: x => C.cita(x), susurros: () => C.llegaSusurro(),
+    tele: () => J.tele,
     boton(x) { // en la sala de espera
+      if (J.tele) return W.esperaTele(J.c === x.id && J.s?.fase === 'juego');
       const s = J.c === x.id && J.s, va = s?.fase === 'juego' || s?.fase === 'prepara' && D().dirijo(x);
       return D().dirijo(x) ? h`<section class="panel j-llama"><h2>${va ? 'La partida está en marcha' : s ? 'Tenéis una partida guardada' : 'Empezar a jugar'}</h2><p>${va || s ? 'El tablero, los personajes y la bolsa de cada uno están como los dejasteis.' : 'Se abre el tablero en la pantalla de todos. Tú mueves a los personajes y a los enemigos, y cada jugador a su héroe.'}</p>${boton(va ? 'pt_vuelve' : 'pt_empieza', 'espada', va ? 'Volver al tablero' : s ? 'Seguir la partida' : 'Empezar la partida', 'grande')}${!va && boton('pt_prepara', 'editar', 'Preparar el tablero a solas', 'suave')}</section>`
         : h`<section class="panel j-llama"><h2>${va ? 'La partida está en marcha' : 'Esperando a que empiece'}</h2>${va ? boton('pt_vuelve', 'espada', 'Entrar al tablero', 'grande') : h`<p>Pon a tu héroe aquí abajo. Cuando quien dirige empiece, se te abrirá el tablero solo.</p>`}</section>`;

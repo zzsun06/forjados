@@ -2,7 +2,7 @@
 const ICONOS = {
   inicio: '<path d="M4 21V9l2-1V5h3v2l3-2 3 2V5h3v3l2 1v12h-6v-5a2 2 0 0 0-4 0v5z"/>',
   heroes: '<path d="M12 3c4 0 6.5 2.6 6.5 7v4.5L15 19v2H9v-2l-3.5-4.5V10C5.500 5.600 8 3 12 3zM12 3v7M7.500 11.500h9M12 11.500V17"/>',
-  crear: '<path d="M12 4v16M4 12h16"/>',
+  crear: '<path d="M12 4v16M4 12h16"/>', regla: '<path d="M3 16L16 3l5 5L8 21zM7 12l2 2M10 9l3 3M13 6l2 2"/>', volver: '<path d="M8 5L3 10l5 5M3 10h11a6 6 0 0 1 0 12h-4"/>',
   campanas: '<path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   hechizos: '<path d="M12 6c-2-2-5-2-8-1v13c3-1 6-1 8 1 2-2 5-2 8-1V5c-3-1-6-1-8 1zM12 6v13M15.500 9l1 2 2 .5-1.500 1.500"/>',

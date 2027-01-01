@@ -152,9 +152,11 @@ window.MESAS = (() => {
     if (!x) return T.cargadas ? vacio('No estás en esta partida', 'Pide el código a quien dirige y entra con él.', boton('mz_entrar', 'llevar', 'Entrar con un código'), boton('ir', 'campanas', 'Ver mis campañas', 'suave', { r: 'campanas' })) : vacio('Un momento', 'Buscando la partida…');
     abre(c);
     const k = combateDe(T.vivo), manda1 = dirijo(x), toca = k?.filas.find(y => y.id === k.turno), mio = T.heroes.filter(y => y.de === yo.uid), tiros = T.tiradas.filter(y => !y.t.startsWith('@')).slice(0, 30);
+    if (PARTIDA.tele()) return h`<header class="mesa-cab"><div><h1>${x.nombre}</h1><p>Modo tele</p></div></header>${PARTIDA.boton(x)}`;
     return h`${m ? h`${mesaCab(m.id, x.nombre, 'Pantalla del máster')}${mesaTabs(m, 'amigos')}` : h`<header class="mesa-cab"><a class="redondo" href="#juego" aria-label="Volver">${ico('atras')}</a><div><h1>${x.nombre}</h1><p>${manda1 ? 'Diriges tú' : `Dirige ${x.quien || 'tu máster'}`}</p></div><button type="button" class="redondo" data-a="dados" aria-label="Tirar dados">${ico('dados')}</button></header>`}
     ${pendientes(x)}
     ${PARTIDA.boton(x)}
+    <div class="fila">${boton('pt_tele', 'juego', 'Ver en la tele', 'suave')}</div>
     ${PARTIDA.cita(x)}
     ${manda1 && h`<section class="panel codigo"><p>Manda la invitación a tus jugadores: con el enlace entran directos. También vale el código, en <b>Mesa de juego</b>, <b>Entrar con un código</b>.</p><b class="clave">${x.id}</b><div class="fila">${boton('mz_copia', 'llevar', 'Mandar la invitación')}</div></section>`}
     ${k && h`<section class="panel"><div class="ronda"><b>Ronda ${k.ronda}</b><span>${toca ? `Le toca a ${toca.n}` : 'Combate en marcha'}</span></div>${vistaMapa(k, true)}<ol class="turnos">${k.filas.map(y => h`<li class="l-${y.lado} ${y.id === k.turno && 'aqui'} ${y.fuera && 'fuera'}" style="${y.color && `--c:${y.color}`}"><b class="ini">${y.ini}</b><div class="cuerpo-t">${foto(y.svg || caraEnemigo(y.f))}<span><b>${y.n}</b>${y.lado !== 'e' && h`${barraVida(y)}<small>${y.pg} de ${y.max}</small>`}${estadosDe(y.est, y.dura)}</span></div></li>`)}</ol></section>`}

@@ -52,7 +52,7 @@ window.ENTORNO = K => {
   const llueve = () => ['lluvia', 'tormenta'].includes(J.s.tiempo) && !/salas|celdas|cueva|interior|nave|canales|laberinto/.test(P()?.t || '');
   function prende(x, y, q) { const [a, b] = ancla1(x, y), k = que(a, b); if (!k || !COSAS[k][2] || arde1(a, b) || delMapa().filter(z => z[2].q > 0).length > 22) return false; pone(a, b, { q: q || (k === 'hierba' ? 2 : 3) }); return true; }
   function dana(x, y, n, f, dir) { const [a, b] = ancla1(x, y), k = que(a, b), c = COSAS[k]; if (!c?.[1]) return; const d = (como(a, b).d || 0) + n; if (d >= c[1]) rompe(a, b, k, f, dir); else pone(a, b, { d }); }
-  const cerca = f => { const xs = [], n = K.talla(f), vistas = new Set(); for (let y = f.xy[1] - 1; y <= f.xy[1] + n; y++) for (let x = f.xy[0] - 1; x <= f.xy[0] + n; x++) { const q = que(x, y), [a, b] = ancla1(x, y); if (!q || q === 'muro' || vistas.has(clave(a, b)) || q === 'hierba' && (x !== f.xy[0] || y !== f.xy[1])) continue; vistas.add(clave(a, b)); xs.push([q, a, b]); } return xs; };
+  const cerca = f => { if (f.al) return []; const xs = [], n = K.talla(f), vistas = new Set(); for (let y = f.xy[1] - 1; y <= f.xy[1] + n; y++) for (let x = f.xy[0] - 1; x <= f.xy[0] + n; x++) { const q = que(x, y), [a, b] = ancla1(x, y); if (!q || q === 'muro' || vistas.has(clave(a, b)) || q === 'hierba' && (x !== f.xy[0] || y !== f.xy[1])) continue; vistas.add(clave(a, b)); xs.push([q, a, b]); } return xs; };
 
   // ------------------------------------------------------------ lo que pasa, en el aparato de quien dirige
   const dice = t => suceso('@habla *', '', t.slice(0, 190)).catch(e => console.error(e));

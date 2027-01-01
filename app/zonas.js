@@ -17,7 +17,7 @@ window.ZONAS = K => {
     }
     return xs;
   }
-  function pilla(z, de, p) { const xs = new Set(celdas(z, de, p).map(c => c.join())); if (z[0] === 'cubo') xs.delete(de.join()); /* la onda sale de quien la lanza y no le da */ return todas().filter(f => visible(f) && !caido(f) && K.celdasDe(f).some(c => xs.has(c.join()))); }
+  function pilla(z, de, p) { const xs = new Set(celdas(z, de, p).map(c => c.join())); if (z[0] === 'cubo') xs.delete(de.join()); /* la onda sale de quien la lanza y no le da */ const C = K.cuerpo(), h0 = z[0] === 'radio' || z[0] === 'cubo' || z[0] === 'muro' ? C.hEn(p) : C.hEn(de), h1 = Math.max(1, (+z[1] || 1) / 2); return todas().filter(f => visible(f) && !caido(f) && Math.abs(C.H(f) - h0) <= h1 && K.celdasDe(f).some(c => xs.has(c.join()))); }
   const quien = m => ficha1(m.id)?.xy || [0, 0];
   const previa = m => m.p || m.ve ? celdas(m.z, quien(m), m.p || m.ve) : [], pillados = m => m.p || m.ve ? pilla(m.z, quien(m), m.p || m.ve) : [];
   function dice(m) {

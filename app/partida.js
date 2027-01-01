@@ -15,7 +15,7 @@ window.PARTIDA = (() => {
   const FONDOS = [['bosque', 'Bosque'], ['camino', 'Camino y río'], ['mazmorra', 'Mazmorra'], ['cueva', 'Cueva'], ['taberna', 'Taberna'], ['nieve', 'Nieve']];
 
   // ------------------------------------------------------------ quién es cada ficha
-  const heroeDe = id => T().heroes.find(y => y.id === id), mio = id => !J.tele && heroeDe(id)?.de === D().yo.uid, lleva = id => mio(id) || !!ficha1(id)?.amo && mio(ficha1(id).amo); // su héroe, o la mascota de su héroe
+  const heroeDe = id => T().heroes.find(y => y.id === id), mio = id => !J.tele && heroeDe(id)?.de === D().yo.uid, lleva = id => mio(id) || !!ficha1(id)?.amo && mio(ficha1(id).amo) || ficha1(id)?.k !== 'enemigo' && !!J.s?.fs.some(y => y.en === id && y.em === 'monta' && mio(y.id)); // su héroe, la mascota de su héroe o lo que monta
   const ficha1 = id => J.s?.fs.find(f => f.id === id) || (jefe() ? J.m?.ocultas.find(f => f.id === id) : null);
   const manda = () => jefe() && !J.mira; // «mira»: quien dirige está viendo el tablero como un jugador
   const todas = () => [...(J.s?.fs || []), ...(manda() && J.m ? J.m.ocultas.map(f => ({ ...f, oculta: true })) : [])];
@@ -47,17 +47,18 @@ window.PARTIDA = (() => {
   const TALLAS = [[/gargantu|kraken|tarrasca|dragon .*(anciano|antiguo)|sierpe|purpura/, 4], [/\benorme\b|hidra|tiranosaurio|dragon .*adulto|gigante de|mamut|treant|ent\b|behir|roc\b|balor/, 3], [/\bgrande\b|ogro|\btrol|ettin|minotauro|quimera|oso |lobo terrible|cubo gelatinoso|elemental de|arana gigante|dragon|grifo|hipogrifo|centauro|rinoceronte|elefante|mantic|wyvern|guiverno|golem/, 2]], tallas = {};
   const talla = f => f?.gr ? entre(talla0(f) + f.gr, 1, 4) : talla0(f), talla0 = f => { if (!f?.id || f.t === 'h') return 1; if (f.z) return entre(+f.z || 1, 1, 4); if (f.amo) return 1; const k = normal(`${f.q || ''} ${f.f || ''} ${f.n || ''} `); return tallas[k] ??= /\b(cult|jinete|cazador|sacerdot)/.test(k) ? 1 : TALLAS.find(y => y[0].test(k))?.[1] || 1; };
   const celdasDe = (f, [x, y] = f.xy) => { const n = talla(f), xs = []; for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) xs.push([x + a, y + b]); return xs; };
-  const lejos = (a, b) => Math.max(...[0, 1].map(i => Math.max(b.xy[i] - a.xy[i] - talla(a) + 1, a.xy[i] - b.xy[i] - talla(b) + 1, 0))); // de borde a borde
+  const alto1 = f => TABLEROS.alto(J.s?.fondo, f.xy[0], f.xy[1]) + (f.al || 0), lejos = (a, b) => { const n = Math.max(...[0, 1].map(i => Math.max(b.xy[i] - a.xy[i] - talla(a) + 1, a.xy[i] - b.xy[i] - talla(b) + 1, 0))), v = Math.abs(alto1(a) - alto1(b)) - Math.max(talla(a), talla(b)) + 1; return v > 1 ? Math.max(n, v * 2) : n; }; // de borde a borde, contando la altura: dos niveles ya no se alcanzan con la mano
   const cabeEn = (f, xy) => celdasDe(f, xy).every(([x, y]) => x >= 0 && y >= 0 && x < J.s.cols && y < J.s.filas && (TABLEROS.libre(J.s.fondo, x, y) || vuela(f) && !'#c'.includes(TABLEROS.plano(J.s.fondo)?.g[y]?.[x] || '#')) && !V.cerrada(x, y)), vuela = f => V.tiene(f, 'volando');
   const suTurno = () => J.s?.turno ? J.s.turno.orden[J.s.turno.i] : '';
   // ------------------------------------------------------------ cuánto se puede mover cada uno
   // Fuera de combate, de una vez no se pasa de su velocidad. En combate tiene esa distancia por turno, o el doble si corre.
   // Los muros, el agua y los rivales cierran el paso. «usado» va en la sesión, para que recargar no regale movimiento
   const caido = f => !!f.fuera || datos(f).pg <= 0;
-  function quedan(f) { if (caido(f) || V.quieto(f)) return 0; const v = pasos(datos(f).vel), t = J.s.turno; return t ? Math.max(0, v * (t.corre?.includes(f.id) ? 2 : 1) - (t.usado?.[f.id] || 0)) : v; }
+  function quedan(f) { if (caido(f) || V.quieto(f) || f.en && f.em !== 'monta') return 0; const v = CU.velocidad(f), t = J.s.turno; return t ? Math.max(0, v * (t.corre?.includes(f.id) ? 2 : 1) - (t.usado?.[f.id] || 0)) : v; }
   const rival = (a, b) => (a.k === 'enemigo') !== (b.k === 'enemigo');
   function alcanza(f) {
-    const vivos = todas().filter(y => y.id !== f.id && !y.fuera && visible(y)), de1 = ys => new Set(ys.flatMap(y => celdasDe(y)).map(c => c.join())), muro = de1(vivos.filter(y => rival(y, f))), ya = de1(vivos), n = talla(f);
+    if (CU.arriba(f)) return CU.alcanza(f, quedan(f));
+    const vivos = todas().filter(y => y.id !== f.id && !y.fuera && visible(y) && CU.choca(f, y)), de1 = ys => new Set(ys.flatMap(y => celdasDe(y)).map(c => c.join())), muro = de1(vivos.filter(y => rival(y, f))), ya = de1(vivos), n = talla(f);
     const llega1 = ancho => TABLEROS.alcance(J.s.fondo, J.s.cols, J.s.filas, f.xy, quedan(f), (x, y) => muro.has(`${x},${y}`) || V.cerrada(x, y) || ancho && (!cabeEn(f, [x, y]) || celdasDe(f, [x, y]).some(c => muro.has(c.join()))));
     const vuelo = () => { const q = quedan(f), o = {}; for (let y = f.xy[1] - q; y <= f.xy[1] + q; y++) for (let x = f.xy[0] - q; x <= f.xy[0] + q; x++) if (cabeEn(f, [x, y]) && !muro.has(`${x},${y}`)) o[`${x},${y}`] = Math.max(Math.abs(x - f.xy[0]), Math.abs(y - f.xy[1])); return o; }; // quien vuela va recto por encima de todo menos de los muros
     let out = vuela(f) ? vuelo() : llega1(n > 1); if (n > 1 && Object.keys(out).length < 2) out = llega1(false); // si no cabe por ningún lado, se aprieta y pasa
@@ -75,7 +76,7 @@ window.PARTIDA = (() => {
     const t = Date.now();
     if (!jefe()) setTimeout(() => { if (J.abierta && J.oido < t && Date.now() - avisado > 3e4) { avisado = Date.now(); aviso('Quien dirige no tiene el tablero abierto o se ha quedado sin conexión. Se hará cuando vuelva.', true); } }, 7000);
   }
-  const suceso = (t, x, d, n = 0) => { if (/^@(mueve|ataque|magia|fin|corre|toca|empuja|lanza|brinca|mani)/.test(t)) espera2(); const { f, MC, yo, quienSoy } = D(); return f.addDoc(MC(J.c, 'tiradas'), { de: yo.uid, quien: quienSoy(), t: t.slice(0, 80), n: Math.round(n) || 0, d: (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 200), x: String(x || '').slice(0, 120), cuando: f.serverTimestamp() }); };
+  const suceso = (t, x, d, n = 0) => { if (/^@(mueve|ataque|magia|fin|corre|toca|empuja|lanza|brinca|mani|cuerpo)/.test(t)) espera2(); const { f, MC, yo, quienSoy } = D(); return f.addDoc(MC(J.c, 'tiradas'), { de: yo.uid, quien: quienSoy(), t: t.slice(0, 80), n: Math.round(n) || 0, d: (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 200), x: String(x || '').slice(0, 120), cuando: f.serverTimestamp() }); };
   let luego;
   // ------------------------------------------------------------ deshacer, para quien dirige
   // Antes de cada cambio se guarda cómo estaba el tablero. Lo que ya se ha dado (bolsas, cofres, tiendas, misiones) no se toca,
@@ -110,7 +111,7 @@ window.PARTIDA = (() => {
   }
   function guarda(ya) { // solo quien dirige
     if (!jefe()) return;
-    V.apuntaVisto(); Q.dondeEstan(); apuntaAtras(); pinta1(); recoge();
+    CU.revisa(); V.apuntaVisto(); Q.dondeEstan(); apuntaAtras(); pinta1(); recoge();
     clearTimeout(luego);
     const c = J.c, s = J.s, m = J.m, va = () => { const { f, M1 } = D(); return Promise.all([f.setDoc(M1(c, 'vivo', 'sesion'), { j: JSON.stringify(s) }), f.setDoc(M1(c, 'vivo', 'master'), { j: JSON.stringify(m) })]).catch(e => { console.error(e); aviso('No he podido guardar la partida. Mira la conexión.', true); }); };
     if (ya) return va();
@@ -168,9 +169,9 @@ window.PARTIDA = (() => {
     }
     if (J.abierta) { pintaCronica(); C.lista(); }
   }
-  const antesDe = f => ({ ...f, xy: J.antes[f.id] || f.xy }); // la animación la mueve antes de que se compruebe si podía
+  const antesDe = f => ({ ...f, ...J.antes[f.id] }); // la animación la mueve antes de que se compruebe si podía
   const cosas = ev => lee1(ev.d) || {};
-  const suyo = (ev, id) => ev.de === x1()?.jefe || (heroeDe(id) || heroeDe(ficha1(id)?.amo))?.de === ev.de; // nadie mueve la ficha de otro
+  const suyo = (ev, id) => ev.de === x1()?.jefe || (heroeDe(id) || heroeDe(ficha1(id)?.amo))?.de === ev.de || ficha1(id)?.k !== 'enemigo' && !!CU.jinete(ficha1(id) || {}) && heroeDe(CU.jinete(ficha1(id)).id)?.de === ev.de; // nadie mueve la ficha de otro
 
   // ------------------------------------------------------------ el aparato del máster cumple lo que piden los jugadores
   function cumple(ev) {
@@ -181,7 +182,7 @@ window.PARTIDA = (() => {
     if (que !== '@habla' && que !== '@chat') setTimeout(() => { const { f, M1 } = D(); f.deleteDoc(M1(J.c, 'tiradas', ev.id)).catch(() => {}); }, 25000); // los movimientos no hace falta guardarlos
     if (que === '@mueve' && suyo(ev, d.i)) {
       const f = ficha1(d.i), n = f && Array.isArray(d.p) && (!s.turno || suTurno() === f.id) ? alcanza(antesDe(f))[d.p.join()] : undefined;
-      if (n) { const de = J.antes[f.id] || f.xy; f.xy = [+d.p[0], +d.p[1]]; gasta(f, n); G.oportunidad(f, de); F.cruza(f, de); V.pisa(f, de); } else if (f) { f.xy = J.antes[f.id] || f.xy; s.rev = (s.rev || 0) + 1; } // no llega: que vuelva a donde estaba en todas las pantallas
+      if (n) { const de = { xy: f.xy, al: f.al || 0, ...J.antes[f.id] }; f.xy = de.xy; f.al = de.al || undefined; CU.va(f, d.p.map(Number)); gasta(f, n); G.oportunidad(f, de); F.cruza(f, de.xy); V.pisa(f, de.xy); CU.siguen(f); } else if (f) { const de = J.antes[f.id]; if (de) CU.va(f, de.xy, de.al || 0); s.rev = (s.rev || 0) + 1; } // no llega: que vuelva a donde estaba en todas las pantallas
       if (f) { delete J.antes[f.id]; guarda(); }
     } else if (que === '@corre' && suyo(ev, d.i) && s.turno && suTurno() === d.i) { s.turno.corre = [...new Set([...(s.turno.corre || []), d.i])]; guarda(); }
     else if (que === '@ataque' && suyo(ev, d.de)) {
@@ -190,7 +191,7 @@ window.PARTIDA = (() => {
       const quien1 = ficha1(d.de), ca = (+datos(a).ca || 10) + (quien1 && d.k !== 'golpe' ? G.cobertura(quien1, a) : 0), da = d.r === 20 || (d.r !== 1 && ev.n >= ca);
       if (d.r === 20) V.cuenta(d.de, 'x', 1);
       if (d.e && d.k === 'magia') F.elemento(d.e, celdasDe(a), a.xy);
-      da ? aplica(d.a, +d.n || 0, d.de) : efecto(d.a, d.r === 1 ? '¡Pifia!' : '¡Falla!', 'falla');
+      da ? aplica(d.a, +d.n || 0, d.de) : d.r !== 1 && CU.golpeEscudo(a, +d.n || 0, d.de) || efecto(d.a, d.r === 1 ? '¡Pifia!' : '¡Falla!', 'falla');
       RG.gasta(quien1, d.k === 'magia' ? RG.tipo(hech1(ev.x)) : 'a', d.k === 'magia' ? '' : 'ataque'); G.trasAtaque(quien1, a, d, da); if (d.fx && da) FX.cumple(ev.x, d, quien1, null, '', 13);
       guarda();
     } else if (que === '@zona' && suyo(ev, d.de)) { RG.gasta(ficha1(d.de), RG.tipo(hech1(ev.x))); Z.cumple(ev, d); const a1 = ficha1(d.de); if (a1 && Array.isArray(d.p) && Array.isArray(d.z)) { const z1 = [String(d.z[0]), entre(+d.z[1] || 1, 1, 24)]; if (['radio', 'cubo'].includes(z1[0]) || z1[0] === 'muro' || z1[0] === 'linea' || z1[0] === 'cono') FX.cumple(ev.x, d, a1, Z.celdas(z1, a1.xy, d.p.map(Number)), dados1(ev.x), +d.cd || 13); } guarda();
@@ -201,7 +202,7 @@ window.PARTIDA = (() => {
       if (d.k === 'cura') aplica(d.a, -(+d.n || 0), d.de);
       else if (d.n > 0) { J.porver.push({ ...d, nombre: ev.x, quien: datos(ficha1(d.de) || { n: ev.quien }).n }); tarda1(); }
       guarda();
-    } else if (V.cumple(que, d, id => suyo(ev, id)) || N.cumple(que, d, ev, id => suyo(ev, id)) || Q.cumple(que, d, ev, id => suyo(ev, id)) || E.cumple(que, d, ev, id => suyo(ev, id)) || F.cumple(que, d, ev, id => suyo(ev, id)) || G.cumple(que, d, ev, id => suyo(ev, id)) || S1.cumple(que, d, ev, id => suyo(ev, id)) || RG.cumple(que, d, ev, id => suyo(ev, id)) || H.contra(que, d, ev, id => suyo(ev, id)) || FX.cumple1(que, d, id => suyo(ev, id))) return;
+    } else if (CU.cumple(que, d, ev, id => suyo(ev, id)) || V.cumple(que, d, id => suyo(ev, id)) || N.cumple(que, d, ev, id => suyo(ev, id)) || Q.cumple(que, d, ev, id => suyo(ev, id)) || E.cumple(que, d, ev, id => suyo(ev, id)) || F.cumple(que, d, ev, id => suyo(ev, id)) || G.cumple(que, d, ev, id => suyo(ev, id)) || S1.cumple(que, d, ev, id => suyo(ev, id)) || RG.cumple(que, d, ev, id => suyo(ev, id)) || H.contra(que, d, ev, id => suyo(ev, id)) || FX.cumple1(que, d, id => suyo(ev, id))) return;
     else if (que === '@fin' && suyo(ev, suTurno())) pasaTurno();
     else if (que === '@da' && suyo(ev, d.i) && heroeDe(d.a)) { s.buzon = [...s.buzon, { id: nuevoId(), para: d.a, que: 'da', o: String(d.o || '').slice(0, 80), c: 1 }].slice(-80); guarda(); }
     else if (que === '@elige' && s.dial?.id === d.d) { s.dial.votos = { ...s.dial.votos, [ev.de]: [entre(+d.o || 0, 0, 3), ev.quien] }; guarda(); }
@@ -240,7 +241,7 @@ window.PARTIDA = (() => {
     if (!t) return;
     for (let i = 0; i < t.orden.length; i++) { t.i++; if (t.i >= t.orden.length) { t.i = 0; t.ronda++; for (const k in t.usado || {}) if (!t.orden.includes(k)) { delete t.usado[k]; t.corre = (t.corre || []).filter(y => y !== k); } } const f = ficha1(t.orden[t.i]); if (f && !f.fuera && visible(f)) break; }
     const id = suTurno(); if (t.usado) delete t.usado[id]; t.corre = (t.corre || []).filter(y => y !== id);
-    F.alEmpezar(ficha1(id)); FX.empieza(ficha1(id)); V.empiezaTurno(ficha1(id)); if (t.i === 0) { E.arde(); G.ronda(); FX.ronda(); RG.ronda(); } guarda();
+    F.alEmpezar(ficha1(id)); FX.empieza(ficha1(id)); CU.empieza(ficha1(id)); V.empiezaTurno(ficha1(id)); if (t.i === 0) { E.arde(); G.ronda(); FX.ronda(); RG.ronda(); } guarda();
   }
 
   // ------------------------------------------------------------ mi héroe recoge lo que le ha pasado, y su bolsa
@@ -291,7 +292,7 @@ window.PARTIDA = (() => {
       e.id = 'juego';
       e.innerHTML = '<div class="j-campo" tabindex="0" aria-label="Tablero"><div class="j-tab"><div class="j-suelo"></div><div class="j-cosas"></div><div class="j-pasos"></div><div class="j-fichas"></div><div class="j-fx"></div></div></div><header class="j-cab"></header><div class="j-grupo"></div><div class="j-cron" aria-live="polite"></div><div class="j-banda" hidden></div><div class="j-dados"></div><div class="j-dial" hidden></div><footer class="j-hud"></footer>';
       document.body.append(e);
-      $('.j-tab', e).addEventListener('click', toca); $('.j-tab', e).addEventListener('pointermove', ev => { const m = J.modo; if (m?.que !== 'zona' || m.p || ev.pointerType === 'touch') return; const r = $('.j-tab').getBoundingClientRect(), q = [Math.floor((ev.clientX - r.left) / J.l), Math.floor((ev.clientY - r.top) / J.l)]; if (m.ve?.join() === q.join()) return; m.ve = q; pintaPasos(); }); W.monta(e);
+      $('.j-tab', e).addEventListener('click', toca); CU.arrastra($('.j-tab', e)); $('.j-tab', e).addEventListener('pointermove', ev => { const m = J.modo; if (m?.que !== 'zona' || m.p || ev.pointerType === 'touch') return; const r = $('.j-tab').getBoundingClientRect(), q = [Math.floor((ev.clientX - r.left) / J.l), Math.floor((ev.clientY - r.top) / J.l)]; if (m.ve?.join() === q.join()) return; m.ve = q; pintaPasos(); }); W.monta(e);
     }
     document.body.classList.add('jugando');
     J.l ||= innerWidth < 700 ? 44 : 60;
@@ -349,7 +350,7 @@ window.PARTIDA = (() => {
       if (!visible(f)) continue;
       quedan.add(f.id);
       let p = $(`[data-id="${CSS.escape(f.id)}"]`, cajon);
-      const x = datos(f), clase = `j-f k-${x.k}${f.fuera || x.pg <= 0 ? ' fuera' : ''}${f.oculta ? ' oculta' : ''}${S1.brilla(f) ? ' botin' : ''}${f.muerto ? ' muerto' : ''}${suTurno() === f.id ? ' aqui' : ''}${Object.keys(f.est || {}).map(e => ' e-' + normal(e).replace(/ /g, '-')).join('')}${J.elegida === f.id ? ' elegida' : ''}${f.gr < 0 ? ' mini' : ''}${X1.clase(f)}${/^#[0-9a-f]{6}$/i.test(f.tinte || '') ? ' tinte' : ''}`;
+      const x = datos(f), clase = `j-f k-${x.k}${f.fuera || x.pg <= 0 ? ' fuera' : ''}${f.oculta ? ' oculta' : ''}${S1.brilla(f) ? ' botin' : ''}${f.muerto ? ' muerto' : ''}${suTurno() === f.id ? ' aqui' : ''}${Object.keys(f.est || {}).map(e => ' e-' + normal(e).replace(/ /g, '-')).join('')}${J.elegida === f.id ? ' elegida' : ''}${f.gr < 0 ? ' mini' : ''}${X1.clase(f)}${CU.clase(f)}${/^#[0-9a-f]{6}$/i.test(f.tinte || '') ? ' tinte' : ''}`;
       if (!p) { p = document.createElement('button'); p.type = 'button'; p.dataset.id = f.id; p.innerHTML = '<span class="j-c"></span><span class="vida"><i></i></span><b></b><span class="j-est"></span>'; cajon.append(p); p.classList.add('llega'); setTimeout(() => p.classList.remove('llega'), 800); }
       if (p.dataset.svg !== x.svg) { p.dataset.svg = x.svg; $('.j-c', p).innerHTML = val(foto(x.svg)); }
       p.className = clase + (p.classList.contains('anda') ? ' anda' : '') + (p.classList.contains('llega') ? ' llega' : '');
@@ -357,15 +358,16 @@ window.PARTIDA = (() => {
       $('.vida i', p).style.width = entre(x.pg / x.max * 100, 0, 100) + '%';
       $('.vida', p).className = 'vida' + (x.pg / x.max <= .25 ? ' poca' : x.pg / x.max <= .5 ? ' media' : '');
       $('b', p).textContent = x.n; p.setAttribute('aria-label', `${x.n}. ${x.sub}`);
-      const alta = F.alt(f.xy), est = (alta ? `<i class="alto" title="En alto">▲${alta}</i>` : '') + V.insignias(f); if (p.dataset.est !== est) { p.dataset.est = est; $('.j-est', p).innerHTML = est; }
-      anda(p, f.xy);
+      const alta = F.alt(f.xy), est = CU.altura(f) + (alta > 0 && !f.al ? `<i class="alto" title="En alto">▲${alta}</i>` : '') + V.insignias(f); if (p.dataset.est !== est) { p.dataset.est = est; $('.j-est', p).innerHTML = est; }
+      anda(p, f.xy, f);
     }
     for (const p of [...cajon.children]) if (!quedan.has(p.dataset.id)) p.remove();
-    pintaCab(); pintaHud(); pintaPasos(); pintaDial(); V.pinta(); Q.pinta(); E.pinta(); G.pinta(); FX.pinta(); RG.pinta(); B.pinta(); S1.pinta(); X1.pinta(); W.pon(); N.pinta(); Y.pinta(); X.pinta(); R.pinta();
+    pintaCab(); pintaHud(); pintaPasos(); pintaDial(); V.pinta(); Q.pinta(); E.pinta(); G.pinta(); CU.pinta(); FX.pinta(); RG.pinta(); B.pinta(); S1.pinta(); X1.pinta(); W.pon(); N.pinta(); Y.pinta(); X.pinta(); R.pinta();
     if (J.tele) W.enfoca();
   }
-  function anda(p, [x, y]) {
-    const antes = p.dataset.xy;
+  function anda(p, [x, y], f2) {
+    const antes = p.dataset.xy, tr = f2?.tr;
+    if (tr && p.dataset.tr !== String(tr.n)) { const nuevo = !p.dataset.tr && !p.dataset.visto; p.dataset.tr = tr.n; if (antes && !nuevo) { p.dataset.xy = `${x},${y}`; CU.arco(p, antes.split(',').map(Number), [x, y], tr, f2); p.style.setProperty('--x', x); p.style.setProperty('--y', y); return; } } p.dataset.visto = 1;
     if (antes === `${x},${y}`) return;
     p.dataset.xy = `${x},${y}`;
     if (antes) {
@@ -397,12 +399,14 @@ window.PARTIDA = (() => {
     const e = $('.j-pasos'), f = J.modo?.que === 'mueve' && ficha1(J.modo.id);
     if (J.modo?.que === 'regla') { e.innerHTML = W.linea(J.modo); return; }
     if (J.modo?.que === 'tala') { const [a, b] = J.modo.o; e.innerHTML = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]].flatMap(([x, y]) => [1, 2, 3].map(i => `<i class="z" style="--x:${a + x * i};--y:${b + y * i}"></i>`)).join(''); return; }
+    const alza1 = CU.altos(); B.altos(alza1, J.modo?.que === 'tira' || J.modo?.baja ? '#ffb45a' : '#5ab8ff'); const enAlto = B.pinta3() ? '' : alza1.map(([x, y]) => `<i style="--x:${x};--y:${y}"></i>`).join('');
+    if (J.modo?.que === 'tira') { e.innerHTML = enAlto + CU.bajos(J.modo).map(([x, y]) => `<i class="z" style="--x:${x};--y:${y}"></i>`).join(''); return; } if (J.modo?.que === 'trepa' || alza1.length) { e.innerHTML = enAlto; return; }
     if (J.modo?.que === 'salta') { const g1 = ficha1(J.modo.id); e.innerHTML = g1 ? F.destinos(g1).map(([x, y]) => `<i style="--x:${x};--y:${y}"></i>`).join('') : ''; return; }
     $$('.j-f.apunta').forEach(q => q.classList.remove('apunta'));
     const aro = H.aro(J.modo); if (J.modo?.que === 'magia' || J.modo?.que === 'ataque' || J.modo?.que === 'efecto') { e.innerHTML = aro + (J.modo.p ? `<i class="z" style="--x:${+J.modo.p[0]};--y:${+J.modo.p[1]}"></i>` : ''); return; }
     if (J.modo?.que === 'zona') { for (const q of Z.pillados(J.modo)) el(q.id)?.classList.add('apunta'); e.innerHTML = aro + Z.previa(J.modo).map(([x, y]) => `<i class="z" style="--x:${x};--y:${y}"></i>`).join(''); return; }
     if (!f) { e.innerHTML = ''; return; }
-    e.innerHTML = Object.keys(alcanza(f)).map(k => { const [x, y] = k.split(','); return `<i style="--x:${+x};--y:${+y}"></i>`; }).join('');
+    e.innerHTML = Object.keys(alcanza(CU.montura(f))).map(k => { const [x, y] = k.split(','); return `<i style="--x:${+x};--y:${+y}"></i>`; }).join('');
   }
   const libre = () => !J.s.turno || jefe();
   const accion = (a, i, t, d = {}, c = '') => h`<button type="button" class="j-a ${c}" data-a="${a}" ${Object.entries(d).map(([k, v]) => h`data-${k}="${v}" `)}>${ico(i)}<span>${t}</span></button>`;
@@ -416,8 +420,8 @@ window.PARTIDA = (() => {
     const puede = mando && !nada && (!s.turno || jefe() || suTurno() === f.id);
     $('.j-hud').innerHTML = h`${jefe() && h`<div class="j-master">${J.atras?.length > 0 && accion('pt_deshace', 'volver', 'Deshacer')}${!s.fs.some(y => y.t === 'h' && heroeDe(y.id)) && accion('mz_heroe', 'heroes', 'Traer un héroe', {}, 'ya')}${accion('pt_lugar', 'campanas', 'Cambiar de mapa', {}, 'viaje')}${s.fase === 'prepara' && accion('pt_empieza', 'espada', 'Empezar con todos', {}, 'ya')}${J.porver.length > 0 && accion('pt_resuelve', 'fuego', `Repartir daño (${J.porver.length})`, {}, 'ya')}${accion('pt_nueva', 'crear', 'Añadir')}${s.turno ? h`${accion('pt_pasa', 'subir', 'Siguiente turno', {}, 'ya')}${accion('pt_paz', 'corazon', 'Acabar combate')}` : accion('pt_combate', 'espada', 'Combate')}${accion('pt_narra', 'escribir', 'Narrar')}${accion('pt_da', 'objetos', 'Dar')}${C.barra(accion)}${accion('pt_otras', 'mas', 'Más')}</div>`}
       ${x ? h`<div class="j-yo" style="--c:${x.c}"><div class="j-ret">${foto(x.svg)}${x.ca != null && h`<em>${ico('escudo')}${x.ca}</em>`}</div><div class="j-quien"><b>${x.n}</b><small>${x.sub}</small>${barraVida({ pg: x.pg, max: x.max })}${(f.t === 'h' || f.masc || jefe()) && h`<span>${x.pg} de ${x.max}</span>`}${RG.fichas(f)}</div></div>
-      ${mando && h`<div class="j-acciones">${nada && f.t === 'h' ? h`${RG.caidoHud(f)}${jefe() && RG.botonMaster(f)}${accion('dados', 'dados', 'Dados')}` : h`${puede && accion('pt_mueve', 'bota', 'Moverse', {}, J.modo?.que === 'mueve' ? 'puesta' : '')}${jefe() && accion('pt_coloca', 'campanas', 'Colocar', {}, J.modo?.que === 'coloca' ? 'puesta' : '')}${puede && s.turno && !s.turno.corre?.includes(f.id) && accion('pt_corre', 'rayo', 'Correr')}${puede && accion('pt_ataca', 'espada', 'Atacar')}${puede && H.puede(f) && accion('pt_magia', 'hechizos', 'Hechizos')}${puede && S1.boton(f)}${jefe() && S1.botonCuerpo(f)}${puede && E.boton(f)}${puede && F.botones(f)}${puede && G.boton(f)}${RG.botones(f)}${accion('pt_regla', 'regla', 'Medir', {}, J.modo?.que === 'regla' ? 'puesta' : '')}${accion('pt_habla', 'ayuda', 'Hablar')}${accion('pt_gesto', 'corazon', 'Gesto')}${accion('sonido', 'sonido', 'Sonido', {}, 'j-son')}`}${f.t === 'h' ? h`${!jefe() && J.s.pistas?.length > 0 && accion('pt_pistas', 'fichero', 'Pistas')}${mio(f.id) && accion('pt_bolsa', 'objetos', 'Bolsa', { id: f.id })}${!nada && accion('dados', 'dados', 'Dados')}` : !jefe() ? '' : h`${accion('pt_decide', 'azar', 'Qué hace')}${accion('pt_pregunta', 'heroes', 'Preguntar')}${!nada && accion('pt_sola', 'rayo', 'Que juegue')}${accion('pt_foto', 'heroes', 'Foto')}${accion('pt_ajusta', 'editar', 'Cambiar')}`}${jefe() && f.t === 'h' && accion('pt_ajusta', 'corazon', 'Vida')}${jefe() && accion('pt_estados', 'fuego', 'Estados')}${Q.botones(f)}${N.deTodos(f)}${jefe() && N.deMaster(f)}${jefe() && S1.botonMaster(f)}${jefe() && f.t !== 'h' && RG.botonMaster(f)}${s.turno && suTurno() === f.id && !jefe() && accion('pt_termina', 'ok', 'Terminar turno', {}, 'ya')}</div>`}${!mando && h`<div class="j-acciones">${N.deTodos(f)}</div>`}${!mando && S1.brilla(f) && h`<div class="j-acciones">${S1.botonCuerpo(f)}</div>`}` : h`<p class="j-vacia">${jefe() ? 'Toca una ficha para moverla o hacer que actúe.' : mias().length ? 'Toca a tu héroe para jugar con él.' : 'Todavía no has puesto a tu héroe. Sal del tablero y toca «Poner a mi héroe».'}</p>`}
-      ${J.modo && h`<div class="j-modo"><span>${{ mueve: f && quedan(f) ? `Toca un cuadro azul. ${s.turno ? 'Este turno le quedan' : 'Cada vez anda hasta'} ${metros(quedan(f))}.` : 'Este turno ya no puede moverse más.', coloca: 'Toca dónde lo pones, sin límite.', trampa: 'Toca dónde escondes la trampa.', escalera: 'Toca dónde pones la escalera.', empuja: 'Toca a quién empuja.', tala: 'Toca hacia dónde quieres que caiga. Llega a tres cuadros.', mani: `${J.modo.n}: toca a quién.`, lanza: 'Toca a quién se lo lanza.', salta: 'Toca dónde salta. Cuanto más lejos, más difícil.', ataque: `Toca a quién ataca con ${J.modo.n}.${f && F.alt(f.xy) ? ` Está en alto: suma ${F.alt(f.xy)} contra los de abajo.` : ''}`, magia: J.modo.dos ? (J.modo.p ? 'Ahora toca la salida del portal.' : 'Toca la entrada del portal.') : J.modo.punto ? `Toca una ficha o un sitio para ${J.modo.n}.` : H.viaja(J.modo.n) ? `Toca el cuadro al que va con ${J.modo.n}.` : `Toca a quién le lanza ${J.modo.n}.`, zona: J.modo.que === 'zona' && Z.dice(J.modo), efecto: J.modo.k === 'portal' && J.modo.p ? 'Ahora toca dónde está la salida.' : `Toca dónde pones: ${J.modo.n}.`, regla: J.modo.que === 'regla' && W.dice(J.modo) }[J.modo.que]}${H.info(J.modo) && h`<small>${H.info(J.modo)}</small>`}</span>${J.modo.p && boton('pt_zona_ya', 'fuego', 'Lanzar', 'chico')}${boton('pt_nada', 'cerrar', 'Dejarlo', 'suave chico')}</div>`}`.t;
+      ${!mando && x && CU.deOtro(f)}${mando && h`<div class="j-acciones">${nada && f.t === 'h' ? h`${RG.caidoHud(f)}${jefe() && RG.botonMaster(f)}${accion('dados', 'dados', 'Dados')}` : h`${puede && accion('pt_mueve', 'bota', 'Moverse', {}, J.modo?.que === 'mueve' ? 'puesta' : '')}${jefe() && accion('pt_coloca', 'campanas', 'Colocar', {}, J.modo?.que === 'coloca' ? 'puesta' : '')}${puede && s.turno && !s.turno.corre?.includes(f.id) && accion('pt_corre', 'rayo', 'Correr')}${puede && accion('pt_ataca', 'espada', 'Atacar')}${puede && H.puede(f) && accion('pt_magia', 'hechizos', 'Hechizos')}${puede && S1.boton(f)}${jefe() && S1.botonCuerpo(f)}${CU.botones(f)}${puede && E.boton(f)}${puede && F.botones(f)}${puede && G.boton(f)}${RG.botones(f)}${accion('pt_regla', 'regla', 'Medir', {}, J.modo?.que === 'regla' ? 'puesta' : '')}${accion('pt_habla', 'ayuda', 'Hablar')}${accion('pt_gesto', 'corazon', 'Gesto')}${accion('sonido', 'sonido', 'Sonido', {}, 'j-son')}`}${f.t === 'h' ? h`${!jefe() && J.s.pistas?.length > 0 && accion('pt_pistas', 'fichero', 'Pistas')}${mio(f.id) && accion('pt_bolsa', 'objetos', 'Bolsa', { id: f.id })}${!nada && accion('dados', 'dados', 'Dados')}` : !jefe() ? '' : h`${accion('pt_decide', 'azar', 'Qué hace')}${accion('pt_pregunta', 'heroes', 'Preguntar')}${!nada && accion('pt_sola', 'rayo', 'Que juegue')}${accion('pt_foto', 'heroes', 'Foto')}${accion('pt_ajusta', 'editar', 'Cambiar')}`}${jefe() && f.t === 'h' && accion('pt_ajusta', 'corazon', 'Vida')}${jefe() && accion('pt_estados', 'fuego', 'Estados')}${Q.botones(f)}${N.deTodos(f)}${jefe() && N.deMaster(f)}${jefe() && S1.botonMaster(f)}${jefe() && f.t !== 'h' && RG.botonMaster(f)}${s.turno && suTurno() === f.id && !jefe() && accion('pt_termina', 'ok', 'Terminar turno', {}, 'ya')}</div>`}${!mando && h`<div class="j-acciones">${N.deTodos(f)}</div>`}${!mando && S1.brilla(f) && h`<div class="j-acciones">${S1.botonCuerpo(f)}</div>`}` : h`<p class="j-vacia">${jefe() ? 'Toca una ficha para moverla o hacer que actúe.' : mias().length ? 'Toca a tu héroe para jugar con él.' : 'Todavía no has puesto a tu héroe. Sal del tablero y toca «Poner a mi héroe».'}</p>`}
+      ${J.modo && h`<div class="j-modo"><span>${{ tira: 'Toca dónde lo lanzas: un cuadro, un tejado o a alguien.', trepa: J.modo.baja ? 'Toca por dónde baja.' : 'Toca por dónde trepa. Cuanto más alto, más difícil.', picado: 'Toca a quién le cae encima.', mueve: f && quedan(f) ? `Toca un cuadro azul o arrastra la ficha. ${s.turno ? 'Este turno le quedan' : 'Cada vez anda hasta'} ${metros(quedan(f))}.` : 'Este turno ya no puede moverse más.', coloca: 'Toca dónde lo pones, sin límite.', trampa: 'Toca dónde escondes la trampa.', escalera: 'Toca dónde pones la escalera.', empuja: 'Toca a quién empuja.', tala: 'Toca hacia dónde quieres que caiga. Llega a tres cuadros.', mani: `${J.modo.n}: toca a quién.`, lanza: 'Toca a quién se lo lanza.', salta: 'Toca dónde salta. Cuanto más lejos, más difícil.', ataque: `Toca a quién ataca con ${J.modo.n}.${f && CU.H(f) > 0 ? ` Está en alto: suma ${Math.min(3, CU.H(f))} contra los de abajo.` : ''}`, magia: J.modo.dos ? (J.modo.p ? 'Ahora toca la salida del portal.' : 'Toca la entrada del portal.') : J.modo.punto ? `Toca una ficha o un sitio para ${J.modo.n}.` : H.viaja(J.modo.n) ? `Toca el cuadro al que va con ${J.modo.n}.` : `Toca a quién le lanza ${J.modo.n}.`, zona: J.modo.que === 'zona' && Z.dice(J.modo), efecto: J.modo.k === 'portal' && J.modo.p ? 'Ahora toca dónde está la salida.' : `Toca dónde pones: ${J.modo.n}.`, regla: J.modo.que === 'regla' && W.dice(J.modo) }[J.modo.que]}${H.info(J.modo) && h`<small>${H.info(J.modo)}</small>`}</span>${J.modo.p && boton('pt_zona_ya', 'fuego', 'Lanzar', 'chico')}${boton('pt_nada', 'cerrar', 'Dejarlo', 'suave chico')}</div>`}`.t;
     barras.forEach((q, i) => { const e = (misma || i) && iba[i] && $('.j-hud ' + q); if (e) e.scrollLeft = iba[i]; }); // al repintar, las barras se quedan por donde iban
   }
   function pintaCronica() {
@@ -447,7 +451,7 @@ window.PARTIDA = (() => {
   const tiembla = fuerte => { const c = $('.j-tab'); c?.animate([0, -5, 6, -4, 3, 0].map(v => ({ transform: `translate(${v * (fuerte ? 2 : 1)}px, ${-v / 2}px)` })), 340); };
   async function anima(ev) {
     const d = cosas(ev), que = ev.t.split(' ')[0];
-    if (que === '@mueve') { const f = ficha1(d.i); if (f && suyo(ev, d.i) && Array.isArray(d.p)) { J.antes[f.id] ||= f.xy; f.xy = [entre(+d.p[0] || 0, 0, J.s.cols - 1), entre(+d.p[1] || 0, 0, J.s.filas - 1)]; const p = el(d.i); if (p) anda(p, f.xy); } return; }
+    if (que === '@mueve') { const f = ficha1(d.i); if (f && suyo(ev, d.i) && Array.isArray(d.p)) { J.antes[f.id] ||= { xy: f.xy, al: f.al || 0 }; CU.va(f, [entre(+d.p[0] || 0, 0, J.s.cols - 1), entre(+d.p[1] || 0, 0, J.s.filas - 1)]); const p = el(d.i); if (p) anda(p, f.xy); } return; }
     if (que === '@habla') { const id = ev.t.split(' ')[1], p = el(id); if (p) { const g = document.createElement('q'); g.textContent = ev.d; $('q', p)?.remove(); p.append(g); setTimeout(() => g.remove(), entre(ev.d.length * 75, 2800, 9000)); } else if (id === '*') banda(ev.d); return; }
     if (que === '@efecto') {
       await espera1(entre((J.ocupado['fx' + d.a] || 0) - Date.now(), 0, 2500));
@@ -459,7 +463,7 @@ window.PARTIDA = (() => {
       if (d.k === 'cura') { chispas(medio(f), ELEMENTOS.cura); suena('cura'); }
       return;
     }
-    H.reaccion(que, d, ev); if (FX.anima(que, d, ev) || que === '@contra' || RG.anima(que, d, ev) || S1.anima(que, d, ev) || E.anima(que, d, ev) || F.anima(que, d, ev) || G.anima(que, d, ev) || V.anima(que, d, ev) || N.anima(que, d, ev) || Y.anima(que, d, ev)) return;
+    H.reaccion(que, d, ev); if (CU.anima(que, d, ev) || FX.anima(que, d, ev) || que === '@contra' || RG.anima(que, d, ev) || S1.anima(que, d, ev) || E.anima(que, d, ev) || F.anima(que, d, ev) || G.anima(que, d, ev) || V.anima(que, d, ev) || N.anima(que, d, ev) || Y.anima(que, d, ev)) return;
     if (que === '@zona') { const a = ficha1(d.de); if (a && suyo(ev, d.de)) { Z.anima(ev, d); dadoDe(datos(a).n, d.n || '✦', ev.x); } return; }
     if (que === '@muere') { const f = ficha1(d.a), p = el(d.a); await espera1(entre((J.ocupado['fx' + d.a] || 0) - Date.now(), 0, 2500)); if (f && p) { const q = medio(f); R.cae(f); X1.cae(f); p.classList.add('muere'); setTimeout(() => p.classList.remove('muere'), 1000); tiembla(true); suena('pifia'); } return; }
     if (que !== '@ataque' && que !== '@magia') return;
@@ -484,9 +488,9 @@ window.PARTIDA = (() => {
 
   // ------------------------------------------------------------ tocar el tablero
   async function toca(ev) {
-    if (J.mira || J.tele || J.modo?.que === 'regla') return;
+    if (J.mira || J.tele || J.modo?.que === 'regla' || CU.soltado) return;
     if (ev.target.closest('[data-a]')) return; // puertas, cofres y trampas tienen su propio botón
-    const p = ev.target.closest('.j-f'), r = $('.j-tab').getBoundingClientRect(), xy = [Math.floor((ev.clientX - r.left) / J.l), Math.floor((ev.clientY - r.top) / J.l)], m = J.modo;
+    const p = ev.target.closest('.j-f'), r = $('.j-tab').getBoundingClientRect(), xy = celdaDe(ev), m = J.modo; void r;
     if (m?.que === 'zona') { const q = p && ficha1(p.dataset.id)?.xy || xy; if (q[0] < 0 || q[1] < 0 || q[0] >= J.s.cols || q[1] >= J.s.filas || !H.llega(m, q)) return; m.p = q; return pinta1(); }
     if (m?.que === 'mani') { if (!p) return aviso('Toca una ficha.'); J.modo = null; await A.me_toca(m, p.dataset.id); return pinta1(); }
     if (m?.que === 'tala') { J.modo = null; await A.en_tala_ok(m, p ? ficha1(p.dataset.id).xy : xy); return pinta1(); }
@@ -500,6 +504,7 @@ window.PARTIDA = (() => {
     if ((m?.que === 'magia' || m?.que === 'ataque' && m.h) && p && !H.llega(m, ficha1(p.dataset.id).xy)) return;
     if (m?.que === 'magia' && !p) return aviso('Toca una ficha: a alguien, o a quien lo lanza.');
     if (m?.que === 'salta') return A.fi_salta_ok(m, xy);
+    if (m?.que === 'tira') return A.cu_tira_ok(m, p && p.dataset.id !== m.id && p.dataset.id !== m.b ? ficha1(p.dataset.id).xy : xy); if (m?.que === 'trepa') return A.cu_trepa_ok(m, xy); if (m?.que === 'picado') { if (!p) return aviso('Toca una ficha.'); J.modo = null; await A.cu_picado_ok(m, p.dataset.id); return pinta1(); }
     if (m?.que === 'empuja' || m?.que === 'lanza') { if (!p) return aviso('Toca una ficha.'); J.modo = null; await (m.que === 'empuja' ? (J.elegida = m.id, A.fi_empuja_ok({ id: p.dataset.id })) : A.fi_lanza_ok(m, p.dataset.id)); return pinta1(); }
     if (m?.que === 'escalera') { if (xy[0] < 0 || xy[1] < 0 || xy[0] >= J.s.cols || xy[1] >= J.s.filas) return; if (!sitio(...xy)) return aviso('Ahí no llega nadie andando. Ponla en otro cuadro.'); return Q.clava(m, xy); }
     if (p && m && m.que !== 'mueve' && m.que !== 'coloca' && m.que !== 'trampa') { J.modo = null; try { await (m.que === 'ataque' ? golpea(m, p.dataset.id) : lanza(m, p.dataset.id)); } catch (e) { aviso(e.message, true); } return pinta1(); }
@@ -509,26 +514,37 @@ window.PARTIDA = (() => {
     if ((!m || m.que === 'mueve' && !alcanza(ficha1(m.id))[xy.join()]) && !p && E.tocado(...xy)) return;
     if (m?.que !== 'mueve' && m?.que !== 'coloca' || xy[0] < 0 || xy[1] < 0 || xy[0] >= J.s.cols || xy[1] >= J.s.filas) return;
     const f = ficha1(m.id);
-    const pisa1 = new Set(celdasDe(f, xy).map(c => c.join())); if (todas().some(y => y.id !== f.id && !y.fuera && visible(y) && celdasDe(y).some(c => pisa1.has(c.join())))) return aviso('Ahí ya hay alguien.');
-    if (m.que === 'coloca') { if (!cabeEn(f, xy)) return aviso(talla(f) > 1 ? `Ahí no cabe: ocupa ${talla(f)} × ${talla(f)} cuadros.` : 'Ahí hay un muro, agua o algo que estorba.'); J.modo = null; f.xy = xy; return guarda(); }
+    if (m.que === 'coloca') { J.modo = null; return pon1Ficha(f, xy); }
+    await vaA(f, xy);
+  }
+  const celdaDe = ev => { const en = B.celdaEn(ev); if (en) return en; const r = $('.j-tab').getBoundingClientRect(); return [Math.floor((ev.clientX - r.left) / J.l), Math.floor((ev.clientY - r.top) / J.l)]; }; // un tejado queda un poco desplazado en la pantalla: lo sabe el 3D
+  const hayAlguien = (f, xy, al) => { const g = { ...f, xy, al }, cs = celdasDe(g, xy).map(c => c.join()); return todas().some(y => y.id !== f.id && !y.fuera && visible(y) && y.en !== f.id && CU.choca({ ...g, en: '' }, y) && celdasDe(y).some(c => cs.includes(c.join()))); };
+  function pon1Ficha(f, xy) { // quien dirige la pone donde quiera, sin contar pasos
+    const c = TABLEROS.cima(J.s.fondo, ...xy), al = V.tiene(f, 'volando') ? Math.max(c, f.al || 1) : c; if (hayAlguien(f, xy, al)) return aviso('Ahí ya hay alguien.'); if (!c && !cabeEn(f, xy)) return aviso(talla(f) > 1 ? `Ahí no cabe: ocupa ${talla(f)} × ${talla(f)} cuadros.` : 'Ahí hay un muro, agua o algo que estorba.'); if (f.en) { if (f.em === 'agarra') V.pone(f, 'agarrado', 0); delete f.en; delete f.em; } delete f.tr; CU.va(f, xy, al); CU.siguen(f); return guarda();
+  }
+  async function vaA(f0, xy, arrastra) {
+    const f = CU.montura(f0); if (!f || xy[0] < 0 || xy[1] < 0 || xy[0] >= J.s.cols || xy[1] >= J.s.filas || xy.join() === f.xy.join()) return;
+    if (hayAlguien(f, xy, CU.alEn(f, xy))) return aviso('Ahí ya hay alguien.');
     const n = alcanza(f)[xy.join()];
+    if (!n && arrastra && jefe()) return pon1Ficha(f, xy);
     if (!n) return aviso(TABLEROS.libre(J.s.fondo, ...xy) ? (J.s.turno ? 'No llega tan lejos este turno.' : `De una vez solo anda ${metros(quedan(f))}. Ve por partes.`) : 'Por ahí no se puede pasar.');
-    J.modo = null;
-    if (jefe()) { const de = f.xy; f.xy = xy; gasta(f, n); G.oportunidad(f, de); F.cruza(f, de); V.pisa(f, de); return guarda(); }
-    J.antes[f.id] = f.xy; f.xy = xy; gasta(f, n); pinta1();
+    J.modo = null; const de = { xy: f.xy, al: f.al || 0 };
+    if (jefe()) { CU.va(f, xy); gasta(f, n); G.oportunidad(f, de); F.cruza(f, de.xy); V.pisa(f, de.xy); CU.siguen(f); return guarda(); }
+    J.antes[f.id] = de; CU.va(f, xy); gasta(f, n); pinta1();
     await suceso('@mueve', '', { i: f.id, p: xy });
   }
   const FORMA = /([+-]\d+) a impactar(?:, (\d+d\d+(?:[+-]\d+)?|\d+))?([^·(]*)/;
   async function golpea(m, a) {
     const de = ficha1(m.id), b = ficha1(a), t = m.linea, z = t.match(FORMA);
     if (a === m.id) throw new Error('Elige a otro.'); if (!await RG.deja(de, m.k === 'magia' ? RG.tipo(m.h) : 'a', m.k === 'magia' ? '' : 'ataque')) return;
+    if (m.k === 'golpe' && lejos(de, b) > 2 && Math.abs(CU.H(de) - CU.H(b)) > 1) throw new Error(CU.H(b) > CU.H(de) ? 'Está demasiado alto para llegar con la mano. Usa algo que llegue lejos, o sube.' : 'Desde ahí arriba no llega con la mano. Baja, o lánzate en picado.');
     if (m.k === 'golpe' && lejos(de, b) > 2) throw new Error(`Está a ${metros(lejos(de, b))}. Acércate antes.`);
     if (!z) { const dm = t.match(/\d+d\d+(?:[+-]\d+)?/), y = dm && tirar(dm[0]); if (!y) throw new Error('Ese ataque no lleva tirada.'); return suceso('@magia', m.n, { de: m.id, a, k: 'magia', e: elemento(t), n: y.total, cd: +(t.match(/CD (\d+)/) || [])[1] || 0 }); }
     if (V.tiene(de, 'dormido', 'aturdido')) throw new Error('Ahora no puede actuar.');
     let r = tirar('1d20' + z[1]); const v = V.dados20(de, b);
     if (v) { const o = tirar('1d20' + z[1]); if (v > 0 ? o.total > r.total : o.total < r.total) r = o; } // con ventaja o desventaja se tira dos veces
     if (V.tiene(de, 'bendecido')) r.total += tirar('1d4').total;
-    r.total += entre(F.alt(de.xy) - F.alt(b.xy), 0, 3); // desde lo alto se acierta más
+    r.total += entre(CU.H(de) - CU.H(b), 0, 3); // desde lo alto se acierta más
     const nat = r.xs[0];
     const n = z[2] ? tirar(nat === 20 ? z[2].replace(/(\d+)d/, (_, k) => 2 * k + 'd') : z[2]).total : 0;
     await suceso('@ataque', m.n, { de: m.id, a, k: m.k, e: m.k === 'magia' ? elemento(t) : '', n: Math.max(0, n), r: nat, ...(m.h?.fx && { fx: m.h.fx }), ...(m.h?.v && { v: m.h.v }) }, r.total);
@@ -756,28 +772,29 @@ window.PARTIDA = (() => {
     if (s.fondo !== 'mia') m.sitios = { ...m.sitios, [s.fondo]: { fs: s.fs.filter(f => !viaja(f)), oc: m.ocultas, tr: m.trampas || [], puertas: s.puertas || {}, abiertos: s.abiertos || {}, saltadas: s.saltadas || [], visto: s.visto || '', cosas: s.cosas || {} } };
     return s.fs.filter(viaja);
   }
-  const V = VIVA({ actores: () => X1, entorno: () => E, efectos: () => FX, magia: () => H, fisica: () => F, mecanica: () => G, cronica: (...x) => Q.cronica(...x), parrafos: t => Q.parrafos(t), guion: k => O.guion(k), manda, J, dejaSitio, celdasDe, talla, cabeEn, T, D, jefe, ficha1, todas, visible, datos, heroeDe, mio, suTurno, guarda, suceso, efecto, aplica, hueco, llegada, banda, chispas, pon1, medio, tiembla, alcanza, gasta, camino, lejos, nuevoId, entre, espera1, pinta1, caido, pasaTurno, golpea, ELEMENTOS, LEJOS });
+  const V = VIVA({ actores: () => X1, cuerpo: () => CU, entorno: () => E, efectos: () => FX, magia: () => H, fisica: () => F, mecanica: () => G, cronica: (...x) => Q.cronica(...x), parrafos: t => Q.parrafos(t), guion: k => O.guion(k), manda, J, dejaSitio, celdasDe, talla, cabeEn, T, D, jefe, ficha1, todas, visible, datos, heroeDe, mio, suTurno, guarda, suceso, efecto, aplica, hueco, llegada, banda, chispas, pon1, medio, tiembla, alcanza, gasta, camino, lejos, nuevoId, entre, espera1, pinta1, caido, pasaTurno, golpea, ELEMENTOS, LEJOS });
   const N = GRUPO({ J, T, D, V, jefe, ficha1, visible, datos, heroeDe, mio, guarda, suceso, lejos, nuevoId, entre, caido, extra, hueco, alTurno, chispas, medio, tiembla });
   const C = CHARLA({ J, T, D, jefe, suceso, pinta1: () => pinta1(), repinta: () => pinta(true) });
   const O = TALLER({ talla, acciones: () => A, J, T, D, N, nuevoId, suceso, lugares: g => { if (g != null) J.grupo = g; return A.pt_lugar(); }, minis: () => minis(document), crea: id => MESAS.A.mz_crear({ id }) });
-  const Z = ZONAS({ actores: () => X1, efectos: () => FX, magia1: () => H, alMapa: (...x) => F.elemento(...x), celdasDe, J, V, ficha1, todas, visible, datos, caido, heroeDe, suceso, entre, efecto, aplica, guarda, elemento, luego: () => tarda1(), resuelve, pinta1: () => pinta1(), lanza: m => lanza(m), color: e => ELEMENTOS[e] || '#b9c8ff', magia: (...x) => R.magia(...x), magia2: (q, e) => R.brota({ fuego: 'fuego', frío: 'hielo', relámpago: 'rayo', trueno: 'rayo', ácido: 'acido', veneno: 'veneno', necrótico: 'sombra', radiante: 'luz' }[e] || 'magia', q, { mas: .35 }), medio, pon1, chispas, tiembla });
+  const Z = ZONAS({ actores: () => X1, cuerpo: () => CU, efectos: () => FX, magia1: () => H, alMapa: (...x) => F.elemento(...x), celdasDe, J, V, ficha1, todas, visible, datos, caido, heroeDe, suceso, entre, efecto, aplica, guarda, elemento, luego: () => tarda1(), resuelve, pinta1: () => pinta1(), lanza: m => lanza(m), color: e => ELEMENTOS[e] || '#b9c8ff', magia: (...x) => R.magia(...x), magia2: (q, e) => R.brota({ fuego: 'fuego', frío: 'hielo', relámpago: 'rayo', trueno: 'rayo', ácido: 'acido', veneno: 'veneno', necrótico: 'sombra', radiante: 'luz' }[e] || 'magia', q, { mas: .35 }), medio, pon1, chispas, tiembla });
   const Y = CIELO({ J, V, ficha1, mio, jefe, suceso, guarda, el, suyo });
   const X = PISTAS({ J, T, D, jefe, nuevoId, guarda });
   const R = VIVEZA({ J, V, ficha1, datos, mio, jefe, caido, heroeDe, medio, tiembla });
   const X1 = ACTORES({ J, V, ficha1, datos, heroeDe, medio, talla, visible, todas, caido, tiembla, el, brota: (...x) => R.brota(...x) });
   const W = VISTA({ volumen: () => B, J, D, jefe, mio, ficha1, datos, lejos, LEJOS, pintaPasos: () => pintaPasos(), pinta1: () => pinta1(), zoom: n => A.pt_zoom({ n }) });
   const Q = COMPANIA({ seres: () => FX.SERES, J, T, V, jefe, mio, lleva, ficha1, datos, heroeDe, guarda, suceso, hueco, lejos, nuevoId, caido, alTurno, accion, A: () => A, pinta1: () => pinta1() });
-  const E = ENTORNO({ compania: () => Q, volumen: () => B, fisica: () => F, pinta1: () => pinta1(), J, V, jefe, mio, lleva, ficha1, datos, todas, visible, caido, lejos, celdasDe, talla, guarda, suceso, aplica, nuevoId, entre, accion, medio, dadoDe, chispas, tiembla, suTurno, fuerza: id => J.fichas[id]?.f.mods?.FUE ?? heroeDe(id)?.x.fue ?? 2 });
-  const F = FISICA({ actores: () => X1, efectos: () => FX, E, J, V, jefe, mio, lleva, ficha1, datos, todas, visible, caido, lejos, celdasDe, talla, guarda, suceso, aplica, nuevoId, entre, accion, quedan, gasta, camino, hueco, suTurno, medio, pon1, chispas, tiembla, dadoDe, brota: (...x) => R.brota(...x), pinta1: () => pinta1(), fuerza: id => J.fichas[id]?.f.mods?.FUE ?? heroeDe(id)?.x.fue ?? 2 });
-  const G = MECANICAS({ actores: () => X1, efectos: () => FX, J, V, E, F, jefe, lleva, ficha1, datos, heroeDe, todas, visible, caido, lejos, celdasDe, cabeEn, talla, guarda, suceso, aplica, nuevoId, entre, accion, hueco, alTurno, suTurno, LEJOS, medio, dadoDe, tiembla, banda, brota: (...x) => R.brota(...x), pinta1: () => pinta1() });
+  const CU = CUERPO({ A: () => A, J, V, jefe, mio, lleva, ficha1, datos, heroeDe, todas, visible, caido, lejos, celdasDe, talla, guarda, suceso, aplica, nuevoId, entre, accion, hueco, alTurno, suTurno, medio, dadoDe, tiembla, quedan, gasta, el, celdaDe: ev => celdaDe(ev), vaA: (...x) => vaA(...x), metros: n => metros(n), pinta1: () => pinta1(), dice: t => E.dice(t), entorno: () => E, fisica: () => F, mecanica: () => G, volumen: () => B, actores: () => X1, valor: (...x) => RG.valor(...x), fuerza: id => J.fichas[id]?.f.mods?.FUE ?? heroeDe(id)?.x.fue ?? 2 });
+  const E = ENTORNO({ compania: () => Q, cuerpo: () => CU, volumen: () => B, fisica: () => F, pinta1: () => pinta1(), J, V, jefe, mio, lleva, ficha1, datos, todas, visible, caido, lejos, celdasDe, talla, guarda, suceso, aplica, nuevoId, entre, accion, medio, dadoDe, chispas, tiembla, suTurno, fuerza: id => J.fichas[id]?.f.mods?.FUE ?? heroeDe(id)?.x.fue ?? 2 });
+  const F = FISICA({ actores: () => X1, cuerpo: () => CU, efectos: () => FX, E, J, V, jefe, mio, lleva, ficha1, datos, todas, visible, caido, lejos, celdasDe, talla, guarda, suceso, aplica, nuevoId, entre, accion, quedan, gasta, camino, hueco, suTurno, medio, pon1, chispas, tiembla, dadoDe, brota: (...x) => R.brota(...x), pinta1: () => pinta1(), fuerza: id => J.fichas[id]?.f.mods?.FUE ?? heroeDe(id)?.x.fue ?? 2 });
+  const G = MECANICAS({ actores: () => X1, cuerpo: () => CU, efectos: () => FX, J, V, E, F, jefe, lleva, ficha1, datos, heroeDe, todas, visible, caido, lejos, celdasDe, cabeEn, talla, guarda, suceso, aplica, nuevoId, entre, accion, hueco, alTurno, suTurno, LEJOS, medio, dadoDe, tiembla, banda, brota: (...x) => R.brota(...x), pinta1: () => pinta1() });
   const brotaE = (e, q, mas) => R.brota({ fuego: 'fuego', frío: 'hielo', relámpago: 'rayo', trueno: 'rayo', ácido: 'acido', veneno: 'veneno', necrótico: 'sombra', radiante: 'luz', cura: 'cura' }[e] || 'magia', q, { mas });
-  const FX = SECUELAS({ actores: () => X1, J, V, jefe, mio, ficha1, datos, todas, visible, caido, lejos, celdasDe, cabeEn, talla, aplica, guarda, suceso, nuevoId, entre, hueco, alTurno, medio, pon1, chispas, tiembla, camino, dice: t => E.dice(t), fisica: () => F, entorno: () => E, echa: id => Q.echa(id), brota: brotaE, pinta1: () => pinta1() });
+  const FX = SECUELAS({ actores: () => X1, cuerpo: () => CU, J, V, jefe, mio, ficha1, datos, todas, visible, caido, lejos, celdasDe, cabeEn, talla, aplica, guarda, suceso, nuevoId, entre, hueco, alTurno, medio, pon1, chispas, tiembla, camino, dice: t => E.dice(t), fisica: () => F, entorno: () => E, echa: id => Q.echa(id), brota: brotaE, pinta1: () => pinta1() });
   TABLEROS.ponCuesta((x, y) => FX.lento(x, y));
   const H = MAGIA({ efectos: () => FX, zona: (...x) => Z.lee(...x), heroes: () => T().heroes, suceso, metros: n => `${String(n * 1.5).replace(".", ",")} m`, visible, todas, lanza: (...x) => lanza(...x), J, V, jefe, mio, ficha1, datos, heroeDe, caido, cabeEn, lejos, guarda, entre, medio, pon1, chispas, volumen: () => B, brota: (e, q, mas) => R.brota({ fuego: 'fuego', frío: 'hielo', relámpago: 'rayo', trueno: 'rayo', ácido: 'acido', veneno: 'veneno', necrótico: 'sombra', radiante: 'luz', cura: 'cura' }[e] || 'magia', q, { mas }) });
-  const B = VOLUMEN({ efectos: () => FX, J, V, E, todas, visible, talla });
+  const B = VOLUMEN({ efectos: () => FX, cuerpo: () => CU, J, V, E, todas, visible, talla });
   const S1 = SAQUEO({ J, V, jefe, mio, ficha1, datos, heroeDe, visible, caido, lejos, guarda, suceso, nuevoId, entre, accion, dice: t => E.dice(t), suTurno, pon1, medio });
   const RG = REGLAS({ actores: () => X1, llama: (...x) => FX.llama(...x), J, V, jefe, mio, lleva, ficha1, datos, heroeDe, todas, visible, caido, lejos, aplica, guarda, suceso, nuevoId, entre, accion, medio, pon1, chispas, suTurno, alTurno, dadoDe, banda, dice: t => E.dice(t), rueda: (q, t, d, n) => C.rueda(q, 'tira ' + t, [[20, d]], n) });
-  Object.assign(A, RG.A, FX.A, H.A, S1.A, G.A, F.A, E.A, Q.A, N.A, C.A, O.A, Z.A, Y.A, X.A, R.A, W.A);
+  Object.assign(A, CU.A, RG.A, FX.A, H.A, S1.A, G.A, F.A, E.A, Q.A, N.A, C.A, O.A, Z.A, Y.A, X.A, R.A, W.A);
   Object.assign(A, V.A);
   const quita1 = (e, i) => { const o = e.bolsa[i]; if (!o) return; if (--o.c <= 0) e.bolsa = e.bolsa.filter(y => y !== o); };
   document.addEventListener('change', ev => { const e = ev.target; if (e.dataset.pt === 'monedas') { extra(e.dataset.id).monedas = entre(parseInt(e.value) || 0, 0, 999999); guardaBolsa(e.dataset.id).catch(x => aviso(x.message, true)); } });

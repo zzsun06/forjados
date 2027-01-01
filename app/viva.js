@@ -15,14 +15,14 @@ window.VIVA = K => {
   let vista = { clave: '', xs: new Set() };
   const hayNiebla = () => !!J.s?.niebla;
   function veAhora() {
-    const hs = J.s.fs.filter(f => f.t === 'h' && heroeDe(f.id)), clave = [J.s.fondo, J.s.cols, Object.keys(J.s.puertas || {}), J.s.hora, J.s.tiempo, K.efectos().zonas().map(z => z.id + z.p), K.efectos().deNoche() && K.efectos().claveLuz(), ...hs.map(f => [f.xy, K.mecanica().vision(f)])].join('|');
-    if (vista.clave !== clave) { const xs = new Set(); for (const f of hs) for (const k of TABLEROS.ve(J.s.fondo, J.s.cols, J.s.filas, f.xy, K.mecanica().vision(f), ciega)) xs.add(k); for (const f of hs) for (const k of K.efectos().ven(f)) xs.add(k); vista = { clave, xs }; }
+    const hs = J.s.fs.filter(f => f.t === 'h' && heroeDe(f.id)), clave = [J.s.fondo, J.s.cols, Object.keys(J.s.puertas || {}), J.s.hora, J.s.tiempo, K.efectos().zonas().map(z => z.id + z.p), K.efectos().deNoche() && K.efectos().claveLuz(), ...hs.map(f => [f.xy, f.al, K.mecanica().vision(f)])].join('|');
+    if (vista.clave !== clave) { const xs = new Set(); for (const f of hs) for (const k of TABLEROS.ve(J.s.fondo, J.s.cols, J.s.filas, f.xy, K.mecanica().vision(f) + Math.min(8, (f.al || 0) * 2), f.al ? (x, y) => K.efectos().tapa(x, y) : ciega, f.al || 0)) xs.add(k); for (const f of hs) for (const k of K.efectos().ven(f)) xs.add(k); vista = { clave, xs }; }
     return vista.xs;
   }
   // Las casas: con la puerta cerrada y ningún héroe dentro, el tejado tapa lo que hay
   const casaDe = (x, y) => { const k = P()?.techo?.[`${x},${y}`]; return k == null ? null : P().casas[k]; };
-  const abierta = c => !!J.s.puertas?.[c[5]] || K.entorno().rota(c) || J.s.fs.some(f => f.t === 'h' && casaDe(...f.xy) === c), bajoTecho = (x, y) => { const c = casaDe(x, y); return !!c && !abierta(c); };
-  const tapada = f => !K.manda() && f.t !== 'h' && !f.amo && !!P()?.casas.length && K.celdasDe(f).every(([x, y]) => bajoTecho(x, y)) || hayNiebla() && !K.manda() && f.t !== 'h' && !K.celdasDe(f).some(([x, y]) => veAhora().has(y * J.s.cols + x));
+  const abierta = c => !!J.s.puertas?.[c[5]] || K.entorno().rota(c) || J.s.fs.some(f => f.t === 'h' && !f.al && casaDe(...f.xy) === c), bajoTecho = (x, y) => { const c = casaDe(x, y); return !!c && !abierta(c); };
+  const tapada = f => !K.manda() && f.t !== 'h' && !f.amo && !!P()?.casas.length && !f.al && K.celdasDe(f).every(([x, y]) => bajoTecho(x, y)) || hayNiebla() && !K.manda() && f.t !== 'h' && !K.celdasDe(f).some(([x, y]) => veAhora().has(y * J.s.cols + x));
   const seVe = (x, y) => !hayNiebla() || veAhora().has(y * J.s.cols + x);
   function apuntaVisto() { if (!hayNiebla()) return; const n = J.s.cols * J.s.filas, v = (J.s.visto?.length === n ? J.s.visto : '0'.repeat(n)).split(''); for (const k of veAhora()) v[k] = '1'; J.s.visto = v.join(''); }
   const conocido = (x, y) => !hayNiebla() || K.manda() || J.s.visto?.[y * J.s.cols + x] === '1' || veAhora().has(y * J.s.cols + x);
@@ -44,7 +44,7 @@ window.VIVA = K => {
   const cofres = () => (P()?.cosas || []).map((c, k) => [...c.slice(0, 3), k]).filter(c => (c[0] === 'cofre' || c[0] === 'tesoro') && !bajoTecho(c[1], c[2]));
 
   // ------------------------------------------------------------ estados
-  const ESTADO = { envenenado: ['☠', '#7fcf4a', 'Ataca con desventaja'], dormido: ['💤', '#b9a6ff', 'No actúa hasta que le hagan daño'], 'en llamas': ['🔥', '#ff7a2f', '1d6 de daño al empezar su turno'], aturdido: ['💫', '#ffe45c', 'No puede moverse ni actuar'], asustado: ['😱', '#c9b6ff', 'Ataca con desventaja'], apresado: ['🕸', '#d8d8d8', 'No puede moverse'], derribado: ['⬇', '#d8a060', 'Es más fácil darle'], invisible: ['👁', '#9fd8ff', 'Cuesta darle'], bendecido: ['✨', '#ffe9a0', 'Suma 1d4 al atacar'], mojado: ['💧', '#6fc0ff', 'El fuego se apaga, pero el rayo y el frío le hacen más'], sangrando: ['🩸', '#ff5a5a', '1d4 de daño al empezar su turno'], volando: ['🕊️', '#cfe8ff', 'Pasa por encima del agua, los árboles y los barrancos'] };
+  const ESTADO = { envenenado: ['☠', '#7fcf4a', 'Ataca con desventaja'], dormido: ['💤', '#b9a6ff', 'No actúa hasta que le hagan daño'], 'en llamas': ['🔥', '#ff7a2f', '1d6 de daño al empezar su turno'], aturdido: ['💫', '#ffe45c', 'No puede moverse ni actuar'], asustado: ['😱', '#c9b6ff', 'Ataca con desventaja'], apresado: ['🕸', '#d8d8d8', 'No puede moverse'], derribado: ['⬇', '#d8a060', 'Es más fácil darle'], invisible: ['👁', '#9fd8ff', 'Cuesta darle'], bendecido: ['✨', '#ffe9a0', 'Suma 1d4 al atacar'], mojado: ['💧', '#6fc0ff', 'El fuego se apaga, pero el rayo y el frío le hacen más'], sangrando: ['🩸', '#ff5a5a', '1d4 de daño al empezar su turno'], volando: ['🕊️', '#cfe8ff', 'Va por el aire. A 6 m o más no le llegan los golpes'], pluma: ['🪶', '#ffffff', 'Cae despacio y sin hacerse daño'] };
   const HECHIZO = [[/^dormir/i, 'dormido'], [/enredar|telara/i, 'apresado'], [/miedo|terror/i, 'asustado'], [/invisib/i, 'invisible'], [/^bendi/i, 'bendecido'], [/inmovilizar|paraliz/i, 'aturdido'], [/risa|grasa/i, 'derribado'], [/veneno|nube apestosa/i, 'envenenado']];
   const tiene = (f, ...xs) => xs.some(e => f?.est?.[e]);
   const quieto = f => tiene(f, 'dormido', 'aturdido', 'apresado', 'agarrado');
@@ -66,7 +66,7 @@ window.VIVA = K => {
     suceso('@salta', n, { a: f.id, e }); if (d) K.aplica(f.id, dadoN(d, c)); if (est && !caido(f)) pone(f, est, 2); return true;
   }
   function pisa(f, desde) { // ha andado de «desde» a donde está: si había una trampa en el camino, se queda en ella
-    K.efectos().cruza(f, desde); if (caido(f) || tiene(f, 'volando')) return;
+    K.efectos().cruza(f, desde); if (caido(f) || tiene(f, 'volando') || f.al) return;
     const xs = J.m?.trampas || []; if (!xs.length || f.k === 'enemigo') return;
     for (const c of K.camino(desde, f.xy)) if (xs.some(q => q.xy[0] === c[0] && q.xy[1] === c[1])) { f.xy = [...c]; salta1(f); return; }
   }
@@ -79,7 +79,7 @@ window.VIVA = K => {
     if (!f || f.t === 'h' || caido(f) || tiene(f, 'dormido', 'aturdido')) return;
     const p = J.m.pers[f.id] || { at: [] }, malo = f.k === 'enemigo', rivales = () => todas().filter(y => !y.oculta && K.visible(y) && !caido(y) && (malo ? y.t === 'h' || y.k === 'amigo' : y.k === 'enemigo')).sort((a, b) => lejos(a, f) - lejos(b, f));
     let r = K.mecanica().objetivo(f, rivales())[0];
-    if (!r) return;
+    if (!r) return; if (await K.cuerpo().solo(f, r)) { await espera1(1700); return; } r = K.mecanica().objetivo(f, rivales())[0]; if (!r) return;
     const tiros = p.at.filter(t => K.LEJOS.test(t.split(':')[0])), golpes = p.at.filter(t => !tiros.includes(t)), malherido = p.pg / p.max < .25 && Math.random() < .3, sitios = Object.keys(K.alcanza(f)).map(k => k.split(',').map(Number));
     const a = (xy, q) => lejos({ ...f, xy }, q);
     let meta = null;
@@ -91,8 +91,8 @@ window.VIVA = K => {
     if (lejos(f, r) <= 1 && Math.random() < .6 && K.fisica().solo.peligro(f, r)) { K.fisica().solo.empuja(f, r, 1 + Math.floor(Math.random() * 20) + K.talla(f) * 3); guarda(); await espera1(1200); return; } // si detrás hay agua, fuego o un barranco, empuja
     if (await K.magia().solo(f, r)) { await espera1(2600); return; } // si sabe magia, a veces lanza
     if (K.mecanica().enemigo(f, r)) { guarda(); await espera1(1300); }
-    const linea = lejos(f, r) <= 1 && golpes.length ? azar1(golpes) : tiros.length && lejos(f, r) <= 16 ? azar1(tiros) : '';
-    if (linea) { await K.golpea({ id: f.id, n: linea.split(': ')[0], linea, k: K.LEJOS.test(linea.split(':')[0]) ? 'flecha' : 'golpe' }, r.id).catch(e => console.error(e)); await espera1(1500); }
+    const linea = lejos(f, r) <= 1 && golpes.length ? azar1(golpes) : tiros.length && lejos(f, r) <= 16 ? azar1(tiros) : Math.abs(K.cuerpo().H(f) - K.cuerpo().H(r)) > 1 && lejos(f, r) <= 12 ? `Piedra: +${3 + K.talla(f)} a impactar, ${K.talla(f)}d4+1 contundente` : ''; // si no llega con la mano, tira lo que encuentra
+    if (linea) { await K.golpea({ id: f.id, n: linea.split(': ')[0], linea, k: /^Piedra:/.test(linea) || K.LEJOS.test(linea.split(':')[0]) ? 'flecha' : 'golpe' }, r.id).catch(e => console.error(e)); await espera1(1500); }
   }
   let mio1 = '';
   function turnoSolo() { // si están en automático, el enemigo al que le toca juega y pasa el turno

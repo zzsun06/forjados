@@ -104,5 +104,5 @@ window.REGLAS = K => {
   };
   const caidoHud = f => alSuelo(f) ? h`<div class="rg-muerte"><p>${f.muerto ? 'Ha muerto. Se le puede revivir con un hechizo.' : f.est1 ? 'Está estable. Que alguien lo cure.' : 'Ha caído. Tira para no morir, o que alguien lo cure.'}</p>${!f.muerto && h`<div><span>A favor ${'●'.repeat(Math.min(3, f.mu?.[0] || 0))}${'○'.repeat(3 - Math.min(3, f.mu?.[0] || 0))}</span><span>En contra ${'●'.repeat(Math.min(3, f.mu?.[1] || 0))}${'○'.repeat(3 - Math.min(3, f.mu?.[1] || 0))}</span></div>`}</div>${!f.muerto && !f.est1 && accion('rg_muerte', 'dados', 'Tirada de muerte', {}, 'ya')}` : '';
   const botones = f => h`${!caido(f) && (jefe() || lleva(f.id)) && accion('rg_tira', 'dados', 'Tirada')}`, botonMaster = f => caido(f) && accion('rg_revive', 'corazon', 'Revivir', {}, 'ya'), rompeTurno = () => suTurno();
-  return { A, cumple, anima, pinta, antes, hechizo, ronda, gasta, deja, tipo, fichas, caidoHud, botones, botonMaster, alSuelo, secretos, rompeTurno, revive };
+  return { A, valor, cumple, anima, pinta, antes, hechizo, ronda, gasta, deja, tipo, fichas, caidoHud, botones, botonMaster, alSuelo, secretos, rompeTurno, revive };
 };

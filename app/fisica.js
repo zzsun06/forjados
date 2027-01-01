@@ -10,15 +10,15 @@ window.FISICA = K => {
   const mira = (k, p, x = '') => suceso('@fis', x, { k, p }).catch(e => console.error(e));
   const agua = () => P()?.p.a || 'rio', DULCE = ['rio', 'mar', 'pantano', 'oscura', 'hielo', 'sangre'], liquida = xy => celda(xy) === 'a';
   const esHielo = xy => E.suelo(...xy)?.c === 'hielo' || P()?.p.s === 'hielo' && celda(xy) === '.';
-  const quien = (cs, menos) => todas().find(y => !menos.includes(y.id) && !caido(y) && visible(y) && celdasDe(y).some(c => cs.some(z => z[0] === c[0] && z[1] === c[1])));
+  const quien = (cs, menos) => todas().find(y => !menos.includes(y.id) && !y.en && !(y.al > 1) && !caido(y) && visible(y) && celdasDe(y).some(c => cs.some(z => z[0] === c[0] && z[1] === c[1])));
   // cuánto pesa cada cosa: 1 se empuja fácil, 2 cuesta. «rueda» sigue sola; «lanza» se puede tirar
   const PESO = { barril: 1, caja: 1, banco: 1, mesa: 1, caldero: 1, hueso: 1, roca: 2, tronco: 2, estatua: 2, cama: 2, estante: 2, huevo: 1 }, RUEDA = ['barril', 'roca', 'tronco'], LANZA = ['barril', 'caja', 'banco', 'roca', 'farol', 'huevo', 'hueso', 'cristal', 'caldero'];
   const CAE = { arbol: 3, columna: 2, estatua: 1, menhir: 2, estante: 1, farol: 1 };
 
   // ------------------------------------------------------------ lo que le pasa a una criatura
   function cae(f, n) { if (n < 1) return; aplica(f.id, dados(n, 6)); if (!caido(f)) V.pone(f, 'derribado', 1); mira('golpe', f.xy); dice(`${nom(f)} cae desde lo alto.`); }
-  function moja(f, antes) { // ha acabado en un cuadro de agua, lava o vacío
-    const a = agua(), n = nom(f);
+  function moja(f, antes, alto1 = 0) { // ha acabado en un cuadro de agua, lava o vacío
+    const a = agua(), n = nom(f), h1 = Math.max(alto1, -alt(f.xy)) - 1; if (h1 > 0 && !['vacio', 'nube', 'lava'].includes(a)) { aplica(f.id, dados(Math.ceil(h1 / 2), 6)); dice(`${n} se pega un buen golpe contra el agua.`); } // el agua amortigua, pero no del todo
     if (a === 'vacio' || a === 'nube') {
       f.xy = antes; mira('golpe', antes);
       if (f.t !== 'h' && !f.jefe && !f.amo && d1(20) <= 10) { dice(`${n} se precipita al vacío y desaparece.`); return aplica(f.id, 9999); }
@@ -115,8 +115,8 @@ window.FISICA = K => {
     else if (e === 'trueno' || e === 'fuerza' && cs.length > 2) { for (const f of todas().filter(f => visible(f) && !caido(f) && esta(f) && talla(f) < 3)) { const d = signo1(foco, centro(f)); if (d[0] || d[1]) desliza(f, d, 2); } for (const c of cs) { const k = E.que(...c); if (k && k !== 'hierba' && E.COSAS[k][1]) E.dana(...c, ['cristal', 'farol', 'huevo'].includes(k) ? 20 : 8, null, signo1(foco, c)); } }
     else if (e === 'ácido') for (const c of cs) { const k = E.que(...c); if (k && E.COSAS[k][1] && k !== 'hierba') E.dana(...c, 12, null); }
   }
-  const alEmpezar = f => { if (!f || caido(f)) return; if (celdasDe(f).every(liquida) && agua() === 'lava') { aplica(f.id, dados(3, 6)); dice(`${nom(f)} sigue en la lava.`); } if (celdasDe(f).some(c => E.arde1(...c))) V.pone(f, 'en llamas', 2); };
-  function cruza(f, de) { if (!K.camino(de, f.xy).some(c => E.arde1(...c))) return; V.pone(f, 'en llamas', 2); dice(`${nom(f)} cruza el fuego y se prende.`); } // ha andado por encima de las llamas
+  const alEmpezar = f => { if (!f || caido(f) || f.al) return; if (celdasDe(f).every(liquida) && agua() === 'lava') { aplica(f.id, dados(3, 6)); dice(`${nom(f)} sigue en la lava.`); } if (celdasDe(f).some(c => E.arde1(...c))) V.pone(f, 'en llamas', 2); };
+  function cruza(f, de) { if (f.al || !K.camino(de, f.xy).some(c => E.arde1(...c))) return; V.pone(f, 'en llamas', 2); dice(`${nom(f)} cruza el fuego y se prende.`); } // ha andado por encima de las llamas
 
   // ------------------------------------------------------------ lo que pide cada uno
   const gastaTurno = f => { const t = J.s.turno; if (!t || f.t !== 'h' && !f.amo) return true; if (K.suTurno() !== f.id || t.toca?.[f.id] === t.ronda) return false; t.toca = { ...t.toca, [f.id]: t.ronda }; return true; };
@@ -143,13 +143,13 @@ window.FISICA = K => {
     async fi_empuja_ok(d) { const f = ficha1(J.elegida), b = ficha1(d.id); J.modo = null; if (!f || !b) return; if (lejos(f, b) > 1) return aviso('Está demasiado lejos para empujarlo.'); if (!puede(f)) return; await suceso('@empuja', '', { i: f.id, a: b.id }, d20(f)); K.pinta1(); },
     async fi_lanza_ok(m, id) { const f = ficha1(m.id), b = ficha1(id); if (!f || !b || f === b) return; if (lejos(f, b) > 8) return aviso('No llega tan lejos.'); if (!puede(f)) return; await suceso('@lanza', '', { i: f.id, a: id, o: m.o, n: tirar(m.k === 'roca' ? '2d6' : '1d8').total + Math.max(0, fu(f)) }, d20(f)); },
     fi_salta() { const f = ficha1(J.elegida); if (!f) return; J.modo = J.modo?.que === 'salta' ? null : { que: 'salta', id: f.id }; K.pinta1(); },
-    async fi_salta_ok(m, p) { const f = ficha1(m.id); if (!f) return; if (!destinos(f).some(c => c[0] === p[0] && c[1] === p[1])) return aviso('Ahí no puede saltar. Toca un cuadro azul.'); J.modo = null; await suceso('@brinca', '', { i: f.id, p }, d20(f)); K.pinta1(); },
+    async fi_salta_ok(m, p) { const f = ficha1(m.id); if (!f) return; if (K.cuerpo().arriba(f)) { if (!K.cuerpo().destinos(f).some(c => c[0] === p[0] && c[1] === p[1])) return aviso('Ahí no puede saltar. Toca un cuadro azul.'); J.modo = null; await K.cuerpo().brinca(f, p); return K.pinta1(); } if (!destinos(f).some(c => c[0] === p[0] && c[1] === p[1])) return aviso('Ahí no puede saltar. Toca un cuadro azul.'); J.modo = null; await suceso('@brinca', '', { i: f.id, p }, d20(f)); K.pinta1(); },
   };
   const puede = f => { const t = J.s.turno; if (!t || f.t !== 'h' && !f.amo) return true; if (K.suTurno() !== f.id) { aviso('Espera a su turno.'); return false; } if (t.toca?.[f.id] === t.ronda) { aviso('Este turno ya ha tocado o empujado algo.'); return false; } return true; };
   const vecinos = f => todas().filter(y => y.id !== f.id && !caido(y) && visible(y) && lejos(f, y) <= 1);
   function destinos(f) { const xs = [], [x, y] = f.xy, h = alt(f.xy); if (talla(f) > 1 || J.s.turno && K.quedan(f) < 1) return xs; const r = J.s.turno ? Math.min(3, K.quedan(f)) : 3; for (let b = y - r; b <= y + r; b++) for (let a = x - r; a <= x + r; a++) { const p = [a, b]; if (a === x && b === y || !dentro(p) || !'.:='.includes(celda(p)) || V.cerrada(a, b) || alt(p) - h > 2 || quien([p], [f.id]) || !V.conocido(a, b)) continue; const d = Math.max(Math.abs(a - x), Math.abs(b - y)); let bien = true; for (let i = 1; i < d; i++) { const c = [Math.round(x + (a - x) * i / d), Math.round(y + (b - y) * i / d)]; if ('#ct'.includes(celda(c)) || V.cerrada(...c) && !E.tumbado(...c)) bien = false; } if (bien) xs.push(p); } return xs; }
-  function conviene(f) { const [x, y] = f.xy; if (talla(f) > 1) return false; for (let b = y - 2; b <= y + 2; b++) for (let a = x - 2; a <= x + 2; a++) if (dentro([a, b]) && ('ao'.includes(celda([a, b])) || Math.abs(alt([a, b]) - alt(f.xy)) > 1)) return true; return false; } // saltar solo sale si hay algo que saltar
-  const botones = f => h`${(jefe() || lleva(f.id)) && vecinos(f).length > 0 && accion('fi_empuja', 'empuja', 'Empujar', {}, J.modo?.que === 'empuja' ? 'puesta' : '')}${(jefe() || lleva(f.id)) && conviene(f) && accion('fi_salta', 'salto', 'Saltar', {}, J.modo?.que === 'salta' ? 'puesta' : '')}`;
+  function conviene(f) { const [x, y] = f.xy; if (talla(f) > 1 || f.al) return false; for (let b = y - 2; b <= y + 2; b++) for (let a = x - 2; a <= x + 2; a++) if (dentro([a, b]) && ('ao'.includes(celda([a, b])) || Math.abs(alt([a, b]) - alt(f.xy)) > 1)) return true; return false; } // saltar solo sale si hay algo que saltar
+  const botones = f => h`${/* empujar está en «Con alguien» */ ''}${(jefe() || lleva(f.id)) && conviene(f) && accion('fi_salta', 'salto', 'Saltar', {}, J.modo?.que === 'salta' ? 'puesta' : '')}`;
   const solo = { empuja: (f, r, n) => empuja(f, r, n), peligro: (f, r) => talla(r) <= talla(f) && peligro(r.xy, signo1(centro(f).map(Math.round), r.xy)) }; // para los enemigos que juegan solos
-  return { A, cumple, anima, botones, destinos, desliza, derrumba, explota, empujaCosa, elemento, alEmpezar, cruza, solo, alt, PESO, LANZA, CAE };
+  return { A, cumple, anima, botones, destinos, desliza, moja, derrumba, explota, empujaCosa, elemento, alEmpezar, cruza, solo, alt, PESO, LANZA, CAE };
 };

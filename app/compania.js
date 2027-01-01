@@ -26,6 +26,10 @@ window.COMPANIA = K => {
     if (!(s.pisos[m.a] || []).some(e => e.a === s.fondo)) pone(m.a, { id: nuevoId(), xy: entrada, a: s.fondo, d: m.d === 'baja' ? 'sube' : 'baja' });
     J.modo = null; guarda(); aviso(`Lleva a ${n1(m.a)}. Allí hay otra para volver.`);
   }
+  function tunel(a, xy, quien) { // el fondo de un pozo es una escalera más: la primera vez se pone, y abajo queda la de volver
+    const la = () => aqui().find(y => y.a === a && y.xy.join() === xy.join()); if (!la()) clava({ a, d: 'baja' }, xy);
+    if (!$('.capa')) pasa(la(), quien).catch(x => console.error(x));
+  }
   async function pasa(e, quien) {
     if (!e) return;
     if (!await pregunta(e.d === 'baja' ? '¿Bajáis?' : '¿Subís?', `${quien ? `${quien} quiere ir. ` : ''}Todo el grupo pasa a ${n1(e.a)}.${J.s.turno ? ' El combate se acaba.' : ''}`, e.d === 'baja' ? 'Bajar' : 'Subir')) return;
@@ -93,5 +97,5 @@ window.COMPANIA = K => {
     return false;
   }
   const botones = f => h`${f.t === 'h' && (jefe() || mio(f.id)) && accion('pc_masc', 'huella', 'Mascota')}${f.amo && (jefe() || lleva(f.id)) && accion('pc_adios', 'cerrar', 'Despedir', { id: f.id })}`;
-  return { A, cumple, botones, pinta, clava, cara, hecho, dondeEstan, cronica, parrafos, anterior, huerfanas };
+  return { A, cumple, botones, pinta, clava, tunel, cara, hecho, dondeEstan, cronica, parrafos, anterior, huerfanas };
 };

@@ -10,7 +10,7 @@ window.TALLER = K => {
   const guardaPaso = () => { O.atras.push(O.g.map(r => r.join('')).join('')); if (O.atras.length > 40) O.atras.shift(); };
   const deTexto = t => Array.from({ length: H }, (_, y) => [...t.slice(y * W, (y + 1) * W)]);
   function desdeEste() { // parte del mapa en el que estáis
-    const p = TABLEROS.plano(J.s?.fondo); if (!p) return vacio1();
+    const p = TABLEROS.plano(J.s?.fondo); if (!p) return vacio1(); if (p.cols !== W || p.filas !== H) { aviso('Ese mapa es enorme y no cabe en el editor. Empiezas con uno en blanco.'); return vacio1(); }
     const g = p.g.map(r => r.map(c => c === '=' ? ':' : c === 'c' ? '#' : c === 'o' ? '.' : c)), DE = { cofre: 'C', tesoro: 'C', mesa: 'M', columna: 'L', hoguera: 'H', estatua: 'E' };
     for (const [q, x, y] of p.cosas) if (DE[q] && g[y]?.[x]) g[y][x] = DE[q];
     p.h.forEach((r, y) => r.forEach((v, x) => { if (v && g[y][x] === '.') g[y][x] = v > 1 ? 'j' : 'h'; }));
@@ -63,8 +63,8 @@ window.TALLER = K => {
   async function monta(c, camp, av) { // deja sus escenas en la partida y sus misiones en el diario
     const { f, M1 } = D(), fichas = {};
     for (const [i, s] of av.escenas.entries()) {
-      const p = TABLEROS.plano(s.m), zona = [...p.zona].map(q => [q % W, Math.floor(q / W)]), usa = new Set([p.entrada.join()]), ancho = { n: 1 }, y = { n: `${i + 1}. ${s.n}`, fondo: s.m, cols: W, filas: H, niebla: !!s.niebla, fs: [], oc: [], pers: {}, tr: [], tiendas: {}, lee: s.lee, guia: s.guia, av: av.n };
-      const sitio = (x, y1) => { const suyos = z => Array.from({ length: ancho.n ** 2 }, (_, i) => [z[0] + i % ancho.n, z[1] + Math.floor(i / ancho.n)]), cabe = z => suyos(z).every(([a, b]) => p.zona.has(b * W + a) && !usa.has(`${a},${b}`)); let q; for (; !q; ancho.n--) { q = zona.filter(cabe).sort((a, b) => Math.hypot(a[0] - x, a[1] - y1) - Math.hypot(b[0] - x, b[1] - y1))[0]; if (q) break; } suyos(q).forEach(z => usa.add(z.join())); return q; }; // las criaturas grandes necesitan más sitio
+      const p = TABLEROS.plano(s.m), zona = [...p.zona].map(q => [q % p.cols, Math.floor(q / p.cols)]).filter(q => !(q.join() in p.techo)), usa = new Set([p.entrada.join()]), ancho = { n: 1 }, y = { n: `${i + 1}. ${s.n}`, fondo: s.m, cols: p.cols, filas: p.filas, niebla: !!s.niebla, fs: [], oc: [], pers: {}, tr: [], tiendas: {}, lee: s.lee, guia: s.guia, av: av.n };
+      const sitio = (x, y1) => { const suyos = z => Array.from({ length: ancho.n ** 2 }, (_, i) => [z[0] + i % ancho.n, z[1] + Math.floor(i / ancho.n)]), cabe = z => suyos(z).every(([a, b]) => p.zona.has(b * p.cols + a) && !usa.has(`${a},${b}`)); let q; for (; !q; ancho.n--) { q = zona.filter(cabe).sort((a, b) => Math.hypot(a[0] - x, a[1] - y1) - Math.hypot(b[0] - x, b[1] - y1))[0]; if (q) break; } suyos(q).forEach(z => usa.add(z.join())); return q; }; // las criaturas grandes necesitan más sitio
       for (const [n, base, k, cuantos, d, mas = {}] of s.g) {
         const x = fichas[base] ||= await pide('mesa_ficha', { ident: camp, nombre: base });
         for (let j = 1; j <= cuantos; j++) {

@@ -18,7 +18,10 @@ window.VIVA = K => {
     if (vista.clave !== clave) { const xs = new Set(); for (const f of hs) for (const k of TABLEROS.ve(J.s.fondo, J.s.cols, J.s.filas, f.xy, K.mecanica().vision(f), cerrada)) xs.add(k); vista = { clave, xs }; }
     return vista.xs;
   }
-  const tapada = f => hayNiebla() && !K.manda() && f.t !== 'h' && !K.celdasDe(f).some(([x, y]) => veAhora().has(y * J.s.cols + x));
+  // Las casas: con la puerta cerrada y ningún héroe dentro, el tejado tapa lo que hay
+  const casaDe = (x, y) => { const k = P()?.techo?.[`${x},${y}`]; return k == null ? null : P().casas[k]; };
+  const abierta = c => !!J.s.puertas?.[c[5]] || J.s.fs.some(f => f.t === 'h' && casaDe(...f.xy) === c), bajoTecho = (x, y) => { const c = casaDe(x, y); return !!c && !abierta(c); };
+  const tapada = f => !K.manda() && f.t !== 'h' && !f.amo && !!P()?.casas.length && K.celdasDe(f).every(([x, y]) => bajoTecho(x, y)) || hayNiebla() && !K.manda() && f.t !== 'h' && !K.celdasDe(f).some(([x, y]) => veAhora().has(y * J.s.cols + x));
   const seVe = (x, y) => !hayNiebla() || veAhora().has(y * J.s.cols + x);
   function apuntaVisto() { if (!hayNiebla()) return; const n = J.s.cols * J.s.filas, v = (J.s.visto?.length === n ? J.s.visto : '0'.repeat(n)).split(''); for (const k of veAhora()) v[k] = '1'; J.s.visto = v.join(''); }
   const conocido = (x, y) => !hayNiebla() || K.manda() || J.s.visto?.[y * J.s.cols + x] === '1' || veAhora().has(y * J.s.cols + x);
@@ -37,7 +40,7 @@ window.VIVA = K => {
   const COSAS1 = ['Poción de curación', 'Poción de curación', 'Antorcha', 'Cuerda de cáñamo', 'Llave oxidada', 'Mapa roto', 'Gema azul', 'Rubí pequeño', 'Anillo de plata', 'Daga adornada', 'Pergamino antiguo', 'Amuleto de hueso', 'Raciones de viaje', 'Frasco de aceite', 'Figurita de jade', 'Colgante con un retrato', 'Bolsa de hierbas', 'Runa grabada'];
   const COSAS2 = ['Poción de curación', 'Poción de curación superior', 'Diamante', 'Corona abollada', 'Cáliz de oro', 'Varita sin nombre', 'Collar de perlas', 'Espada con runas', 'Libro de hechizos', 'Huevo de dragón de piedra', 'Capa bordada', 'Espejo de plata'];
   function daBotin(h1, rico) { const o = Math.random() < (rico ? .95 : .55) ? azar1(rico && Math.random() < .55 ? COSAS2 : COSAS1) : '', m = rico ? dadoN(6, 12) : dadoN(2, 6), b = (que, c) => ({ id: nuevoId(), para: h1.id, que: 'da', o: que, c }); J.s.buzon = [...J.s.buzon, ...(o ? [b(o, 1)] : []), b('¤', m)].slice(-80); cuenta(h1.id, 'o', o ? 1 : 0); cuenta(h1.id, 'm', m); return `${o ? `${o} y ` : ''}${m} monedas`; }
-  const cofres = () => (P()?.cosas || []).map((c, k) => [...c.slice(0, 3), k]).filter(c => c[0] === 'cofre' || c[0] === 'tesoro');
+  const cofres = () => (P()?.cosas || []).map((c, k) => [...c.slice(0, 3), k]).filter(c => (c[0] === 'cofre' || c[0] === 'tesoro') && !bajoTecho(c[1], c[2]));
 
   // ------------------------------------------------------------ estados
   const ESTADO = { envenenado: ['☠', '#7fcf4a', 'Ataca con desventaja'], dormido: ['💤', '#b9a6ff', 'No actúa hasta que le hagan daño'], 'en llamas': ['🔥', '#ff7a2f', '1d6 de daño al empezar su turno'], aturdido: ['💫', '#ffe45c', 'No puede moverse ni actuar'], asustado: ['😱', '#c9b6ff', 'Ataca con desventaja'], apresado: ['🕸', '#d8d8d8', 'No puede moverse'], derribado: ['⬇', '#d8a060', 'Es más fácil darle'], invisible: ['👁', '#9fd8ff', 'Cuesta darle'], bendecido: ['✨', '#ffe9a0', 'Suma 1d4 al atacar'], mojado: ['💧', '#6fc0ff', 'El fuego se apaga, pero el rayo y el frío le hacen más'], sangrando: ['🩸', '#ff5a5a', '1d4 de daño al empezar su turno'] };
@@ -111,10 +114,10 @@ window.VIVA = K => {
     $('.j-cosas', e).before(luces); e.append(aire);
   }
   function pintaCosas() { // puertas, cofres y trampas, encima del mapa
-    const e = $('.j-cosas'), s = J.s, ps = P()?.puertas || [], clave = [s.fondo, JSON.stringify(s.puertas || 0), JSON.stringify(s.abiertos || 0), JSON.stringify(s.saltadas || 0), K.manda() && JSON.stringify(J.m?.trampas || 0), hayNiebla() && (s.visto || '') + vista.clave].join('|');
+    const e = $('.j-cosas'), s = J.s, ps = P()?.puertas || [], clave = [s.fondo, JSON.stringify(s.puertas || 0), JSON.stringify(s.abiertos || 0), JSON.stringify(s.saltadas || 0), (P()?.casas || []).map(c => abierta(c) ? 1 : 0).join(''), K.manda() && JSON.stringify(J.m?.trampas || 0), hayNiebla() && (s.visto || '') + vista.clave].join('|');
     if (!e || J.cosasYa === clave) return;
     J.cosasYa = clave;
-    e.innerHTML = ps.map((c, k) => { const [x, y] = c[0], v = c.length > 1 ? c[1][0] === x : P().g[y - 1]?.[x] === '#'; return conocido(x, y) ? `<button type="button" class="puerta ${v ? 'vertical' : ''} ${s.puertas?.[k] ? 'abierta' : ''}" data-a="pt_puerta" data-k="${k}" aria-label="Puerta ${s.puertas?.[k] ? 'abierta' : 'cerrada'}" style="--x:${x};--y:${y};--n:${c.length}"><i></i><i></i></button>` : ''; }).join('')
+    e.innerHTML = ps.map((c, k) => { const [x, y] = c[0], v = c.length > 1 ? c[1][0] === x : '#c'.includes(P().g[y - 1]?.[x] || '.'); return conocido(x, y) ? `<button type="button" class="puerta ${v ? 'vertical' : ''} ${s.puertas?.[k] ? 'abierta' : ''}" data-a="pt_puerta" data-k="${k}" aria-label="Puerta ${s.puertas?.[k] ? 'abierta' : 'cerrada'}" style="--x:${x};--y:${y};--n:${c.length}"><i></i><i></i></button>` : ''; }).join('')
       + cofres().map(([t, x, y, k]) => conocido(x, y) ? `<button type="button" class="cofre ${t} ${s.abiertos?.[k] ? 'abierto' : ''}" data-a="pt_cofre" data-k="${k}" aria-label="${t === 'cofre' ? 'Cofre' : 'Montón de tesoro'}" style="--x:${x};--y:${y}"></button>` : '').join('')
       + (s.saltadas || []).map(([x, y]) => `<i class="saltada" style="--x:${x};--y:${y}"></i>`).join('') + (K.manda() ? (J.m?.trampas || []).map((t, i) => `<button type="button" class="trampa" data-a="pt_trampa_quita" data-i="${i}" aria-label="Trampa: ${TRAMPAS[t.t]?.[0]}" style="--x:${t.xy[0]};--y:${t.xy[1]}">!</button>`).join('') : '');
   }
@@ -188,5 +191,5 @@ window.VIVA = K => {
   };
   function cambiaMisiones(ms) { const antes = { ...J.s }; J.s.misiones = ms.slice(-20); cierraTodo(); llega(antes, J.s); guarda(); }
   async function traeMisiones() { const c = campana(D().mesa(J.c)?.camp); if (!c || J.s.misiones) return; const d = await pide('diario', { ident: c.id }); J.s.misiones = d.misiones.filter(m => m.est === 'a').slice(-12).map(m => ({ id: nuevoId(), t: m.t, e: 'a', o: m.id })); }
-  return { seVe, ESTADO, daBotin, salta1, A, cerrada, tapada, conocido, apuntaVisto, quieto, dados20, tiene, pone, empiezaTurno, insignias, HECHIZO, pisa, cuenta, pinta, llega, versus, cartel, resumen, haceResumen, alDiario, cumple, anima, traeMisiones, hayNiebla };
+  return { abierta, bajoTecho, casaDe, seVe, ESTADO, daBotin, salta1, A, cerrada, tapada, conocido, apuntaVisto, quieto, dados20, tiene, pone, empiezaTurno, insignias, HECHIZO, pisa, cuenta, pinta, llega, versus, cartel, resumen, haceResumen, alDiario, cumple, anima, traeMisiones, hayNiebla };
 };

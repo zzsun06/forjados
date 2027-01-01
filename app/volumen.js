@@ -8,10 +8,17 @@ window.VOLUMEN = K => {
   const fotos = {}, caen = []; let lienzo1 = null, c = null, firma = '', pide = 0, lento = 0, capas = 1;
   const puesto = () => localStorage['forjados-3d'] !== 'no', P = () => TABLEROS.plano(J.s?.fondo);
   const foto1 = (k, de) => { const f = fotos[k] ||= { i: new Image(), ok: false }; if (!f.i.src) { f.i.onload = () => { f.ok = true; firma = ''; mueve(); }; Promise.resolve(de()).then(u => { f.i.src = u; }).catch(e => console.error(e)); f.i.src ||= 'data:,'; } return f.ok && f.i.width ? f.i : null; };
+  const tejas = () => TABLEROS.conTecho(J.s.fondo) ? foto1('t' + J.s.fondo, () => TABLEROS.tejados(J.s.fondo)) : null;
+  let techos = null;
+  function planos() { // sin el 3D, los tejados son un recorte del mapa encima de cada casa cerrada
+    const t = $('.j-tab'), p = P(); if (!t) return; let e = $('.j-techos', t); if (puesto() || !p || !TABLEROS.conTecho(J.s.fondo)) return e?.remove(); if (!e) { e = document.createElement('div'); e.className = 'j-techos'; $('.j-cosas', t).before(e); techos = ''; }
+    const xs = p.casas.filter(c => c[5] != null && V.conocido(c[0], c[1])), ya = J.s.fondo + xs.map(c => c[5] + (V.abierta(c) ? 'a' : 'c')).join(); if (ya === techos) return; techos = ya; const f = J.s.fondo;
+    TABLEROS.tejados(f).then(u => { if (J.s?.fondo === f && techos === ya) e.innerHTML = xs.map(c => `<i class="${V.abierta(c) ? 'quitado' : ''}" style="--x:${c[0]};--y:${c[1]};--w:${c[2]};--h:${c[3]};background-image:url(${u})"></i>`).join(''); }).catch(x => console.error(x));
+  }
   const costado = im => { if (im.costado) return im.costado; const l = document.createElement('canvas'), g = l.getContext('2d'); l.width = im.width; l.height = im.height; g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#140c064a'; g.fillRect(0, 0, l.width, l.height); return im.costado = l; }; // los lados, más oscuros que lo de arriba
   function mueve() { if (!pide) pide = requestAnimationFrame(t => { pide = 0; dibuja(t); }); }
   function pinta() {
-    const g = $('#juego'), campo = $('.j-campo'); if (!g || !campo) return;
+    const g = $('#juego'), campo = $('.j-campo'); if (!g || !campo) return; planos();
     if (!puesto() || !P()) { lienzo1?.remove(); lienzo1 = null; return; }
     if (!lienzo1?.isConnected) { lienzo1 = document.createElement('canvas'); lienzo1.className = 'j-3d'; campo.after(lienzo1); c = lienzo1.getContext('2d'); campo.addEventListener('scroll', mueve, { passive: true }); firma = ''; }
     lienzo1.dataset.h = J.s.hora || 'dia'; firma = ''; mueve();
@@ -26,14 +33,16 @@ window.VOLUMEN = K => {
     const cx = an / 2, cy = al / 2, pt = (x, y, z) => { const a = ox + x * L, b = oy + y * L, k = 1 + z * F; return [cx + (a - cx) * k, cy + (b - cy) * k, k]; };
     const mapa = foto1('m' + J.s.fondo, () => TABLEROS.imagen(J.s.fondo, true)), q = mapa ? mapa.width / p.cols : 0, x0 = Math.max(0, Math.floor(-ox / L) - 2), x1 = Math.min(p.cols - 1, Math.ceil((an - ox) / L) + 2), y0 = Math.max(0, Math.floor(-oy / L) - 2), y1 = Math.min(p.filas - 1, Math.ceil((al - oy) / L) + 2);
     const g0 = (x, y) => p.g0[y]?.[x], cara = (a, b, d, e, z) => { c.fillStyle = z; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(d[0], d[1]); c.lineTo(e[0], e[1]); c.closePath(); c.fill(); }, xs = [];
-    const caja = (x, y, w, h, z, col, tapa) => { // un bloque: los lados que se ven y la tapa, con el dibujo del propio mapa
-      const A = pt(x, y, 0), B = pt(x + w, y, 0), C = pt(x + w, y + h, 0), D = pt(x, y + h, 0), A1 = pt(x, y, z), B1 = pt(x + w, y, z), C1 = pt(x + w, y + h, z), D1 = pt(x, y + h, z), o = (n, m) => g0(n, m) === tapa; let n = 0;
-      if (A[1] > cy && !(tapa === '#' && o(x, y - 1))) cara(A, B, B1, A1, col[0]); if (D[1] < cy && !(tapa === '#' && o(x, y + h))) cara(D, C, C1, D1, col[1]); if (A[0] > cx && !(tapa === '#' && o(x - 1, y))) cara(A, D, D1, A1, col[2]); if (B[0] < cx && !(tapa === '#' && o(x + w, y))) cara(B, C, C1, B1, col[3]);
-      if (mapa) c.drawImage(mapa, x * q, y * q, w * q, h * q, A1[0], A1[1], C1[0] - A1[0] + .6, C1[1] - A1[1] + .6); else cara(A1, B1, C1, D1, col[1]); return n;
+    const caja = (x, y, w, h, z, col, tapa, im = mapa) => { // un bloque: los lados que se ven y la tapa, con el dibujo del propio mapa
+      const A = pt(x, y, 0), B = pt(x + w, y, 0), C = pt(x + w, y + h, 0), D = pt(x, y + h, 0), A1 = pt(x, y, z), B1 = pt(x + w, y, z), C1 = pt(x + w, y + h, z), D1 = pt(x, y + h, z), o = (n, m) => g0(n, m) === tapa, junto = w * h === 1; let n = 0;
+      if (A[1] > cy && !(junto && o(x, y - 1))) cara(A, B, B1, A1, col[0]); if (D[1] < cy && !(junto && o(x, y + h))) cara(D, C, C1, D1, col[1]); if (A[0] > cx && !(junto && o(x - 1, y))) cara(A, D, D1, A1, col[2]); if (B[0] < cx && !(junto && o(x + w, y))) cara(B, C, C1, B1, col[3]);
+      if (im) c.drawImage(im, x * im.width / p.cols, y * im.width / p.cols, w * im.width / p.cols, h * im.width / p.cols, A1[0], A1[1], C1[0] - A1[0] + .6, C1[1] - A1[1] + .6); else cara(A1, B1, C1, D1, col[1]); return n;
     };
     const oscuro = (x, y) => V.seVe(x, y) ? 1 : .42, muro = ['#2b2723', '#57504a', '#3b3631', '#46403a'], casa = ['#4a3826', '#8a6a48', '#5d4630', '#6f5439'];
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (g0(x, y) === '#' && V.conocido(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([a, b]) => g0(x + a, y + b) && g0(x + a, y + b) !== '#')) xs.push([x + .5, y + .5, 0, () => caja(x, y, 1, 1, 1.25, muro, '#'), oscuro(x, y)]);
-    for (const [x, y, w, h] of p.casas) if (x <= x1 && x + w >= x0 && y <= y1 && y + h >= y0 && V.conocido(x + (w >> 1), y + (h >> 1))) xs.push([x + w / 2, y + h / 2, 0, () => caja(x, y, w, h, 2.1, casa, 'c'), oscuro(x, y + h - 1)]);
+    const tj = tejas(), huecos = []; for (const k of p.casas) { const [x, y, w, h, , pu] = k; if (x > x1 || x + w < x0 || y > y1 || y + h < y0 || ![[x + (w >> 1), y + (h >> 1)], [x, y], [x + w - 1, y], [x, y + h - 1], [x + w - 1, y + h - 1]].some(z => V.conocido(...z))) continue; const luz1 = Math.max(oscuro(x, y), oscuro(x, y + h - 1), oscuro(x + w - 1, y + h - 1));
+      if (pu == null || !V.abierta(k)) { xs.push([x + w / 2, y + h / 2, 0, () => caja(x, y, w, h, 2.1, casa, 'c', tj || (pu == null && mapa)), luz1]); /* mientras carga el tejado, uno liso: que no se vea lo de dentro */ if (pu != null) huecos.push(p.puertas[pu][0]); continue; }
+      for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) if (g0(a, b) === 'c') xs.push([a + .5, b + .5, 0, () => caja(a, b, 1, 1, .8, casa, 'c'), luz1]); } // abierta: solo las paredes, y se ve lo de dentro
     const pieza = (k, x, y, z) => { // capas de su propio dibujo, de abajo a arriba
       const im = foto1('p' + p.p.s + k, () => TABLEROS.pieza(J.s.fondo, k, true)); if (!im) return; const [a0, b0] = pt(x + .5, y + .5, 0), [a1, b1] = pt(x + .5, y + .5, z), n = Math.min(capas > 1 ? 7 : 26, Math.max(2, Math.ceil(Math.hypot(a1 - a0, b1 - b0) / (capas > 1 ? 4 : 1.4)))), o = costado(im);
       for (let i = 0; i <= n; i++) { const [a, b, e] = pt(x + .5, y + .5, z * i / n), l = L * 4 * e; c.drawImage(i < n ? o : im, a - l / 2, b - l / 2, l, l); }
@@ -44,7 +53,7 @@ window.VOLUMEN = K => {
       const cs = p.p.arb === 'muerto' ? [[.7, .8], [1.2, 1], [1.7, .6]] : p.p.arb === 'palma' ? [[1.5, .9], [1.7, 1.1]] : capas > 1 ? COPA.filter((_, i) => i % 2 === 0) : COPA; cs.forEach(([h1, w1], i) => { const [u, v, e] = en(h1), l = L * 2 * w1 * e * (.92 + s * .16); c.save(); c.translate(u, v); c.rotate(i * 1.1 + s * 6); c.drawImage(im, -l / 2, -l / 2, l, l); c.restore(); if (i === cs.length - 1) { c.fillStyle = '#fff6c81c'; c.beginPath(); c.arc(u, v, l * .3, 0, 7); c.fill(); } });
     };
     const vivo = (x, y, k) => E.que(x, y) === k, cayendo = new Set(caen.map(z => z.x + ',' + z.y));
-    for (const [k, x, y] of p.cosas) { const z = ALTO[k]; if (!z || x < x0 - 1 || x > x1 || y < y0 || y > y1 || !V.conocido(x, y) || !(k === 'cofre' ? 1 : E.COSAS[k] ? vivo(x, y, k) && !E.movida(x, y) : 1)) continue; xs.push([x + .5, y + .5, z, () => pieza(k, x, y, z), oscuro(x, y)]); }
+    for (const [k, x, y] of p.cosas) { const z = ALTO[k]; if (!z || x < x0 - 1 || x > x1 || y < y0 || y > y1 || !V.conocido(x, y) || V.bajoTecho(x, y) || !(k === 'cofre' ? 1 : E.COSAS[k] ? vivo(x, y, k) && !E.movida(x, y) : 1)) continue; xs.push([x + .5, y + .5, z, () => pieza(k, x, y, z), oscuro(x, y)]); }
     for (const o of J.s.cosas?.$s || []) if (ALTO[o.k] && V.conocido(o.x, o.y)) xs.push([o.x + .5, o.y + .5, 1, () => pieza(o.k, o.x, o.y, ALTO[o.k]), oscuro(o.x, o.y)]);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (g0(x, y) === 't' && vivo(x, y, 'arbol') && !E.movida(x, y) && V.conocido(x, y)) { const ti = temblor[x + ',' + y], m = ti && ahora - ti < 420 ? Math.sin((ahora - ti) / 28) * .09 * (1 - (ahora - ti) / 420) : 0; if (m) mueve(); xs.push([x + .5, y + .5, 2, () => arbol1(x, y, m ? [1, 0, m] : null), oscuro(x, y)]); }
     for (let i = caen.length - 1; i >= 0; i--) { const z = caen[i], v = (ahora - z.t) / 950; if (v >= 1) { caen.splice(i, 1); continue; } xs.push([z.x + .5, z.y + .5, 3, () => z.k === 'arbol' ? arbol1(z.x, z.y, [z.dx, z.dy, Math.max(0, v) ** 2.4 * Math.PI / 2], 1.2) : tumba1(z, Math.max(0, v) ** 2.4), 1]); }
@@ -55,6 +64,7 @@ window.VOLUMEN = K => {
     for (const z of xs) { c.globalAlpha = z[4]; z[3](); } c.globalAlpha = 1;
     // un hueco donde hay fichas y fuego, que están debajo
     c.globalCompositeOperation = 'destination-out'; const hueco = (x, y, rad, f) => { const a = ox + x * L, b = oy + y * L; if (a < -L * 2 || b < -L * 2 || a > an + L * 2 || b > al + L * 2) return; const d = c.createRadialGradient(a, b, rad * .55, a, b, rad); d.addColorStop(0, `rgba(0,0,0,${f})`); d.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = d; c.beginPath(); c.arc(a, b, rad, 0, 7); c.fill(); };
+    for (const [x, y] of huecos) { c.fillStyle = '#000'; c.fillRect(ox + x * L + 1, oy + y * L + 1, L - 2, L - 2); } // la puerta cerrada se ve siempre
     for (const f of todas()) if (visible(f)) { const n = talla(f); hueco(f.xy[0] + n / 2, f.xy[1] + n / 2, L * (n / 2 + .32), .9); } for (const [k, v] of Object.entries(J.s.cosas || {})) if (k[0] !== '$' && v.q > 0 && !v.r) { const [x, y] = k.split(',').map(Number); hueco(x + .5, y + .5, L * .8, .8); } for (const o of J.s.cosas?.$s || []) if (o.q > 0) hueco(o.x + .5, o.y + .5, L * .6, .8);
     c.globalCompositeOperation = 'source-over';
     const ms = performance.now() - t0; lento = ms > 15 ? lento + 1 : 0; if (lento > 12) capas = 2; // en un móvil justo, menos capas. Un tirón suelto no cuenta

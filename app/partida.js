@@ -122,7 +122,7 @@ window.PARTIDA = (() => {
     const s = lee1(docs.sesion || ''), m = lee1(docs.master || '');
     if (jefe() && J.s && s && s.ini === J.s.ini) return; // quien dirige ya lo tiene, y más nuevo
     if (!s || !Array.isArray(s.fs)) return;
-    s.cols = entre(+s.cols || 24, 8, 60); s.filas = entre(+s.filas || 16, 8, 60); s.buzon ||= [];
+    s.cols = entre(+s.cols || 24, 8, 90); s.filas = entre(+s.filas || 16, 8, 60); s.buzon ||= [];
     s.fs = s.fs.slice(0, 100).filter(f => f && Array.isArray(f.xy)).map(f => ({ ...f, id: String(f.id), n: String(f.n || ''), xy: [entre(+f.xy[0] || 0, 0, s.cols - 1), entre(+f.xy[1] || 0, 0, s.filas - 1)] }));
     const nueva = s.ini !== J.s?.ini, antes1 = J.s;
     J.oido = Date.now();
@@ -147,7 +147,7 @@ window.PARTIDA = (() => {
     }
     if (J.abierta) pinta1();
   }
-  const sitio = (x, y) => { const p = TABLEROS.plano(J.s.fondo); return !p || p.zona.has(y * p.cols + x); }; // se puede estar ahí y llegar andando
+  const sitio = (x, y) => { const p = TABLEROS.plano(J.s.fondo); return !p || p.zona.has(y * p.cols + x) && !V.bajoTecho(x, y); }; // se puede estar ahí y llegar andando
   const llegada = () => J.llega || TABLEROS.plano(J.s.fondo)?.entrada || [Math.floor(J.s.cols / 2) - 2, J.s.filas - 3];
   function hueco(x, y, n = 1) { // el sitio libre más cercano, para algo de n cuadros de lado
     const ya = new Set(todas().flatMap(f => celdasDe(f)).map(c => c.join())), cabe = ([a, b]) => { for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (a + i >= J.s.cols || b + j >= J.s.filas || ya.has(`${a + i},${b + j}`) || !sitio(a + i, b + j)) return false; return true; };
@@ -668,7 +668,7 @@ window.PARTIDA = (() => {
       const s = J.s, m = J.m, nuevo = TABLEROS.hay(d.v);
       if (d.v === s.fondo) { cierraTodo(); return aviso('Ya estáis en ese mapa.'); }
       const van = dejaSitio(), y = m.sitios?.[d.v], vuelve = JSON.parse(JSON.stringify(y || { fs: [], oc: [], tr: [], puertas: {}, abiertos: {}, saltadas: [], visto: '' }));
-      Object.assign(s, { fondo: d.v, cols: nuevo ? TABLEROS.W : 24, filas: nuevo ? TABLEROS.H : 16, fs: vuelve.fs, puertas: vuelve.puertas, abiertos: vuelve.abiertos, saltadas: vuelve.saltadas, visto: vuelve.visto, cosas: vuelve.cosas || {}, turno: null, dial: null });
+      Object.assign(s, { fondo: d.v, cols: nuevo ? TABLEROS.plano(d.v).cols : 24, filas: nuevo ? TABLEROS.plano(d.v).filas : 16, fs: vuelve.fs, puertas: vuelve.puertas, abiertos: vuelve.abiertos, saltadas: vuelve.saltadas, visto: vuelve.visto, cosas: vuelve.cosas || {}, turno: null, dial: null });
       m.ocultas = vuelve.oc; m.trampas = y ? vuelve.tr : O.trampas(d.v); J.modo = null; J.porver = [];
       for (const f of van) { f.xy = [-9, -9]; s.fs.push(f); f.xy = hueco(...llegada()); }
       if (!ficha1(J.elegida)) J.elegida = van[0]?.id || '';
@@ -744,7 +744,7 @@ window.PARTIDA = (() => {
   const R = VIVEZA({ J, V, ficha1, datos, mio, jefe, caido, heroeDe, medio, tiembla });
   const W = VISTA({ volumen: () => B, J, D, jefe, mio, ficha1, datos, lejos, LEJOS, pintaPasos: () => pintaPasos(), pinta1: () => pinta1(), zoom: n => A.pt_zoom({ n }) });
   const Q = COMPANIA({ J, T, V, jefe, mio, lleva, ficha1, datos, heroeDe, guarda, suceso, hueco, lejos, nuevoId, caido, alTurno, accion, A: () => A, pinta1: () => pinta1() });
-  const E = ENTORNO({ volumen: () => B, fisica: () => F, pinta1: () => pinta1(), J, V, jefe, mio, lleva, ficha1, datos, todas, visible, caido, lejos, celdasDe, talla, guarda, suceso, aplica, nuevoId, entre, accion, medio, dadoDe, chispas, tiembla, suTurno, fuerza: id => J.fichas[id]?.f.mods?.FUE ?? heroeDe(id)?.x.fue ?? 2 });
+  const E = ENTORNO({ compania: () => Q, volumen: () => B, fisica: () => F, pinta1: () => pinta1(), J, V, jefe, mio, lleva, ficha1, datos, todas, visible, caido, lejos, celdasDe, talla, guarda, suceso, aplica, nuevoId, entre, accion, medio, dadoDe, chispas, tiembla, suTurno, fuerza: id => J.fichas[id]?.f.mods?.FUE ?? heroeDe(id)?.x.fue ?? 2 });
   const F = FISICA({ E, J, V, jefe, mio, lleva, ficha1, datos, todas, visible, caido, lejos, celdasDe, talla, guarda, suceso, aplica, nuevoId, entre, accion, quedan, gasta, camino, hueco, suTurno, medio, pon1, chispas, tiembla, dadoDe, brota: (...x) => R.brota(...x), pinta1: () => pinta1(), fuerza: id => J.fichas[id]?.f.mods?.FUE ?? heroeDe(id)?.x.fue ?? 2 });
   const G = MECANICAS({ J, V, E, F, jefe, lleva, ficha1, datos, heroeDe, todas, visible, caido, lejos, celdasDe, cabeEn, talla, guarda, suceso, aplica, nuevoId, entre, accion, hueco, alTurno, suTurno, LEJOS, medio, dadoDe, tiembla, banda, brota: (...x) => R.brota(...x), pinta1: () => pinta1() });
   const B = VOLUMEN({ J, V, E, todas, visible, talla });

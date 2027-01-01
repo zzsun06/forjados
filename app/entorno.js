@@ -24,8 +24,9 @@ window.ENTORNO = K => {
     const o = suelta(x, y); if (o) return o.k;
     const p = P(), q = p?.g0?.[y]?.[x]; if (!q || suelo(x, y) || J.s.cosas?.[clave(x, y)]?.r) return null;
     if (q === 't') return 'arbol'; if (q === 'a') return ['rio', 'mar', 'oscura', undefined].includes(p.p.a) ? 'agua' : null; if (q === 'c') return 'casa';
+    if (V.bajoTecho(x, y)) return 'casa'; // desde fuera solo se ve el tejado
     const c = p.cosas.find(z => z[2] === y && (z[1] === x || z[1] === x - 1 && /^(tienda|carro|fuente)$/.test(z[0]))); if (c) return COSAS[c[0]] ? c[0] : null;
-    return q === '.' && CAMPO.includes(p.p.s) && !p.salones.some(([a, b, w, h2]) => x >= a && y >= b && x < a + w && y < b + h2) ? 'hierba' : null;
+    return q === '.' && CAMPO.includes(p.p.s) && !V.casaDe(x, y) && !p.puertas.some(z => z[0][0] === x && z[0][1] === y) && !p.salones.some(([a, b, w, h2]) => x >= a && y >= b && x < a + w && y < b + h2) ? 'hierba' : null;
   }
   // los dos cuadros de una cosa ancha son la misma
   const ancla = (x, y) => { const c = P()?.cosas.find(z => z[2] === y && z[1] === x - 1 && /^(tienda|carro|fuente)$/.test(z[0])); return c ? [x - 1, y] : [x, y]; };
@@ -68,9 +69,16 @@ window.ENTORNO = K => {
     } else if (a === 'golpea' && c[1]) {
       const d = (e.d || 0) + n; suceso('@fis', '', { k: 'golpe', p: [x, y] }); if (d >= c[1]) rompe(x, y, k, f); else { pone(x, y, { d }); dice(`${yo} golpea ${c[0]}. ${d > c[1] / 2 ? 'Está a punto de romperse.' : 'Aguanta.'}`); }
     } else if (a === 'quema' && c[2]) { if (e.q) return; if (llueve() && k !== 'barril') dice(`${yo} intenta prender ${c[0]}, pero con esta lluvia no hay manera.`); else { prende(x, y); dice(k === 'barril' ? `${yo} prende el barril. ¡Corred, que eso explota!` : `${yo} prende fuego: arde ${c[0]}. ¡Apartaos!`); } }
+    else if (a === 'baja' && k === 'pozo') pozo(f, x, y, n, yo);
     else if (a === 'empuja') F().empujaCosa(f, x, y, n);
     else if (a === 'usa' && c[4]) usa(f, x, y, k, c, yo);
     guarda();
+  }
+  function pozo(f, x, y, n, yo) { // se baja, se mira y, si hay túnel, puede ir todo el grupo
+    const e = como(x, y), a = TABLEROS.tunel(J.s.fondo, x, y); if (n < 8) { dice(`${yo} resbala y cae al fondo del pozo.`); aplica(f.id, d1(6) + d1(6)); if (caido(f)) return; } else if (!e.tu) dice(`${yo} baja al pozo agarrándose a la cuerda.`);
+    if (a && f.t === 'h') { if (!e.tu) { pone(x, y, { tu: 1 }); dice('Al fondo hay un túnel. ¡Lleva a una cueva!'); } return K.compania().tunel(a, [x, y], yo); }
+    if (e.ba) return dice(`${yo} vuelve a bajar. Solo queda agua y eco.`); pone(x, y, { ba: 1 }); const v = d1(4);
+    if (v < 3 && f.t === 'h') suceso('@botin', V.daBotin(f, v === 1), { p: [x, y], a: f.id }); else if (v === 3) { dice('Algo se mueve en el agua y muerde. ¡Arriba, rápido!'); aplica(f.id, d1(4)); } else dice(`${yo} grita «¿Hay alguien?». Contesta solo el eco.`);
   }
   function usa(f, x, y, k, c, yo) {
     const una = !como(x, y).u, cura = (n, t) => { if (!una) return dice(`${yo} lo repite, pero ya no nota nada.`); pone(x, y, { u: 1 }); dice(t); aplica(f.id, -n); };
@@ -108,7 +116,7 @@ window.ENTORNO = K => {
   const LUZ = /^(farol|hoguera|chimenea|cristal|trono|altar|runa|caldero)$/, parches = new Map();
   function parche(x, y, faltan, r) { // ese trozo del mapa, dibujado sin lo que ya no está
     const cerca1 = [...faltan].filter(k => { const [a, b] = k.split(',').map(Number); return Math.abs(a - x) <= r + 3 && Math.abs(b - y) <= r + 3; }).sort(), k = [J.s.fondo, x, y, ...cerca1].join('|');
-    if (!parches.has(k)) { if (parches.size > 80) parches.clear(); const c = TABLEROS.dibuja(J.s.fondo, TABLEROS.escala(), { ventana: [x - r, y - r, 2 * r + 2, 2 * r + 1], faltan }); c.dataset.p = k; parches.set(k, c); } return parches.get(k);
+    if (!parches.has(k)) { if (parches.size > 80) parches.clear(); const c = TABLEROS.dibuja(J.s.fondo, TABLEROS.escala(J.s.fondo), { ventana: [x - r, y - r, 2 * r + 2, 2 * r + 1], faltan, abiertas: true }); c.dataset.p = k; parches.set(k, c); } return parches.get(k);
   }
   const pon1 = (caja, k, nuevo) => { let e = caja.querySelector(`[data-k="${k}"]`); if (!e) { e = nuevo(); e.dataset.k = k; caja.append(e); } e.vale = true; return e; };
   function pinta() {
@@ -135,7 +143,8 @@ window.ENTORNO = K => {
   const elDe = (x, y) => { const fs = J.s.fs.filter(f => !caido(f) && (jefe() || lleva(f.id)) && lejos(f, { xy: [x, y] }) <= 1); return fs.find(f => f.id === J.elegida) || fs.find(f => f.t === 'h' && mio(f.id)) || fs.find(f => f.t === 'h'); };
   function menu(f, k, x, y) {
     const c = COSAS[k], e = como(x, y), dt = { i: f.id, x, y };
-    capa(h`<p>${datos(f).n} está al lado ${('de ' + c[0]).replace(/^de el /, 'del ')}.${J.s.turno ? ' En combate, una vez por turno.' : ''}</p><div class="opciones">${c[3] && opcion('en_hace', 'buscar', 'Buscar', e.b ? 'Ya está registrado' : 'A ver si hay algo escondido', { ...dt, q: 'busca' })}${c[4] && opcion('en_hace', 'mano', c[4][1], '', { ...dt, q: 'usa' })}${F().PESO[k] && opcion('en_hace', 'empuja', 'Empujar', { barril: 'Rueda, y cuesta abajo no para', roca: 'Pesa, pero si rueda arrasa', tronco: 'Pesa, pero si rueda arrasa' }[k] || (F().PESO[k] > 1 ? 'Pesa bastante' : 'Lo apartas un cuadro'), { ...dt, q: 'empuja' })}${F().LANZA.includes(k) && opcion('en_lanza', 'salto', 'Lanzárselo a alguien', e.q && k === 'barril' ? '¡Está ardiendo! Explotará al caer' : 'Hasta 12 metros', { ...dt, k })}${F().CAE[k] > 1 && opcion('en_tala', 'espada', k === 'arbol' ? 'Talarlo hacia donde quiera' : 'Tirarla hacia donde quiera', 'Aplasta a quien pille debajo: 3d6 y al suelo', { ...dt, k })}${c[1] > 0 && opcion('en_hace', 'espada', 'Golpear hasta romper', F().CAE[k] ? 'Al romperse, cae hacia el otro lado' : c[1] > 20 ? 'Es muy duro' : 'Si se rompe, se puede pasar', { ...dt, q: 'golpea' })}${c[2] && !e.q && opcion('en_hace', 'fuego', 'Quemar', k === 'barril' ? 'Explota al poco rato y lanza a todos por los aires' : 'El fuego se extiende y hace daño a quien esté al lado', { ...dt, q: 'quema' })}</div>`, { titulo: may(c[0]), clase: 'chica' });
+    const baja = k === 'pozo' && opcion('en_hace', 'bajar', 'Meterse en el pozo', e.tu ? 'Lleva a una cueva' : 'A ver qué hay abajo', { ...dt, q: 'baja' });
+    capa(h`<p>${datos(f).n} está al lado ${('de ' + c[0]).replace(/^de el /, 'del ')}.${J.s.turno ? ' En combate, una vez por turno.' : ''}</p><div class="opciones">${baja}${!!c[3] && opcion('en_hace', 'buscar', 'Buscar', e.b ? 'Ya está registrado' : 'A ver si hay algo escondido', { ...dt, q: 'busca' })}${!!c[4] && opcion('en_hace', 'mano', c[4][1], '', { ...dt, q: 'usa' })}${F().PESO[k] && opcion('en_hace', 'empuja', 'Empujar', { barril: 'Rueda, y cuesta abajo no para', roca: 'Pesa, pero si rueda arrasa', tronco: 'Pesa, pero si rueda arrasa' }[k] || (F().PESO[k] > 1 ? 'Pesa bastante' : 'Lo apartas un cuadro'), { ...dt, q: 'empuja' })}${F().LANZA.includes(k) && opcion('en_lanza', 'salto', 'Lanzárselo a alguien', e.q && k === 'barril' ? '¡Está ardiendo! Explotará al caer' : 'Hasta 12 metros', { ...dt, k })}${F().CAE[k] > 1 && opcion('en_tala', 'espada', k === 'arbol' ? 'Talarlo hacia donde quiera' : 'Tirarla hacia donde quiera', 'Aplasta a quien pille debajo: 3d6 y al suelo', { ...dt, k })}${c[1] > 0 && opcion('en_hace', 'espada', 'Golpear hasta romper', F().CAE[k] ? 'Al romperse, cae hacia el otro lado' : c[1] > 20 ? 'Es muy duro' : 'Si se rompe, se puede pasar', { ...dt, q: 'golpea' })}${!!c[2] && !e.q && opcion('en_hace', 'fuego', 'Quemar', k === 'barril' ? 'Explota al poco rato y lanza a todos por los aires' : 'El fuego se extiende y hace daño a quien esté al lado', { ...dt, q: 'quema' })}</div>`, { titulo: may(c[0]), clase: 'chica' });
   }
   function tocado(x, y) { // se ha tocado un cuadro del mapa. Devuelve true si era algo con lo que hacer cosas
     const k = que(x, y); if (!k || k === 'hierba' || k === 'agua' && J.modo || !V.conocido(x, y)) return false;
@@ -151,7 +160,7 @@ window.ENTORNO = K => {
     async en_hace(d) {
       const f = ficha1(d.i), t = J.s.turno, x = +d.x, y = +d.y; cierraTodo(); if (!f) return;
       if (t && (f.t === 'h' || f.amo) && (K.suTurno() !== f.id || t.toca?.[f.id] === t.ronda)) return aviso(K.suTurno() !== f.id ? 'Espera a su turno.' : 'Este turno ya ha tocado algo.');
-      const fu = f.t === 'h' ? Math.max(0, +(K.fuerza(f.id)) || 0) : 3, n = d.q === 'busca' ? tirar('1d20+' + (f.t === 'h' ? 2 : 0)).total : d.q === 'golpea' ? tirar(`1d8+${fu}`).total : d.q === 'empuja' ? tirar(`1d20+${fu}`).total : 0;
+      const fu = f.t === 'h' ? Math.max(0, +(K.fuerza(f.id)) || 0) : 3, n = d.q === 'busca' ? tirar('1d20+' + (f.t === 'h' ? 2 : 0)).total : d.q === 'golpea' ? tirar(`1d8+${fu}`).total : d.q === 'baja' || d.q === 'empuja' ? tirar(`1d20+${fu}`).total : 0;
       await suceso('@toca', '', { i: f.id, p: [x, y], a: d.q }, n);
     },
   };

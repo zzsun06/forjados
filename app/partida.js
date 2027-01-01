@@ -657,10 +657,12 @@ window.PARTIDA = (() => {
       J.s.buzon = J.s.buzon.slice(-80); cierraTodo(); guarda(); recoge();
     },
     pt_lugar() {
-      const L = TABLEROS.LISTA, g = J.grupo, propio = g > L.length, mios = g === L.length;
+      const tam = J.tam ||= TABLEROS.tallaDe(J.s.fondo) || 'g', L = TABLEROS.LISTA.map(([n, xs]) => [n, xs.map(([k, t]) => [TABLEROS.enTam(k, tam), t]).filter(y => y[0])]), [, , c1, f1, para] = TABLEROS.TAMANOS.find(y => y[0] === tam);
+      if (J.grupo < L.length && !L[J.grupo][1].length) J.grupo = L.findIndex(y => y[1].length); // de esa clase no los hay en este tamaño
+      const g = J.grupo, propio = g > L.length, mios = g === L.length;
       cierraTodo();
-      const e = capa(h`<p>Viajan los héroes y sus aliados. Los demás se quedan, y si volvéis estarán como los dejasteis.</p><div class="fichas" role="group">${[...L.map(y => y[0]), 'Mis mapas', 'Pequeños y fotos'].map((n, i) => h`<button type="button" data-a="pt_grupo" data-i="${i}" aria-pressed="${i === g ? 'true' : 'false'}">${n}</button>`)}</div>
-        ${propio ? h`<div class="opciones">${FONDOS.map(([k, t]) => opcion('pt_fondo', 'campanas', t, '24 × 16 cuadros, sin muros', { v: k }, J.s.fondo === k && 'aqui'))}${opcion('pt_imagen', 'fichero', 'Una imagen mía', 'Un mapa tuyo. Lo ven todos', {}, J.s.fondo === 'mia' && 'aqui')}</div>${!TABLEROS.hay(J.s.fondo) && h`<h3>Tamaño</h3><div class="fichas suelta">${[[24, 16, 'Mediano'], [36, 24, 'Grande'], [44, 22, 'Largo']].map(([c, f, t]) => h`<button type="button" data-a="pt_talla" data-c="${c}" data-f="${f}" aria-pressed="${J.s.cols === c ? 'true' : 'false'}">${t}: ${c} × ${f}</button>`)}</div>`}`
+      const e = capa(h`<p>Viajan los héroes y sus aliados. Los demás se quedan, y si volvéis estarán como los dejasteis.</p><div class="fichas j-tallas" role="group" aria-label="Tamaño">${TABLEROS.TAMANOS.map(([k, n]) => h`<button type="button" data-a="pt_tam" data-t="${k}" aria-pressed="${k === tam && g < L.length ? 'true' : 'false'}">${n}</button>`)}</div>${g < L.length && h`<p class="nota">${c1} × ${f1} cuadros. ${para}.</p>`}<div class="fichas" role="group" aria-label="Clase de mapa">${[...L.map(y => y[0]), 'Mis mapas', 'Lisos y fotos'].map((n, i) => (i >= L.length || L[i][1].length > 0) && h`<button type="button" data-a="pt_grupo" data-i="${i}" aria-pressed="${i === g ? 'true' : 'false'}">${n}</button>`)}</div>
+        ${propio ? h`<div class="opciones">${FONDOS.map(([k, t]) => opcion('pt_fondo', 'campanas', t, '24 × 16 cuadros, sin muros', { v: k }, J.s.fondo === k && 'aqui'))}${opcion('pt_imagen', 'fichero', 'Una imagen mía', 'Un mapa tuyo. Lo ven todos', {}, J.s.fondo === 'mia' && 'aqui')}</div>${!TABLEROS.hay(J.s.fondo) && h`<h3>Tamaño</h3><div class="fichas suelta">${[[20, 14, 'Pequeño'], [24, 16, 'Mediano'], [36, 24, 'Grande'], [44, 22, 'Largo'], [72, 36, 'Gigante']].map(([c, f, t]) => h`<button type="button" data-a="pt_talla" data-c="${c}" data-f="${f}" aria-pressed="${J.s.cols === c ? 'true' : 'false'}">${t}: ${c} × ${f}</button>`)}</div>`}`
           : mios ? O.lista() : h`<div class="j-mapas">${L[g][1].map(([k, t]) => h`<button type="button" data-a="pt_fondo" data-v="${k}" class="${J.s.fondo === k && 'aqui'}"><span data-mapa="${k}"></span><b>${t}${J.s.fondo === k ? ' · Estáis aquí' : J.m.sitios?.[k] ? ' · Ya visitado' : ''}</b></button>`)}</div>`}`, { titulo: 'Cambiar de mapa', clase: 'alta j-ancha', pie: boton('pt_azar', 'azar', 'Uno al azar', 'suave') });
       minis(e);
     },
@@ -676,7 +678,8 @@ window.PARTIDA = (() => {
       if (y) aviso('El sitio está como lo dejasteis.');
     },
     pt_grupo(d) { J.grupo = +d.i; A.pt_lugar(); },
-    pt_azar() { const xs = TABLEROS.LISTA.flatMap(y => y[1]).filter(y => y[0] !== J.s.fondo); A.pt_fondo({ v: xs[Math.floor(Math.random() * xs.length)][0] }); },
+    pt_tam(d) { J.tam = d.t; if (J.grupo >= TABLEROS.LISTA.length) J.grupo = 0; A.pt_lugar(); },
+    pt_azar() { const xs = TABLEROS.LISTA.flatMap(y => y[1]).map(y => TABLEROS.enTam(y[0], J.tam || 'g')).filter(k => k && k !== J.s.fondo); A.pt_fondo({ v: xs[Math.floor(Math.random() * xs.length)] }); }, // del tamaño que se esté mirando
     pt_talla(d) { J.s.cols = +d.c; J.s.filas = +d.f; for (const f of [...J.s.fs, ...J.m.ocultas]) f.xy = [Math.min(f.xy[0], J.s.cols - 1), Math.min(f.xy[1], J.s.filas - 1)]; cierraTodo(); guarda(); },
     async pt_imagen() { const fs = await eligeFichero(false), g = Array.isArray(fs) ? fs[0] : fs; if (!g) return; const im = await createImageBitmap(g).catch(() => null); if (!im) throw new Error('No puedo abrir esa imagen. Prueba con una JPG o PNG.'); if (!await D().subeFondo(J.c, im)) throw new Error('Esa imagen es demasiado grande.'); J.s.fondo = 'mia'; J.suelo = ''; cierraTodo(); guarda(); },
     pt_decide() { const f = elegida(), n = datos(f).n; capa(h`<p>Tres ideas para ${n}. Toca una y la leen todos, o escribe la tuya.</p><div class="opciones">${sorteo(HACE[f.k] || HACE.neutral, 3).map(t => opcion('pt_hace', 'escribir', t[0].toUpperCase() + t.slice(1), '', { t, id: f.id }))}</div>${boton('pt_decide', 'azar', 'Otras tres', 'suave')}<div class="con-boton">${campo('O hace esto', entrada('t', '', 'maxlength="140" placeholder="abre la puerta y os hace una seña"'))}${boton('pt_hace', 'ok', 'Hacerlo', '', { id: f.id })}</div>`, { titulo: `¿Qué hace ${n}?` }); while ($$('.capa').length > 1) $$('.capa')[0].remove(); },
@@ -728,7 +731,7 @@ window.PARTIDA = (() => {
     cierraTodo(); guarda();
   }
   // las miniaturas de los mapas, de una en una para no congelar la pantalla
-  async function minis(e) { for (const s of $$('[data-mapa]', e)) { await espera1(20); if (!s.isConnected || s.firstChild) continue; try { const c = TABLEROS.dibuja(s.dataset.mapa, .16); c.setAttribute('aria-hidden', 'true'); s.append(c); } catch (x) { console.error(x); } } }
+  async function minis(e) { for (const s of $$('[data-mapa]', e)) { await espera1(20); if (!s.isConnected || s.firstChild) continue; try { const p = TABLEROS.plano(s.dataset.mapa); if (p.cols !== p.filas * 2) s.style.aspectRatio = `${p.cols} / ${p.filas}`; const c = TABLEROS.dibuja(s.dataset.mapa, 7 / p.cols); c.setAttribute('aria-hidden', 'true'); s.append(c); } catch (x) { console.error(x); } } }
   function dejaSitio() { // guarda cómo queda el mapa del que os vais y devuelve a los que viajan: los héroes y sus aliados
     const s = J.s, m = J.m, viaja = f => f.t === 'h' || f.k === 'amigo' && !f.fuera;
     if (s.fondo !== 'mia') m.sitios = { ...m.sitios, [s.fondo]: { fs: s.fs.filter(f => !viaja(f)), oc: m.ocultas, tr: m.trampas || [], puertas: s.puertas || {}, abiertos: s.abiertos || {}, saltadas: s.saltadas || [], visto: s.visto || '', cosas: s.cosas || {} } };

@@ -3,6 +3,8 @@
 // cuadro (suelo, muro, agua, árbol, mueble…) y luego se dibuja. Así todos los aparatos saben por dónde no se puede pasar
 // sin mandar ninguna imagen por la nube.
 window.TABLEROS = (() => {
+  // Los cuatro tamaños: [nombre, cuadros de ancho, de alto, para qué]. Un mapa de siempre en otro tamaño es su nombre con «~p», «~m» o «~x» detrás
+  const TAM = { p: ['Pequeños', 20, 14, 'Para una pelea rápida'], m: ['Medianos', 32, 18, 'Para un combate con sitio para moverse'], g: ['Grandes', 44, 22, 'Los de siempre'], x: ['Gigantes', 72, 36, 'Para explorar toda la tarde'] };
   const W = 44, H = 22, MEDIDA = [W, H], ENORME = [72, 36], Q = 64; // cuadros de ancho y de alto, y puntos de cada cuadro al dibujar
   const SUELO = { // color de base, manchas, briznas (si es campo) y losas (si es de piedra)
     hierba: ['#4c6a35', ['#33501f', '#6c8f42', '#7d8443', '#3a5a26'], ['#8fb356', '#5d8439', '#38561f']], bosque: ['#34502b', ['#22391c', '#4a6b35', '#5b6532', '#263d20'], ['#6c9446', '#466b2e', '#2b471c']],
@@ -34,10 +36,6 @@ window.TABLEROS = (() => {
       ['mazmorra-larga', 'Mazmorra olvidada', 'salas', { s: 'losa', m: '#6d6860', c: 'columna8 hueso8 cofre2 farol8 barril4' }], ['cripta', 'Cripta de los reyes', 'salas', { s: 'negra', m: '#4f4d58', c: 'tumba16 estatua5 farol7 hueso7' }], ['prision', 'La prisión', 'celdas', { s: 'losa', m: '#5f5b55', c: 'cama9 barril4 farol6 mesa2 armas2' }],
       ['alcantarillas', 'Alcantarillas', 'canales', { s: 'losa', a: 'acido', m: '#565c4c', c: 'barril6 hueso6 caja4' }], ['laberinto', 'El laberinto', 'laberinto', { s: 'arenisca', m: '#9a7f52', c: 'farol6 hueso8 cofre2' }], ['tumba-arena', 'Tumba del faraón', 'salas', { s: 'arenisca', m: '#a88a5a', c: 'tumba7 estatua9 cofre4 farol8 columna6' }],
       ['fortaleza', 'Fortaleza enemiga', 'salas', { s: 'sangre', m: '#5a4644', c: 'armas8 hoguera5 mesa5 barril6 cofre2' }], ['laboratorio', 'Laboratorio del loco', 'salas', { s: 'jade', a: 'acido', m: '#44584f', c: 'caldero7 mesa6 cristal6 estante6 hueso5' }], ['acueducto', 'Acueducto enano', 'canales', { s: 'azul', a: 'rio', m: '#56606e', c: 'estatua6 farol8 columna6' }]]],
-    ['Enormes', [
-      ['bosque-inmenso', 'Bosque inmenso', 'campo', { tam: ENORME, s: 'bosque', arb: 'bosque', n: 330, camino: 2, c: 'roca20 tronco12 seta18 menhir3 pozo2 hoguera2' }], ['gran-ciudad', 'La gran ciudad', 'ciudad', { tam: ENORME, s: 'losa', juntas: 1, c: 'barril16 caja14 farol18 puesto7 pozo3 carro4' }], ['comarca', 'Comarca de las granjas', 'comarca', { tam: ENORME, s: 'hierba', arb: 'hierba', n: 130, c: 'roca10 valla14 carro4 barril8 pozo3 tronco5' }],
-      ['comarca-nevada', 'Comarca nevada', 'comarca', { tam: ENORME, s: 'nieve', arb: 'nieve', n: 150, c: 'roca12 tronco8 hoguera4 barril6 pozo2' }], ['mazmorra-inmensa', 'Mazmorra inmensa', 'salas', { tam: ENORME, s: 'losa', m: '#6d6860', c: 'columna16 hueso16 cofre5 farol16 barril10 mesa6 tumba6' }], ['cueva-colosal', 'Cueva colosal', 'cueva', { tam: ENORME, ancha: 1, s: 'roca', a: 'oscura', c: 'roca20 cristal14 hueso12 seta14 cofre2' }],
-      ['laberinto-enorme', 'Laberinto enorme', 'laberinto', { tam: ENORME, s: 'negra', m: '#4f4d58', c: 'hueso16 farol14 cofre4 estatua4' }], ['pantano-enorme', 'Pantano sin fin', 'charcas', { tam: ENORME, s: 'barro', a: 'pantano', arb: 'muerto', n: 90, c: 'tronco12 seta16 hueso10 roca8 pozo1' }]]],
     ['Cuevas', [
       ['cueva-honda', 'Cueva honda', 'cueva', { s: 'roca', a: 'oscura', c: 'roca12 hueso6 seta5' }], ['mina', 'Mina abandonada', 'cueva', { s: 'roca', carril: 1, m: '#5a524a', c: 'caja7 barril5 carro4 farol8 cristal4' }], ['cueva-cristal', 'Gruta de cristal', 'cueva', { s: 'oscura', a: 'oscura', c: 'cristal24 roca5' }],
       ['cueva-hielo', 'Caverna de hielo', 'cueva', { s: 'hielo', a: 'hielo', m: '#7fa8c0', c: 'cristal10 hueso6 roca6' }], ['cueva-lava', 'Corazón del volcán', 'cueva', { s: 'ceniza', a: 'lava', m: '#3a2c28', c: 'roca12 hueso6' }], ['nido', 'Nido de arañas', 'cueva', { s: 'oscura', m: '#33313a', c: 'telarana16 hueso12 huevo9' }], ['jardin-hongos', 'Jardín de hongos', 'cueva', { s: 'oscura', a: 'oscura', arb: 'hongo', n: 22, c: 'seta24 roca4' }], ['guarida', 'Guarida del dragón', 'cueva', { s: 'roca', a: 'lava', ancha: 1, m: '#4a3c34', c: 'tesoro9 hueso14 roca6 cofre5' }]]],
@@ -55,7 +53,23 @@ window.TABLEROS = (() => {
       ['puente-abismo', 'Puentes sobre el abismo', 'puentes', { s: 'negra', a: 'vacio', c: 'columna6 farol8 runa4' }], ['infierno', 'Puertas del infierno', 'puentes', { s: 'ceniza', a: 'lava', c: 'hoguera6 hueso10 estatua4' }], ['islas-cielo', 'Islas del cielo', 'islas', { s: 'hierba', a: 'nube', arb: 'cerezo', n: 16, c: 'cristal6 estatua3 runa3' }], ['torre-mago', 'Torre del archimago', 'arena', { s: 'azul', m: '#5a6480', c: 'runa6 cristal8 estante8 caldero3 mesa3' }],
       ['bosque-hadas', 'Bosque de las hadas', 'rio', { s: 'jungla', a: 'rio', arb: 'azul', n: 60, c: 'seta18 runa4 cristal7' }], ['plano-sombra', 'Plano de las sombras', 'ruinas', { s: 'oscura', a: 'vacio', arb: 'muerto', n: 20, m: '#3a3844', charcas: 1, c: 'columna6 cristal6 hueso6 tumba4' }], ['ciudad-enana', 'Ciudad enana', 'salas', { s: 'azul', a: 'lava', m: '#5c5650', ancha: 1, c: 'columna12 estatua6 armas4 cofre3 farol8' }]]],
   ];
+  // los que solo existen en gigante
+  const GIGANTES = {
+    'Naturaleza': [['bosque-inmenso', 'Bosque inmenso', 'campo', { tam: ENORME, s: 'bosque', arb: 'bosque', n: 330, camino: 2, c: 'roca20 tronco12 seta18 menhir3 pozo2 hoguera2' }], ['pantano-enorme', 'Pantano sin fin', 'charcas', { tam: ENORME, s: 'barro', a: 'pantano', arb: 'muerto', n: 90, c: 'tronco12 seta16 hueso10 roca8 pozo1' }]],
+    'Pueblos y ciudades': [['gran-ciudad', 'La gran ciudad', 'ciudad', { tam: ENORME, s: 'losa', juntas: 1, c: 'barril16 caja14 farol18 puesto7 pozo3 carro4' }], ['comarca', 'Comarca de las granjas', 'comarca', { tam: ENORME, s: 'hierba', arb: 'hierba', n: 130, c: 'roca10 valla14 carro4 barril8 pozo3 tronco5' }], ['comarca-nevada', 'Comarca nevada', 'comarca', { tam: ENORME, s: 'nieve', arb: 'nieve', n: 150, c: 'roca12 tronco8 hoguera4 barril6 pozo2' }]],
+    'Mazmorras': [['mazmorra-inmensa', 'Mazmorra inmensa', 'salas', { tam: ENORME, s: 'losa', m: '#6d6860', c: 'columna16 hueso16 cofre5 farol16 barril10 mesa6 tumba6' }], ['laberinto-enorme', 'Laberinto enorme', 'laberinto', { tam: ENORME, s: 'negra', m: '#4f4d58', c: 'hueso16 farol14 cofre4 estatua4' }]],
+    'Cuevas': [['cueva-colosal', 'Cueva colosal', 'cueva', { tam: ENORME, ancha: 1, s: 'roca', a: 'oscura', c: 'roca20 cristal14 hueso12 seta14 cofre2' }]],
+  };
+  for (const [g, xs] of LISTA) xs.push(...(GIGANTES[g] || []));
   const POR = Object.fromEntries(LISTA.flatMap(([g, xs]) => xs.map(([id, n, t, p]) => [id, { id, n, t, p, g }])));
+
+  const NO_CABE = { castillo: 'p', murallas: 'p' }, suyo = d => d.p.tam ? 'x' : 'g', cabe = (d, t) => t === suyo(d) || !d.p.tam && !NO_CABE[d.t]?.includes(t);
+  function deLista(id) { // uno de los de siempre, en su tamaño o en otro
+    if (Object.hasOwn(POR, id)) return POR[id]; const [b, t, mas] = String(id).split('~'), d = Object.hasOwn(POR, b) ? POR[b] : null;
+    return d && mas == null && Object.hasOwn(TAM, t) && t !== suyo(d) && cabe(d, t) ? { ...d, id, mide: TAM[t].slice(1, 3) } : null;
+  }
+  const enTam = (id, t) => { const b = String(id).split('~')[0], d = Object.hasOwn(POR, b) && POR[b]; return !d || !Object.hasOwn(TAM, t) || !cabe(d, t) ? '' : t === suyo(d) ? b : `${b}~${t}`; }; // ese mismo mapa en otro tamaño, o '' si no lo hay
+  const tallaDe = id => { const d = deLista(id) || descifra(id), w = d && (d.mide || d.p.tam || MEDIDA)[0]; return Object.keys(TAM).find(k => TAM[k][1] === w) || ''; };
 
   // ------------------------------------------------------------ qué hay en cada cuadro
   // '.' suelo, ':' camino, '=' puente, '#' muro, 'a' líquido, 't' árbol, 'c' casa, 'o' cosa que estorba. Lo que se pisa: . : =
@@ -63,20 +77,25 @@ window.TABLEROS = (() => {
   // Los mapas que dibuja quien dirige caben en su propio nombre: «mio|nombre|tema|cuadros», así les llegan a todos sin subir nada
   const TEMAS = { pradera: ['Pradera', { s: 'hierba', a: 'rio', arb: 'hierba' }], bosque: ['Bosque', { s: 'bosque', a: 'rio', arb: 'bosque' }], nieve: ['Nieve', { s: 'nieve', a: 'hielo', arb: 'nieve' }], desierto: ['Desierto', { s: 'arena', a: 'rio', arb: 'palma' }], pantano: ['Pantano', { s: 'barro', a: 'pantano', arb: 'muerto' }], mazmorra: ['Mazmorra', { s: 'losa', a: 'oscura', arb: 'muerto' }], cueva: ['Cueva', { s: 'roca', a: 'oscura', arb: 'muerto' }], volcan: ['Volcán', { s: 'ceniza', a: 'lava', arb: 'muerto' }], casa: ['Casa de madera', { s: 'madera', a: 'rio', arb: 'hierba' }] };
   const PIEZA = { C: 'cofre', M: 'mesa', L: 'columna', H: 'hoguera', E: 'estatua' }, leidos = {};
-  const cifra = (n, tema, g) => `mio|${n.replace(/[|\x00-\x1f]/g, ' ').slice(0, 40)}|${tema}|${g.replace(/(.)\1*/g, m => m[0] + (m.length > 1 ? m.length : ''))}`;
+  const cifra = (n, tema, g) => `mio|${n.replace(/[|\x00-\x1f]/g, ' ').slice(0, 40)}|${tema}|${g.replace(/(.)\1{0,998}/g, m => m[0] + (m.length > 1 ? m.length : ''))}`;
   function descifra(id) { // null si no es uno de esos o está mal
     if (typeof id !== 'string' || !id.startsWith('mio|') || id.length > 4000) return null;
     if (id in leidos) return leidos[id];
     const [, n, tema, q = ''] = id.split('|'); let g = '';
     if (/^(?:[.:#atPCMLHEhj]\d{0,3})+$/.test(q)) for (const [, c, k] of q.matchAll(/(\D)(\d*)/g)) g += c.repeat(k === '' ? 1 : +k);
-    return leidos[id] = Object.hasOwn(TEMAS, tema) && g.length === W * H ? { id, n: n || 'Mi mapa', t: 'propio', tema, p: TEMAS[tema][1], g } : null;
+    const mide = Object.values(TAM).find(z => z[1] * z[2] === g.length)?.slice(1, 3); // por los cuadros que trae se sabe cuál de los cuatro tamaños es
+    return leidos[id] = Object.hasOwn(TEMAS, tema) && mide ? { id, n: n || 'Mi mapa', t: 'propio', tema, p: TEMAS[tema][1], g, mide } : null;
   }
   const temaDe = id => { const p = plano(id); return p.tema || Object.keys(TEMAS).find(k => TEMAS[k][1].s === p.p.s) || { salas: 'mazmorra', celdas: 'mazmorra', nave: 'mazmorra', cueva: 'cueva', interior: 'casa' }[p.t] || 'pradera'; };
   function plano(id) {
     if (Object.hasOwn(hechos, id)) return hechos[id];
-    const d = Object.hasOwn(POR, id) ? POR[id] : descifra(id);
+    let m = null; for (let i = 0; i < 8; i++) { m = genera(id, i); if (!m?.mide || !/^(salas|cueva)$/.test(m.t) || m.zona.size > m.cols * m.filas * .34) break; } // si en otro tamaño sale una cueva muy cerrada, se prueba otra. En todos los aparatos sale la misma
+    return m && (hechos[id] = m);
+  }
+  function genera(id, vez) {
+    const d = deLista(id) || descifra(id);
     if (!d) return null;
-    const [W, H] = d.p.tam || MEDIDA, al = semilla('tablero nuevo ' + id), p = d.p, g = Array.from({ length: H }, () => Array(W).fill('.')), cosas = [], casas = [];
+    const [W, H] = d.mide || d.p.tam || MEDIDA, al = semilla('tablero nuevo ' + id + (vez ? '·' + vez : '')), p = d.p, g = Array.from({ length: H }, () => Array(W).fill('.')), cosas = [], casas = [];
     const en = (x, y) => x >= 0 && y >= 0 && x < W && y < H, ver = (x, y) => en(x, y) ? g[y][x] : '#', pon = (x, y, c) => { if (en(x, y)) g[y][x] = c; }, ent = (a, b) => a + Math.floor(al() * (b - a + 1));
     const caja = (x, y, w, h, c) => { for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) pon(a, b, c); }, borde = (x, y, w, h, c) => { caja(x, y, w, 1, c); caja(x, y + h - 1, w, 1, c); caja(x, y, 1, h, c); caja(x + w - 1, y, 1, h, c); };
     const cada = f => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) f(x, y, g[y][x]); };
@@ -85,19 +104,22 @@ window.TABLEROS = (() => {
     const pasillo = (x0, y0, x1, y1, w = 2, c = '.') => { const t = al() > .5, q = (a, b, l, v) => { for (let i = 0; i <= l; i++) for (let k = 0; k < w; k++) v ? pon(a + k, b + i, c) : pon(a + i, b + k, c); }; const xa = Math.min(x0, x1), ya = Math.min(y0, y1); if (t) { q(xa, y0, Math.abs(x1 - x0) + w - 1, 0); q(x1, ya, Math.abs(y1 - y0) + w - 1, 1); } else { q(x0, ya, Math.abs(y1 - y0) + w - 1, 1); q(xa, y1, Math.abs(x1 - x0) + w - 1, 0); } };
     const senda = (f, ancho, c = ':') => { for (let x = 0; x < W; x++) for (let k = 0; k < ancho; k++) { const y = Math.round(f(x)) + k; if (ver(x, y) !== 'a') pon(x, y, c); } };
     const hazCasa = (x, y, w, h, rota) => { if (rota) { borde(x, y, w, h, '#'); for (let i = 0; i < 7; i++) { const l = ent(0, 3); pon(l < 2 ? ent(x, x + w - 1) : l === 2 ? x : x + w - 1, l > 1 ? ent(y, y + h - 1) : l ? y : y + h - 1, '.'); } } else { caja(x, y, w, h, 'c'); casas.push([x, y, w, h, Math.floor(al() * 5)]); } };
+    // Para los otros tamaños: X e Y llevan un sitio del mapa de 44 × 22 al suyo, y «cu» cuántas cosas tocan. En los de siempre no cambian nada
+    const v = !!d.mide, sx = v ? W / 44 : 1, sy = v ? H / 22 : 1, kk = v ? W * H / 968 : 1, X = n => Math.round(n * sx), Y = n => Math.round(n * sy), cu = (n, min = 1) => Math.max(min, Math.round(n * kk)), rr = v ? Math.max(.6, Math.min(sx, sy)) : 1, yc = H / 2, cx0 = (W - 1) / 2, cy0 = (H - 1) / 2;
+    const e4 = (x, y, w, h2) => [X(x), Y(y), X(x + w - 1) - X(x) + 1, Y(y + h2 - 1) - Y(y) + 1], cj = (x, y, w, h2, c) => caja(...e4(x, y, w, h2), c), bd = (x, y, w, h2, c) => borde(...e4(x, y, w, h2), c);
     const suyas = [], salones = []; // cuartos con suelo de piedra dentro de un sitio al aire libre
     const T = {
       propio() { cada((x, y) => { const q = d.g[y * W + x]; g[y][x] = PIEZA[q] || 'Phj'.includes(q) ? '.' : q; if (PIEZA[q]) cosas.push([PIEZA[q], x, y, al()]); if (q === 'P') suyas.push([[x, y]]); }); },
       campo() {
-        if (p.camino) { senda(onda(H / 2 - 1, 3), p.camino + 1); if (p.camino > 1) { const cx = ent(16, 27); for (let y = 0; y < H; y++) for (let k = 0; k < 2; k++) pon(cx + k + Math.round(Math.sin(y * .5)), y, ':'); } }
-        if (p.circulo) for (const [cx, r] of [[11, 5], [30, 7]]) for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; if (i % 4) cosas.push(['menhir', Math.round(cx + r * Math.cos(a)), Math.round(H / 2 + r * .9 * Math.sin(a))]); }
+        if (p.camino) { senda(onda(H / 2 - 1, 3), p.camino + 1); if (p.camino > 1) { const cx = ent(X(16), X(27)); for (let y = 0; y < H; y++) for (let k = 0; k < 2; k++) pon(cx + k + Math.round(Math.sin(y * .5)), y, ':'); } }
+        if (p.circulo) for (const [cx, r] of [[X(11), 5 * rr], [X(30), 7 * rr]]) for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; if (i % 4) cosas.push(['menhir', Math.round(cx + r * Math.cos(a)), Math.round(H / 2 + r * .9 * Math.sin(a))]); }
       },
-      rio() { const f = onda(ent(17, 25), 3); for (let y = 0; y < H; y++) for (let k = 0; k < 4; k++) pon(Math.round(f(y)) + k, y, 'a'); senda(onda(H / 2 - 1, 2), 2); for (const y of [ent(3, 5), Math.round(H / 2) - 1, ent(16, 18)].slice(0, p.arb === 'jungla' ? 3 : 2)) for (let x = 0; x < W; x++) for (let k = 0; k < 2; k++) if (ver(x, y + k) === 'a') pon(x, y + k, '='); },
-      charcas() { const n = p.pocas ? 3 : p.tam ? 26 : 10; for (let i = 0; i < n; i++) disco(ent(4, W - 5), ent(3, H - 4), ent(2, p.pocas ? 5 : 4), ent(1, 3), 'a'); senda(onda(H / 2 - 1, 3), 2); for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (ver(x, y) === 'a' && (ver(x - 1, y) === ':' || ver(x + 1, y) === ':')) pon(x, y, '.'); },
-      canon() { const a = onda(4, 2.2), b = onda(H - 5, 2.2); cada((x, y) => { if (y < a(x) || y > b(x)) g[y][x] = '#'; }); for (const x of [13, 29]) { const arriba = al() > .5; for (let k = 0; k < 2; k++) for (let y = 0; y < H; y++) if (arriba ? y < H / 2 - 1 : y > H / 2) pon(x + k, y, '#'); } },
+      rio() { const f = onda(ent(X(17), X(25)), 3); for (let y = 0; y < H; y++) for (let k = 0; k < 4; k++) pon(Math.round(f(y)) + k, y, 'a'); senda(onda(H / 2 - 1, 2), 2); for (const y of [ent(Y(3), Y(5)), Math.round(H / 2) - 1, ent(Y(16), Y(18))].slice(0, p.arb === 'jungla' ? 3 : 2)) for (let x = 0; x < W; x++) for (let k = 0; k < 2; k++) if (ver(x, y + k) === 'a') pon(x, y + k, '='); },
+      charcas() { const n = p.pocas ? cu(3) : p.tam ? 26 : cu(10); for (let i = 0; i < n; i++) disco(ent(4, W - 5), ent(3, H - 4), ent(2, p.pocas ? 5 : 4), ent(1, 3), 'a'); senda(onda(H / 2 - 1, 3), 2); for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (ver(x, y) === 'a' && (ver(x - 1, y) === ':' || ver(x + 1, y) === ':')) pon(x, y, '.'); },
+      canon() { const a = onda(4 * sy, 2.2 * sy), b = onda(H - 1 - 4 * sy, 2.2 * sy); cada((x, y) => { if (y < a(x) || y > b(x)) g[y][x] = '#'; }); for (const x of [X(13), X(29)]) { const arriba = al() > .5; for (let k = 0; k < 2; k++) for (let y = 0; y < H; y++) if (arriba ? y < H / 2 - 1 : y > H / 2) pon(x + k, y, '#'); } },
       pueblo() {
-        const calle = Math.floor(H / 2) - 2; caja(0, calle, W, 4, ':'); for (const x of [ent(12, 14), ent(28, 31)]) caja(x, 0, 3, H, ':');
-        for (const [y0, abajo] of [[1, 0], [calle + 5, 1]]) for (let x = 1; x < W - 5;) { const w = ent(5, 8), h2 = ent(4, 6), y = abajo ? y0 + ent(0, 1) : calle - 1 - h2; let ok = x + w < W; for (let a = x - 1; a <= x + w; a++) if (ver(a, y) === ':') ok = false; if (ok && y >= 0 && y + h2 <= H) { hazCasa(x, y, w, h2, p.rotas && al() > .25); x += w + ent(1, 2); } else x++; }
+        const calles = v && H > 30 ? [6, 26] : [Math.floor(H / 2) - 2], cruces = [ent(X(12), X(14)), ent(X(28), X(31))]; for (const calle of calles) caja(0, calle, W, 4, ':'); for (const x of W < 28 ? [] : cruces) caja(x, 0, 3, H, ':');
+        for (const calle of calles) for (const [y0, abajo] of [[1, 0], [calle + 5, 1]]) for (let x = 1; x < W - 5;) { const w = ent(5, 8), h2 = Math.min(H < 16 ? 4 : 9, ent(4, 6)), y = abajo ? Math.min(y0 + ent(0, 1), H - h2) : calle - 1 - h2; let ok = x + w < W; for (let a = x - 1; a <= x + w; a++) if (ver(a, y) === ':') ok = false; if (ok && y >= 0 && y + h2 <= H) { hazCasa(x, y, w, h2, p.rotas && al() > .25); x += w + ent(1, 2); } else x++; }
       },
       ciudad() { // manzanas de casas entre calles, una plaza en medio
         caja(0, 0, W, H, ':'); for (let y = 1; y + 6 < H; y += 9) for (let x = 2; x + 9 < W; x += 11) { if (Math.abs(x + 4 - W / 2) < 6 && Math.abs(y + 3 - H / 2) < 6) continue; const w = ent(7, 9), h2 = ent(5, 6); hazCasa(x + ent(0, 9 - w), y + ent(0, 6 - h2), w, h2); } cosas.push(['fuente', Math.floor(W / 2), Math.floor(H / 2)]);
@@ -106,79 +128,83 @@ window.TABLEROS = (() => {
         senda(onda(H / 2 - 1, 4), 3); for (const cx of [ent(16, 22), ent(48, 54)]) for (let y = 0; y < H; y++) for (let k = 0; k < 2; k++) pon(cx + k + Math.round(Math.sin(y * .4) * 1.5), y, ':');
         for (let i = 0; i < 900 && casas.length < 13; i++) { const w = ent(6, 9), h2 = ent(5, 7), x = ent(2, W - w - 2), y = ent(1, H - h2 - 2); let ok = true; for (let b = y - 1; b <= y + h2 && ok; b++) for (let a = x - 1; a <= x + w; a++) if (ver(a, b) !== '.') { ok = false; break; } if (ok && casas.every(c => Math.abs(c[0] - x) > 9 || Math.abs(c[1] - y) > 8)) hazCasa(x, y, w, h2); }
       },
-      plaza() { caja(0, 0, W, H, ':'); for (let x = 0; x < W; x += 9) { const w = ent(6, 7); if (x + w <= W && Math.abs(x + 3 - W / 2) > 3) { hazCasa(x, 0, w, 4); hazCasa(x, H - 4, w, 4); } } cosas.push(['fuente', 21, 10]); },
-      puerto() { cada((x, y) => { g[y][x] = y < 7 ? '.' : 'a'; }); for (const x of [4, 15, 26, 37]) { caja(x, 7, 3, 12, '='); if (al() > .3) caja(x - 2, 16, 7, 3, '='); } caja(4, 10, 36, 2, '='); for (const x of [0, 9, 19, 30]) hazCasa(x, 0, ent(6, 8), 3); },
+      plaza() { caja(0, 0, W, H, ':'); for (let x = 0; x < W; x += 9) { const w = ent(6, 7); if (x + w <= W && Math.abs(x + 3 - W / 2) > 3) { hazCasa(x, 0, w, 4); hazCasa(x, H - 4, w, 4); } } cosas.push(['fuente', Math.floor(W / 2) - 1, Math.floor(H / 2) - 1]); },
+      puerto() { cada((x, y) => { g[y][x] = y < 7 ? '.' : 'a'; }); for (const x of [4, 15, 26, 37, 48, 59].filter(x => x <= W - 7)) { caja(x, 7, 3, H - 10, '='); if (al() > .3) caja(x - 2, H - 6, 7, 3, '='); } caja(4, 10, W - 8, 2, '='); for (const x of [0, 9, 19, 30, 41, 52, 62].filter(x => x + 8 <= W)) hazCasa(x, 0, ent(6, 8), 3); },
       interior() {
-        borde(0, 0, W, H, '#'); const cs = p.cuartos, xs = [0]; const cols = Math.max(2, Math.ceil(cs / 2)); for (let i = 1; i < cols; i++) xs.push(Math.round(i * (W - 1) / cols) + ent(-2, 2)); xs.push(W - 1); const m = Math.floor(H / 2) + ent(-2, 1);
+        borde(0, 0, W, H, '#'); const cs = W < 28 ? Math.min(p.cuartos, 4) : W < 44 ? Math.min(p.cuartos, 6) : W > 44 ? Math.round(p.cuartos * 1.7) : p.cuartos, xs = [0]; const cols = Math.max(2, Math.ceil(cs / 2)); for (let i = 1; i < cols; i++) xs.push(Math.round(i * (W - 1) / cols) + ent(-2, 2)); xs.push(W - 1); const m = Math.floor(H / 2) + ent(-2, 1);
         for (let i = 1; i < xs.length - 1; i++) { caja(xs[i], 0, 1, H, '#'); caja(xs[i], ent(2, 5), 1, 3, '.'); caja(xs[i], ent(H - 8, H - 5), 1, 3, '.'); }
         if (cs > 3) for (let i = 0; i < xs.length - 1; i++) { if (i % 2 && cs < 6) continue; caja(xs[i], m, xs[i + 1] - xs[i], 1, '#'); caja(ent(xs[i] + 2, xs[i + 1] - 5), m, 3, 1, '.'); }
-        caja(ent(18, 22), H - 1, 3, 1, '.'); caja(0, ent(4, 6), 1, 2, '.');
-        if (p.barra) { for (let x = 4; x < 13; x++) cosas.push(['barra', x, 4]); }
+        caja(ent(X(18), X(22)), H - 1, 3, 1, '.'); caja(0, ent(Y(4), Y(6)), 1, 2, '.');
+        if (p.barra) { for (let x = 4; x < Math.max(8, X(13)); x++) cosas.push(['barra', x, 4]); }
         if (p.filas) for (let x = 3; x < W - 3; x += 3) for (let y = 3; y < H - 3; y++) if (y % 6 && (y + 1) % 6 && ver(x, y) === '.' && ver(x - 1, y) === '.' && ver(x + 1, y) === '.') cosas.push([p.filas, x, y]);
       },
       nave() {
-        borde(0, 0, W, H, '#'); caja(0, 9, 1, 4, '.'); for (let x = 5; x < W - 7; x += 5) for (const y of [4, H - 5]) cosas.push(['columna', x, y]); for (let x = 1; x < W - 6; x++) for (const y of [10, 11]) cosas.push(['alfombra1', x, y]);
-        for (const x of [12, 26]) { caja(x, 0, 1, 3, '#'); caja(x, H - 3, 1, 3, '#'); }
-        if (p.mesas) for (let x = 7; x < W - 10; x++) for (const y of [7, 14]) if (x % 7) cosas.push(['mesa', x, y]);
-        if (p.bancos) for (let x = 8; x < W - 13; x += 3) for (const y of [6, 7, 8, 13, 14, 15]) cosas.push(['banco', x, y]);
-        if (p.foso) for (const y of [5, 14]) caja(17, y, 9, 3, 'a');
-        if (p.trono) { cosas.push(['trono', W - 4, 10]); cosas.push(['estatua', W - 4, 7]); cosas.push(['estatua', W - 4, 14]); } if (p.altar) { cosas.push(['altar', W - 5, 10]); cosas.push(['altar', W - 5, 11]); cosas.push(['runa', W - 9, 10]); } if (p.escena) { for (let y = 3; y < H - 3; y++) if (y < 9 || y > 12) cosas.push(['barra', W - 11, y]); }
+        borde(0, 0, W, H, '#'); caja(0, yc - 2, 1, 4, '.'); for (let x = 5; x < W - 7; x += 5) for (const y of [4, H - 5]) cosas.push(['columna', x, y]); for (let x = 1; x < W - 6; x++) for (const y of [yc - 1, yc]) cosas.push(['alfombra1', x, y]);
+        for (const x of [X(12), X(26)]) { caja(x, 0, 1, 3, '#'); caja(x, H - 3, 1, 3, '#'); }
+        if (p.mesas) for (let x = X(7); x < W - X(10); x++) for (const y of [yc - 4, yc + 3]) if (x % 7) cosas.push(['mesa', x, y]);
+        if (p.bancos) for (let x = X(8); x < W - X(13); x += 3) for (const y of [yc - 5, yc - 4, yc - 3, yc + 2, yc + 3, yc + 4]) cosas.push(['banco', x, y]);
+        if (p.foso) for (const y of [yc - 6, yc + 3]) caja(X(17), y, X(9), 3, 'a');
+        if (p.trono) { cosas.push(['trono', W - 4, yc - 1]); cosas.push(['estatua', W - 4, yc - 4]); cosas.push(['estatua', W - 4, yc + 3]); } if (p.altar) { cosas.push(['altar', W - 5, yc - 1]); cosas.push(['altar', W - 5, yc]); cosas.push(['runa', W - 9, yc - 1]); } if (p.escena) { for (let y = 3; y < H - 3; y++) if (y < yc - 2 || y > yc + 1) cosas.push(['barra', W - 11, y]); }
       },
       salas() {
-        caja(0, 0, W, H, '#'); const rs = []; for (let i = 0; i < (p.tam ? 1200 : 260) && rs.length < (p.ancha ? 9 : p.tam ? 30 : 12); i++) { const w = p.ancha ? ent(7, 12) : ent(5, 10), h2 = p.ancha ? ent(5, 9) : ent(4, 7), x = ent(1, W - w - 1), y = ent(1, H - h2 - 1); if (rs.every(r => x > r[0] + r[2] || r[0] > x + w || y > r[1] + r[3] || r[1] > y + h2)) rs.push([x, y, w, h2]); }
+        caja(0, 0, W, H, '#'); const rs = []; for (let i = 0; i < (p.tam || kk > 1 ? 1200 : 260) && rs.length < (p.ancha ? cu(9, 4) : p.tam ? 30 : cu(12, 4)); i++) { const w = p.ancha ? ent(7, 12) : ent(5, 10), h2 = p.ancha ? ent(5, 9) : ent(4, 7), x = ent(1, W - w - 1), y = ent(1, H - h2 - 1); if (rs.every(r => x > r[0] + r[2] || r[0] > x + w || y > r[1] + r[3] || r[1] > y + h2)) rs.push([x, y, w, h2]); }
         rs.sort((a, b) => a[0] - b[0]); rs.forEach(([x, y, w, h2]) => caja(x, y, w, h2, '.')); const m = r => [r[0] + Math.floor(r[2] / 2), r[1] + Math.floor(r[3] / 2)]; for (let i = 1; i < rs.length; i++) pasillo(...m(rs[i - 1]), ...m(rs[i])); for (let i = 3; i < rs.length; i += 3) pasillo(...m(rs[i - 3]), ...m(rs[i]));
         const f = rs[0]; caja(0, f[1] + 1, f[0] + 1, 2, '.'); if (p.a) for (const r of rs.filter((_, i) => i % 3 === 1)) if (r[2] > 6 && r[3] > 5) caja(r[0] + 2, r[1] + 2, r[2] - 5, 1 + (r[3] > 6), 'a');
       },
       castillo() { // foso, puente, murallas con cuatro torres, cuartos pegados al muro y la torre del señor al fondo
-        caja(4, 0, 40, H, 'a'); caja(6, 2, 36, 18, '.'); caja(0, 10, 28, 2, ':'); caja(4, 10, 2, 2, '='); borde(6, 2, 36, 18, '#'); caja(6, 10, 1, 2, ':');
-        for (const [x, y, px, py] of [[6, 2, 10, 4], [6, 15, 10, 17], [37, 2, 37, 4], [37, 15, 37, 17]]) { borde(x, y, 5, 5, '#'); pon(px, py, '.'); }
-        for (const [x, y, py] of [[13, 2, 7], [13, 14, 14]]) { borde(x, y, 11, 6, '#'); caja(x + 4, py, 2, 1, '.'); }
-        borde(27, 6, 11, 10, '#'); caja(27, 10, 1, 2, '.'); caja(32, 6, 1, 10, '#'); caja(32, 8, 1, 2, '.'); cosas.push(['trono', 36, 11], ['estatua', 36, 9], ['estatua', 36, 13], ['alfombra1', 34, 11], ['alfombra1', 35, 11]);
-        if (!p.rota) salones.push([6, 2, 5, 5], [6, 15, 5, 5], [37, 2, 5, 5], [37, 15, 5, 5], [13, 2, 11, 6], [13, 14, 11, 6], [27, 6, 11, 10]);
-        if (p.rota) for (let i = 0; i < 46; i++) { const x = ent(6, 41), y = ent(2, 19); if (g[y][x] === '#') { g[y][x] = '.'; if (al() > .6) cosas.push(['roca', x, y]); } }
+        caja(X(4), 0, W - X(4), H, 'a'); cj(6, 2, 36, 18, '.'); cj(0, 10, 28, 2, ':'); cj(4, 10, 2, 2, '='); bd(6, 2, 36, 18, '#'); cj(6, 10, 1, 2, ':');
+        for (const [x, y, px, py] of [[6, 2, 10, 4], [6, 15, 10, 17], [37, 2, 37, 4], [37, 15, 37, 17]]) { bd(x, y, 5, 5, '#'); pon(X(px), Y(py), '.'); }
+        for (const [x, y, py] of [[13, 2, 7], [13, 14, 14]]) { bd(x, y, 11, 6, '#'); cj(x + 4, py, 2, 1, '.'); }
+        bd(27, 6, 11, 10, '#'); cj(27, 10, 1, 2, '.'); cj(32, 6, 1, 10, '#'); cj(32, 8, 1, 2, '.'); cosas.push(['trono', X(36), Y(11)], ['estatua', X(36), Y(9)], ['estatua', X(36), Y(13)], ['alfombra1', X(34), Y(11)], ['alfombra1', X(35), Y(11)]);
+        if (!p.rota) salones.push(...[[6, 2, 5, 5], [6, 15, 5, 5], [37, 2, 5, 5], [37, 15, 5, 5], [13, 2, 11, 6], [13, 14, 11, 6], [27, 6, 11, 10]].map(z => e4(...z)));
+        if (p.rota) for (let i = 0; i < cu(46); i++) { const x = ent(X(6), X(41)), y = ent(Y(2), Y(19)); if (g[y][x] === '#') { g[y][x] = '.'; if (al() > .6) cosas.push(['roca', x, y]); } }
       },
       patio() {
-        borde(0, 0, W, H, '#'); caja(0, 9, 1, 4, '.'); caja(W - 1, 9, 1, 4, '.'); for (const [x, y, px, py] of [[0, 0, 4, 3], [0, H - 5, 4, H - 3], [W - 5, 0, W - 5, 3], [W - 5, H - 5, W - 5, H - 3]]) { borde(x, y, 5, 5, '#'); pon(px, py, '.'); }
-        for (const [x, w] of [[8, 9], [26, 9]]) { borde(x, 0, w, 5, '#'); caja(x + 3, 4, 3, 1, '.'); } for (let x = 8; x < 35; x += 4) { caja(x, H - 4, 1, 3, '#'); } cosas.push(['fuente', 21, 10]);
+        borde(0, 0, W, H, '#'); caja(0, yc - 2, 1, 4, '.'); caja(W - 1, yc - 2, 1, 4, '.'); for (const [x, y, px, py] of [[0, 0, 4, 3], [0, H - 5, 4, H - 3], [W - 5, 0, W - 5, 3], [W - 5, H - 5, W - 5, H - 3]]) { borde(x, y, 5, 5, '#'); pon(px, py, '.'); }
+        for (const [x, w] of [[8, 9], [26, 9], [44, 9]].filter(([x, w]) => x + w <= W - 6)) { borde(x, 0, w, 5, '#'); caja(x + 3, 4, 3, 1, '.'); } for (let x = 8; x < W - 9; x += 4) { caja(x, H - 4, 1, 3, '#'); } cosas.push(['fuente', Math.floor(W / 2) - 1, Math.floor(H / 2) - 1]);
       },
       murallas() {
-        caja(0, 0, W, H, 'a'); for (const y of [3, 15]) caja(0, y, W, 4, '.'); for (const x of [9, 31]) caja(x, 3, 4, 16, '.'); caja(17, 8, 10, 6, '.'); caja(13, 10, 4, 2, '='); caja(27, 10, 4, 2, '=');
-        for (const [x, y] of [[4, 5], [11, 5], [22, 5], [33, 5], [40, 5], [4, 17], [11, 17], [22, 17], [33, 17], [40, 17]]) disco(x, y, 3, 2.9, '.'); for (let x = 1; x < W; x += 3) { if (ver(x, 2) === 'a') pon(x, 3, '#'); if (ver(x, 19) === 'a') pon(x, 18, '#'); } caja(0, 4, 2, 2, '.');
+        const y1 = Y(3), y2 = Y(15), l = Y(7) - y1; caja(0, 0, W, H, 'a'); for (const y of [y1, y2]) caja(0, y, W, l, '.'); for (const x of [X(9), X(31)]) caja(x, y1, 4, y2 + l - y1, '.'); caja(X(17), Y(8), X(27) - X(17), Y(14) - Y(8), '.'); caja(X(9) + 4, yc - 1, X(17) - X(9) - 4, 2, '='); caja(X(27), yc - 1, X(31) - X(27), 2, '=');
+        for (const [x, y] of [[4, 5], [11, 5], [22, 5], [33, 5], [40, 5], [4, 17], [11, 17], [22, 17], [33, 17], [40, 17]]) disco(X(x), y < 9 ? y1 + 2 : y2 + 2, 3 * Math.max(1, sx), 2.9 * Math.max(1, sy), '.'); for (let x = 1; x < W; x += 3) { if (ver(x, y1 - 1) === 'a') pon(x, y1, '#'); if (ver(x, y2 + l) === 'a') pon(x, y2 + l - 1, '#'); } caja(0, y1 + 1, 2, 2, '.');
       },
-      celdas() { caja(0, 0, W, H, '#'); caja(0, 9, W, 4, '.'); for (let x = 1; x < W - 5; x += 6) for (const [y, py] of [[2, 7], [15, 14]]) { caja(x, y, 5, 5, '.'); caja(x + 2, py, 1, 2, '.'); if (py === 14) caja(x + 2, 13, 1, 2, '.'); } caja(W - 7, 2, 6, 18, '.'); },
-      canales() { caja(0, 0, W, H, '#'); for (const y of [2, 9, 16]) { caja(0, y, W, 5, '.'); caja(0, y + 2, W, 1, 'a'); for (let x = 5; x < W; x += 9) caja(x, y + 2, 2, 1, '='); } for (const x of [8, 21, 34]) { caja(x, 2, 4, 18, '.'); } for (const y of [4, 11, 18]) for (const x of [8, 21, 34]) caja(x + 1, y, 2, 1, '='); for (const x of [8, 21, 34]) caja(x, 13, 1, 3, 'a'); },
+      celdas() {
+        if (v) { // un pasillo con celdas a los dos lados; en los gigantes, dos
+          caja(0, 0, W, H, '#'); for (const y0 of H > 30 ? [0, 18] : [0]) { const c = y0 + (H > 30 ? 9 : yc), l = Math.min(5, c - y0 - 4); caja(0, c - 2, W, 4, '.'); for (let x = 1; x < W - 5; x += 6) for (const [y, py] of [[c - 3 - l, c - 3], [c + 3, c + 2]]) { caja(x, y, 5, l, '.'); pon(x + 2, py, '.'); } } caja(W - 7, 2, 6, H - 4, '.'); return;
+        }
+        caja(0, 0, W, H, '#'); caja(0, 9, W, 4, '.'); for (let x = 1; x < W - 5; x += 6) for (const [y, py] of [[2, 7], [15, 14]]) { caja(x, y, 5, 5, '.'); caja(x + 2, py, 1, 2, '.'); if (py === 14) caja(x + 2, 13, 1, 2, '.'); } caja(W - 7, 2, 6, 18, '.'); },
+      canales() { const fs = H < 16 ? [1, 8] : [2, 9, 16, 23, 30].filter(y => y + 5 < H), cs = [8, 21, 34, 47, 60].filter(x => x + 4 <= W - 6); caja(0, 0, W, H, '#'); for (const y of fs) { caja(0, y, W, 5, '.'); caja(0, y + 2, W, 1, 'a'); for (let x = 5; x < W; x += 9) caja(x, y + 2, 2, 1, '='); } for (const x of cs) { caja(x, 2, 4, H - 4, '.'); } for (const y of fs) for (const x of cs) caja(x + 1, y + 2, 2, 1, '='); if (H > 16) for (const x of cs) caja(x, 13, 1, 3, 'a'); },
       laberinto() { // celdas de 2 cuadros: pasillos anchos, con atajos para que no sea un suplicio
         caja(0, 0, W, H, '#'); const cw = Math.floor((W - 1) / 3), ch = Math.floor((H - 1) / 3), v = new Set(['0,0']), pila = [[0, 0]]; const abre = (a, b) => caja(1 + a * 3, 1 + b * 3, 2, 2, '.'); abre(0, 0);
         const une = (a, b, dx, dy) => caja(1 + a * 3 + (dx > 0 ? 2 : dx < 0 ? -1 : 0), 1 + b * 3 + (dy > 0 ? 2 : dy < 0 ? -1 : 0), dx ? 1 : 2, dy ? 1 : 2, '.');
         while (pila.length) { const [a, b] = pila.at(-1), xs = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([x, y]) => a + x >= 0 && b + y >= 0 && a + x < cw && b + y < ch && !v.has(`${a + x},${b + y}`)); if (!xs.length) { pila.pop(); continue; } const [x, y] = xs[Math.floor(al() * xs.length)]; une(a, b, x, y); abre(a + x, b + y); v.add(`${a + x},${b + y}`); pila.push([a + x, b + y]); }
-        for (let i = 0; i < 26; i++) { const a = ent(0, cw - 2), b = ent(0, ch - 2); al() > .5 ? une(a, b, 1, 0) : une(a, b, 0, 1); } caja(17, 8, 9, 6, '.'); caja(0, 1, 1, 2, '.');
+        for (let i = 0; i < cu(26); i++) { const a = ent(0, cw - 2), b = ent(0, ch - 2); al() > .5 ? une(a, b, 1, 0) : une(a, b, 0, 1); } W < 28 ? caja((W - 5) >> 1, (H - 4) >> 1, 5, 4, '.') : caja(d.mide ? (W - 9) >> 1 : 17, d.mide ? (H - 6) >> 1 : 8, 9, 6, '.'); caja(0, 1, 1, 2, '.');
       },
       cueva() {
-        cada((x, y) => { g[y][x] = x < 1 || y < 1 || x > W - 2 || y > H - 2 || al() < (p.ancha ? .36 : .43) ? '#' : '.'; });
+        cada((x, y) => { g[y][x] = x < 1 || y < 1 || x > W - 2 || y > H - 2 || al() < (p.ancha ? .36 : W < 28 ? .37 : .43) ? '#' : '.'; });
         for (let k = 0; k < 5; k++) { const c = g.map(r => r.slice()); cada((x, y) => { let n = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (!en(x + a, y + b) || c[y + b][x + a] === '#') n++; g[y][x] = n >= 5 ? '#' : '.'; }); }
         const f = onda(H / 2 - 1, 5); for (let x = 0; x < W; x++) for (let k = 0; k < 3; k++) pon(x, Math.max(1, Math.min(H - 2, Math.round(f(x)) + k)), p.carril && k === 1 ? ':' : '.');
-        if (p.a) for (let i = 0; i < 5; i++) disco(ent(6, W - 7), ent(4, H - 5), ent(2, 4), ent(1, 2), 'a', q => q === '.'); for (let x = 0; x < W; x++) { const y = Math.max(1, Math.min(H - 2, Math.round(f(x)) + 1)); if (ver(x, y) === 'a') pon(x, y, '='); }
+        if (p.a) for (let i = 0; i < cu(5); i++) disco(ent(6, W - 7), ent(4, H - 5), ent(2, 4), ent(1, 2), 'a', q => q === '.'); for (let x = 0; x < W; x++) { const y = Math.max(1, Math.min(H - 2, Math.round(f(x)) + 1)); if (ver(x, y) === 'a') pon(x, y, '='); }
       },
-      ruinas() { if (p.charcas) for (let i = 0; i < 6; i++) disco(ent(5, W - 6), ent(3, H - 4), ent(2, 4), ent(1, 2), 'a'); for (let i = 0; i < 8; i++) hazCasa(2 + (i % 4) * 11 + ent(0, 2), (i < 4 ? 1 : 12) + ent(0, 2), ent(6, 8), ent(5, 7), 1); senda(() => H / 2 - 1, 2); },
-      cementerio() { borde(1, 1, W - 2, H - 2, '#'); caja(1, 10, 1, 2, '.'); caja(W - 2, 10, 1, 2, '.'); caja(0, 10, W, 2, ':'); caja(21, 1, 2, H - 2, ':'); hazCasa(17, 2, 4, 5); hazCasa(24, 15, 6, 5); for (let y = 4; y < H - 3; y += 3) for (let x = 4; x < W - 3; x += 3) if (ver(x, y) === '.' && al() > .22) cosas.push(['tumba', x, y]); },
-      campamento() { borde(0, 0, W, H, 'e'); for (const [x, y, w, h2] of [[0, 10, 1, 3], [W - 1, 10, 1, 3]]) caja(x, y, w, h2, '.'); cada((x, y, q) => { if (q === 'e') { g[y][x] = '.'; cosas.push(['estaca', x, y]); } }); senda(() => H / 2, 2); },
-      trincheras() { for (const x of [9, 17, 26, 34]) { const f = onda(x, 1.3); for (let y = 0; y < H; y++) if (!(y % 7 === 2 || y % 7 === 3)) pon(Math.round(f(y)), y, '#'); } for (let i = 0; i < 6; i++) disco(ent(4, W - 5), ent(3, H - 4), 2, 1.6, ':'); },
-      arena() { caja(0, 0, W, H, '#'); cada((x, y) => { const k = ((x - 21.5) / 19) ** 2 + ((y - 10.5) / 9.5) ** 2; if (k < 1) g[y][x] = '.'; }); caja(0, 9, 4, 4, '.'); caja(W - 4, 9, 4, 4, '.'); caja(20, 0, 4, 3, '.'); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + .39; cosas.push(['columna', Math.round(21.5 + 11 * Math.cos(a)), Math.round(10.5 + 5.5 * Math.sin(a))]); } },
-      costa() { const f = onda(14, 1.8); cada((x, y) => { if (y > f(x)) g[y][x] = 'a'; }); disco(33, 17, 7, 2.2, '='); caja(30, 13, 3, 4, '='); },
-      barcos() { caja(0, 0, W, H, 'a'); for (const [cy, da] of [[5, 0], [16, 4]]) for (let x = 2 + da; x < W - 6 + da; x++) { const k = (x - 2 - da) / (W - 9), r = Math.round(4.4 * Math.min(1, Math.sin(Math.min(1, k * 1.7 + .32) * Math.PI / 2) * Math.min(1, (1 - k) * 4 + .25))); for (let y = cy - r; y <= cy + r; y++) pon(x, y, y === cy - r || y === cy + r ? '#' : '.'); } for (const x of [14, 24, 33]) for (let y = 7; y < 15; y++) if (ver(x, y) === 'a' || ver(x, y) === '#') caja(x, y, 2, 1, '='); for (const [x, y] of [[12, 5], [27, 5], [17, 16], [31, 16]]) cosas.push(['mastil', x, y]); },
-      islas() { caja(0, 0, W, H, 'a'); const cs = [[6, 6], [7, 16], [17, 11], [27, 5], [28, 16], [38, 10]]; for (const [x, y] of cs) disco(x, y, ent(5, 6), ent(4, 5), '.'); for (const [a, b] of [[0, 1], [0, 2], [1, 2], [2, 3], [2, 4], [3, 5], [4, 5]]) { const [x0, y0] = cs[a], [x1, y1] = cs[b], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) for (let k = 0; k < 2; k++) { const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n), v = Math.abs(x1 - x0) > Math.abs(y1 - y0); const [q, r] = v ? [x, y + k] : [x + k, y]; if (ver(q, r) === 'a') pon(q, r, '='); } } },
-      puentes() { caja(0, 0, W, H, 'a'); for (const [x, y, w, h2] of [[0, 7, 8, 8], [13, 1, 9, 7], [13, 14, 9, 7], [27, 6, 8, 10], [38, 1, 6, 7], [38, 14, 6, 7]]) caja(x, y, w, h2, '.'); for (const [x, y, w, h2] of [[8, 7, 6, 2], [13, 7, 2, 2], [8, 13, 6, 2], [16, 8, 2, 6], [22, 6, 5, 2], [22, 14, 5, 2], [35, 6, 4, 2], [35, 14, 4, 2], [41, 8, 2, 6]]) for (let a = x; a < x + w; a++) for (let b = y; b < y + h2; b++) if (ver(a, b) === 'a') pon(a, b, '='); },
+      ruinas() { if (p.charcas) for (let i = 0; i < cu(6); i++) disco(ent(5, W - 6), ent(3, H - 4), ent(2, 4), ent(1, 2), 'a'); const px = W < 28 ? 9 : 11, py = H < 16 ? 7 : H < 20 ? 9 : 11, nx = Math.floor((W + 2) / px), ny = Math.floor((H + 1) / py); for (let i = 0; i < nx * ny; i++) hazCasa(2 + (i % nx) * px + ent(0, 2), 1 + Math.floor(i / nx) * py + ent(0, 2), ent(6, 8), ent(5, 7), 1); senda(() => H / 2 - 1, 2); },
+      cementerio() { borde(1, 1, W - 2, H - 2, '#'); const y2 = Math.max(H - 7, yc + 2); caja(1, yc - 1, 1, 2, '.'); caja(W - 2, yc - 1, 1, 2, '.'); caja(0, yc - 1, W, 2, ':'); caja(W / 2 - 1, 1, 2, H - 2, ':'); hazCasa(W / 2 - 5, 2, 4, Math.min(5, yc - 3)); hazCasa(W / 2 + 2, y2, 6, Math.min(5, H - 2 - y2)); for (let y = 4; y < H - 3; y += 3) for (let x = 4; x < W - 3; x += 3) if (ver(x, y) === '.' && al() > .22) cosas.push(['tumba', x, y]); },
+      campamento() { borde(0, 0, W, H, 'e'); for (const [x, y, w, h2] of [[0, yc - 1, 1, 3], [W - 1, yc - 1, 1, 3]]) caja(x, y, w, h2, '.'); cada((x, y, q) => { if (q === 'e') { g[y][x] = '.'; cosas.push(['estaca', x, y]); } }); senda(() => H / 2, 2); },
+      trincheras() { for (const x of (W < 28 ? [9, 26] : [9, 17, 26, 34]).map(X)) { const f = onda(x, 1.3); for (let y = 0; y < H; y++) if (!(y % 7 === 2 || y % 7 === 3)) pon(Math.round(f(y)), y, '#'); } for (let i = 0; i < cu(6); i++) disco(ent(4, W - 5), ent(3, H - 4), 2, 1.6, ':'); },
+      arena() { caja(0, 0, W, H, '#'); cada((x, y) => { const k = ((x - cx0) / (W / 2 - 3)) ** 2 + ((y - cy0) / (yc - 1.5)) ** 2; if (k < 1) g[y][x] = '.'; }); caja(0, yc - 2, 4, 4, '.'); caja(W - 4, yc - 2, 4, 4, '.'); caja(W / 2 - 2, 0, 4, 3, '.'); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + .39; cosas.push(['columna', Math.round(cx0 + W / 4 * Math.cos(a)), Math.round(cy0 + H / 4 * Math.sin(a))]); } },
+      costa() { const f = onda(14 * sy, 1.8); cada((x, y) => { if (y > f(x)) g[y][x] = 'a'; }); disco(X(33), Y(17), 7 * rr, 2.2 * rr, '='); caja(X(30), Y(13), 3, Y(17) - Y(13), '='); },
+      barcos() { caja(0, 0, W, H, 'a'); const solo1 = H < 16, c1 = solo1 ? yc : Y(5), c2 = H - 1 - c1, l = solo1 ? W - 5 : W - 9; for (const [cy, da] of solo1 ? [[c1, 0]] : [[c1, 0], [c2, 4]]) for (let x = 2 + da; x <= 2 + da + l; x++) { const k = (x - 2 - da) / l, r = Math.round(4.4 * (solo1 ? 1 : sy) * Math.min(1, Math.sin(Math.min(1, k * 1.7 + .32) * Math.PI / 2) * Math.min(1, (1 - k) * 4 + .25))); for (let y = cy - r; y <= cy + r; y++) pon(x, y, y === cy - r || y === cy + r ? '#' : '.'); } if (!solo1) for (const x of [X(14), X(24), X(33)]) for (let y = Y(7); y < Y(15); y++) if (ver(x, y) === 'a' || ver(x, y) === '#') caja(x, y, 2, 1, '='); for (const [x, y] of [[12, c1], [27, c1], ...(solo1 ? [] : [[17, c2], [31, c2]])]) cosas.push(['mastil', X(x), y]); },
+      islas() { caja(0, 0, W, H, 'a'); const cs = [[6, 6], [7, 16], [17, 11], [27, 5], [28, 16], [38, 10]].map(([x, y]) => [X(x), Y(y)]); for (const [x, y] of cs) disco(x, y, ent(5, 6) * (v ? Math.max(.5, sx) : 1), ent(4, 5) * (v ? Math.max(.6, sy) : 1), '.'); for (const [a, b] of [[0, 1], [0, 2], [1, 2], [2, 3], [2, 4], [3, 5], [4, 5]]) { const [x0, y0] = cs[a], [x1, y1] = cs[b], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) for (let k = 0; k < 2; k++) { const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n), v = Math.abs(x1 - x0) > Math.abs(y1 - y0); const [q, r] = v ? [x, y + k] : [x + k, y]; if (ver(q, r) === 'a') pon(q, r, '='); } } },
+      puentes() { const e5 = ([x, y, w, h2]) => [X(x), Y(y), Math.max(1, X(x + w) - X(x)), Math.max(1, Y(y + h2) - Y(y))]; caja(0, 0, W, H, 'a'); for (const [x, y, w, h2] of [[0, 7, 8, 8], [13, 1, 9, 7], [13, 14, 9, 7], [27, 6, 8, 10], [38, 1, 6, 7], [38, 14, 6, 7]].map(e5)) caja(x, y, w, h2, '.'); for (const [x, y, w, h2] of [[8, 7, 6, 2], [13, 7, 2, 2], [8, 13, 6, 2], [16, 8, 2, 6], [22, 6, 5, 2], [22, 14, 5, 2], [35, 6, 4, 2], [35, 14, 4, 2], [41, 8, 2, 6]].map(e5)) for (let a = x; a < x + w; a++) for (let b = y; b < y + h2; b++) if (ver(a, b) === 'a') pon(a, b, '='); },
     };
     T[d.t]();
     // árboles: más juntos en los bordes, y nunca en el camino
-    if (p.arb) for (let i = 0, n = 0; i < 3000 && n < p.n; i++) { const x = ent(0, W - 1), y = ent(0, H - 1), lejos = Math.min(y, H - 1 - y) / (H / 2); if (g[y][x] === '.' && !salones.some(([a, b, w, h2]) => x >= a && y >= b && x < a + w && y < b + h2) && al() > lejos * (d.t === 'campo' || d.t === 'rio' ? 1.05 : .3) && solo(x, y)) { g[y][x] = 't'; n++; } }
+    if (p.arb) for (let i = 0, n = 0; i < 3000 && n < p.n * kk; i++) { const x = ent(0, W - 1), y = ent(0, H - 1), lejos = Math.min(y, H - 1 - y) / (H / 2); if (g[y][x] === '.' && !salones.some(([a, b, w, h2]) => x >= a && y >= b && x < a + w && y < b + h2) && al() > lejos * (d.t === 'campo' || d.t === 'rio' ? 1.05 : .3) && solo(x, y)) { g[y][x] = 't'; n++; } }
     // un estorbo solo se pone si alrededor se puede pasar: así ninguno corta el paso
     function solo(x, y) { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (!en(x + a, y + b) || !PISA.includes(g[y + b][x + a])) return al() < .5 && (d.t === 'campo' || d.t === 'rio') && en(x + a, y + b) && g[y + b][x + a] === 't'; return true; }
     const BLANDAS = /^(seta|hueso|alfombra|alfombra1|runa|telarana)$/;
     for (const c of cosas) { if (BLANDAS.test(c[0]) || c[0] === 'altar' && !PISA.includes(ver(c[1], c[2]))) continue; if (PISA.includes(ver(c[1], c[2]))) g[c[2]][c[1]] = 'o'; else c[0] = ''; }
     for (const q of (p.c || '').split(' ').filter(Boolean)) {
       const [, que, n] = q.match(/([a-z]+)(\d+)/), gorda = que === 'tienda' || que === 'carro' || que === 'fuente' && !cosas.some(c => c[0] === 'fuente');
-      for (let i = 0, k = 0; i < 500 && k < +n; i++) {
+      for (let i = 0, k = 0; i < 500 && k < cu(+n); i++) {
         const x = ent(1, W - 2), y = ent(1, H - 2);
         if (BLANDAS.test(que) ? g[y][x] !== '.' : g[y][x] !== '.' && !(g[y][x] === ':' && (d.t === 'plaza' || d.t === 'ciudad')) || !solo(x, y)) continue;
         if (gorda && !(solo(x + 1, y) && x < W - 3)) continue;
@@ -208,13 +234,13 @@ window.TABLEROS = (() => {
       const a1 = semilla('relieve ' + id), e = (a, b) => a + Math.floor(a1() * (b - a + 1)), z0 = () => Array.from({ length: H }, () => Array(W).fill(0)), tierra = (x, y) => !'#ac='.includes(ver(x, y)); let hs = z0();
       if (d.t === 'propio') { cada((x, y) => { const q = d.g[y * W + x]; if (q === 'h') hs[y][x] = 1; if (q === 'j') hs[y][x] = 2; }); return hs; }
       if (d.t === 'nave') { cada((x, y) => { if (x >= W - 7 && tierra(x, y)) hs[y][x] = 1; }); return hs; }
-      if (d.t === 'castillo') { cada((x, y) => { if (x > 32 && x < 37 && y > 6 && y < 15 && tierra(x, y)) hs[y][x] = 1; }); return hs; }
-      if (d.t === 'arena') { cada((x, y) => { const r = Math.hypot(x - 21.5, (y - 10.5) * 1.2); if (tierra(x, y)) hs[y][x] = r < 2.2 ? 2 : r < 4.4 ? 1 : 0; }); return hs; }
-      const n = { campo: 6, rio: 5, charcas: 5, canon: 4, ruinas: 4, cueva: 5, costa: 3, islas: 6, campamento: 3, cementerio: 3, trincheras: 5, pueblo: 2, comarca: 5 }[d.t] * (p.tam ? 2 : 1) || 0; if (!n || !entrada) return hs;
+      if (d.t === 'castillo') { cada((x, y) => { if (x > X(32) && x < X(37) && y > Y(6) && y < Y(15) && tierra(x, y)) hs[y][x] = 1; }); return hs; }
+      if (d.t === 'arena') { cada((x, y) => { const r = Math.hypot(x - cx0, (y - cy0) * 1.2) / rr; if (tierra(x, y)) hs[y][x] = r < 2.2 ? 2 : r < 4.4 ? 1 : 0; }); return hs; }
+      const n = { campo: 6, rio: 5, charcas: 5, canon: 4, ruinas: 4, cueva: 5, costa: 3, islas: 6, campamento: 3, cementerio: 3, trincheras: 5, pueblo: 2, comarca: 5 }[d.t] * (p.tam ? 2 : v ? Math.max(.34, kk) : 1) || 0; if (!n || !entrada) return hs;
       const llega = q => { const v = new Set([entrada[1] * W + entrada[0]]), cola = [entrada]; while (cola.length) { const [x, y] = cola.pop(); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (y + j) * W + x + i; if (en(x + i, y + j) && !v.has(k) && mejor.has(k) && Math.abs(q[y + j][x + i] - q[y][x]) < 2) { v.add(k); cola.push([x + i, y + j]); } } } return v.size === mejor.size; };
       const sitios = [...mejor];
       for (let i = 0; i < n; i++) {
-        const k = sitios[e(0, sitios.length - 1)], cx = k % W, cy = Math.floor(k / W), alta = e(1, 3), rx = alta * 2 + e(1, 3), ry = Math.min(7, alta * 2 + e(0, 1)), giro = a1() * 6.28, corte = alta > 1 && a1() < .7;
+        const k = sitios[e(0, sitios.length - 1)], cx = k % W, cy = Math.floor(k / W), alta = Math.min(W < 28 ? 2 : 3, e(1, 3)), rx = alta * 2 + e(1, 3), ry = Math.min(7, alta * 2 + e(0, 1)), giro = a1() * 6.28, corte = alta > 1 && a1() < .7;
         for (const con of corte ? [true, false] : [false]) {
           const q = hs.map(r => r.slice()); cada((x, y) => { if (!tierra(x, y) || Math.hypot(x - entrada[0], y - entrada[1]) < 4) return; const r = Math.hypot((x - cx) / rx, (y - cy) / ry), cara = (x - cx) * Math.cos(giro) + (y - cy) * Math.sin(giro) > .4; const v = con && cara ? r < .62 ? alta : 0 : r < 1 ? Math.ceil(alta * (1 - r)) : 0; q[y][x] = Math.max(q[y][x], v); });
           if (llega(q)) { hs = q; break; }
@@ -236,7 +262,7 @@ window.TABLEROS = (() => {
       for (const k of que) for (let t = 0; t < 14; t++) { const [a, b] = suelo[e2(0, suelo.length - 1)]; if (g[b][a] !== '.' || a === dx && b === dy || k !== 'mesa' && a > x + 1 && a < x + w - 2 && b > y + 1 && b < y + h2 - 2) continue; g[b][a] = 'o'; if (!unido()) { g[b][a] = '.'; continue; } cosas.push([k, a, b, a2()]); break; }
       mejor.add(py * W + px); for (const [a, b] of suelo) if (g[b][a] === '.') mejor.add(b * W + a);
     });
-    return hechos[id] = { ...d, techo, h: alturas, salones, g0: g.map(r => r.slice()), zona0: new Set(mejor), puertas, g, cosas: cosas.filter(c => c[0]), casas, zona: mejor, entrada, cols: W, filas: H };
+    return { ...d, techo, h: alturas, salones, g0: g.map(r => r.slice()), zona0: new Set(mejor), puertas, g, cosas: cosas.filter(c => c[0]), casas, zona: mejor, entrada, cols: W, filas: H };
   }
   // Lo que se rompe deja pasar. «g0» es el mapa entero, que es el que se dibuja
   const alto = (id, x, y) => plano(id)?.h?.[y]?.[x] || 0;
@@ -330,7 +356,7 @@ window.TABLEROS = (() => {
   // «ancha»: cuatro cuadros de lado en vez de dos, para lo que se sale del suyo (carros, fuentes, camas)
   const piezas = {}, pieza = (id, que, ancha) => { const k = plano(id).p.s + plano(id).p.arb + que + (ancha ? '|a' : ''); return piezas[k] ||= dibuja(id, 1, { ventana: ancha ? [-1, -1, 4, 4] : [0, 0, 2, 2], solo: que }).toDataURL(); };
   const listos = {};
-  const escala = id => ((devicePixelRatio || 1) > 1.4 && innerWidth > 700 ? 1.5 : 1.1) * (plano(id)?.p.tam ? .68 : 1); // los enormes, con menos puntos: si no, un móvil no puede con ellos
+  const escala = id => ((devicePixelRatio || 1) > 1.4 && innerWidth > 700 ? 1.5 : 1.1) * (plano(id)?.cols > 60 ? .68 : 1); // los enormes, con menos puntos: si no, un móvil no puede con ellos
   // «llano»: el suelo sin lo que el tablero en 3D levanta por su cuenta
   const ALTAS = new Set('columna estatua menhir estante barril caja mesa cama banco barra altar trono armas caldero carro tienda puesto pozo fuente roca tronco tumba cristal farol chimenea cactus valla estaca cofre huevo'.split(' '));
   function altas(id) { const p = plano(id), xs = new Set(); if (!p) return xs; /* una foto propia no tiene plano */ p.g0.forEach((r, y) => r.forEach((q, x) => { if (q === 't') xs.add(`${x},${y}`); })); for (const [k, x, y] of p.cosas) if (ALTAS.has(k)) xs.add(`${x},${y}`); return xs; }
@@ -340,7 +366,7 @@ window.TABLEROS = (() => {
   async function tejados(id) { return listos[id + '|tejados'] ||= await enUrl(await enBlob(dibuja(id, escala(id)))); }
   // Algunos pozos dan a una cueva, y siempre a la misma
   const CUEVAS = ['cueva-honda', 'mina', 'cueva-cristal', 'nido', 'cueva-hielo', 'cueva-colosal', 'cripta', 'acueducto'];
-  function tunel(id, x, y) { const al = semilla(`al fondo del pozo ${id} ${x},${y}`); al(); al(); const n = al(), xs = CUEVAS.filter(k => k !== id && Object.hasOwn(POR, k)); return n < .6 ? xs[Math.floor(al() * xs.length)] : ''; }
+  function tunel(id, x, y) { const al = semilla(`al fondo del pozo ${id} ${x},${y}`); al(); al(); const n = al(), xs = CUEVAS.filter(k => k !== id && Object.hasOwn(POR, k)); if (n >= .6) return ''; const k = xs[Math.floor(al() * xs.length)], t = tallaDe(id); return (t === 'p' || t === 'm') && enTam(k, t) || k; }
 
   // ------------------------------------------------------------ hasta dónde llega alguien andando
   // Devuelve {«x,y»: pasos}. ocupado(x, y): dónde no puede acabar ni pasar. No se cuela entre dos esquinas
@@ -373,5 +399,5 @@ window.TABLEROS = (() => {
     }
     return xs;
   }
-  return { camino, ve, LISTA: LISTA.map(([g, xs]) => [g, xs.map(([id, n]) => [id, n])]), hay: id => Object.hasOwn(POR, String(id)) || !!descifra(id), TEMAS: Object.entries(TEMAS).map(([k, x]) => [k, x[0]]), colores: k => [SUELO[TEMAS[k][1].s][0], AGUA[TEMAS[k][1].a][0]], cifra, descifra, temaDe, plano, libre, rompe, suelo: id => SUELO[plano(id)?.p.s]?.[0] || '#5a5248', dibuja, escala, altas, conTecho, tejados, tunel, pieza, alto, imagen, alcance, W, H };
+  return { camino, ve, LISTA: LISTA.map(([g, xs]) => [g, xs.map(([id, n]) => [id, n])]), hay: id => !!deLista(id) || !!descifra(id), TAMANOS: Object.entries(TAM).map(([k, x]) => [k, ...x]), enTam, tallaDe, TEMAS: Object.entries(TEMAS).map(([k, x]) => [k, x[0]]), colores: k => [SUELO[TEMAS[k][1].s][0], AGUA[TEMAS[k][1].a][0]], cifra, descifra, temaDe, plano, libre, rompe, suelo: id => SUELO[plano(id)?.p.s]?.[0] || '#5a5248', dibuja, escala, altas, conTecho, tejados, tunel, pieza, alto, imagen, alcance, W, H };
 })();

@@ -79,9 +79,12 @@ window.COMPANIA = K => {
     pc_pisos() {
       if (!TABLEROS.hay(J.s.fondo)) throw new Error('Las escaleras solo van en los mapas de la app y en los tuyos del editor.');
       const ops = TABLEROS.LISTA.flatMap(([g, xs]) => xs.filter(y => y[0] !== J.s.fondo).map(([k, t]) => [k, `${g} · ${t}`]));
-      capa(h`<p>Une este mapa con otro. Cuando alguien toque la escalera, te pregunto y pasa todo el grupo. Lo que dejéis en cada piso se queda como estaba.</p>${campo('Lleva a', elige('a', ops, ops[Math.floor(Math.random() * ops.length)]?.[0]))}<div class="fila">${boton('pc_pisos_ok', 'bajar', 'Poner una que baja', '', { d: 'baja' })}${boton('pc_pisos_ok', 'subir', 'Poner una que sube', '', { d: 'sube' })}</div>${aqui().length > 0 && h`<h3>En este mapa</h3><div class="opciones">${aqui().map(e => opcion('pc_pisos_quita', 'borrar', `${e.d === 'baja' ? 'Baja' : 'Sube'} a ${n1(e.a)}`, 'Toca para quitarla', { id: e.id }))}</div>`}`, { titulo: 'Escaleras' });
+      capa(h`<p>Une este mapa con otro. Cuando alguien toque la escalera, te pregunto y pasa todo el grupo. Lo que dejéis en cada piso se queda como estaba.</p>${campo('Lleva a', elige('a', ops, ops[Math.floor(Math.random() * ops.length)]?.[0]))}${campo('Tamaño', elige('t', TABLEROS.TAMANOS.map(([k, n, w, h1]) => [k, `${n.slice(0, -1)}, ${w} × ${h1}`]), 'g'))}<div class="fila">${boton('pc_pisos_ok', 'bajar', 'Poner una que baja', '', { d: 'baja' })}${boton('pc_pisos_ok', 'subir', 'Poner una que sube', '', { d: 'sube' })}</div>${aqui().length > 0 && h`<h3>En este mapa</h3><div class="opciones">${aqui().map(e => opcion('pc_pisos_quita', 'borrar', `${e.d === 'baja' ? 'Baja' : 'Sube'} a ${n1(e.a)}`, 'Toca para quitarla', { id: e.id }))}</div>`}`, { titulo: 'Escaleras' });
     },
-    pc_pisos_ok(d, b) { const a = lee(b.closest('.capa'), 'a'); cierraTodo(); J.modo = { que: 'escalera', a, d: d.d }; K.pinta1(); },
+    pc_pisos_ok(d, b) {
+      const e = b.closest('.capa'), a0 = lee(e, 'a'), t = lee(e, 't'), a = TABLEROS.enTam(a0, t) || a0; if (a === J.s.fondo) throw new Error('Ese es este mismo mapa. Elige otro, u otro tamaño.'); cierraTodo(); if (TABLEROS.tallaDe(a) !== t) aviso('Ese mapa no lo hay en ese tamaño. Va en el suyo.');
+      J.modo = { que: 'escalera', a, d: d.d }; K.pinta1();
+    },
     pc_pisos_quita(d) { J.s.pisos = { ...J.s.pisos, [J.s.fondo]: aqui().filter(e => e.id !== d.id) }; cierraTodo(); guarda(); },
     async pc_escalera(d) {
       const e = aqui().find(y => y.id === d.id); if (!e || J.mira) return;

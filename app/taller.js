@@ -1,7 +1,7 @@
 'use strict';
 // El taller de mapas (se dibujan con el dedo) y las aventuras listas para jugar.
 window.TALLER = K => {
-  const { J, T, D, N, nuevoId, suceso } = K, W = TABLEROS.W, H = TABLEROS.H;
+  const { J, T, D, N, nuevoId, suceso } = K; let W = TABLEROS.W, H = TABLEROS.H; // lo que mide el mapa que se está dibujando
   // ------------------------------------------------------------ dibujar un mapa
   const PINCELES = [['.', 'Suelo', '#0000'], ['#', 'Muro', '#1c1a1f'], [':', 'Camino', '#c9a86a99'], ['a', 'Agua', ''], ['t', 'Árbol', '#2f6a35'], ['P', 'Puerta', '#9a5a24'], ['C', 'Cofre', '#e0a93a'], ['T', 'Trampa', '#d8402c'], ['M', 'Mesa', '#a87444'], ['L', 'Columna', '#c8c4ba'], ['H', 'Hoguera', '#ff8a2c'], ['E', 'Estatua', '#8a96a4'], ['h', 'Loma', '#9a8a4a'], ['j', 'Cima', '#c8b46a']];
   const SIGNO = { t: '♣', P: '▥', C: '◆', T: '!', M: 'M', L: '●', H: '▲', E: '♟', h: '1', j: '2' };
@@ -10,7 +10,7 @@ window.TALLER = K => {
   const guardaPaso = () => { O.atras.push(O.g.map(r => r.join('')).join('')); if (O.atras.length > 40) O.atras.shift(); };
   const deTexto = t => Array.from({ length: H }, (_, y) => [...t.slice(y * W, (y + 1) * W)]);
   function desdeEste() { // parte del mapa en el que estáis
-    const p = TABLEROS.plano(J.s?.fondo); if (!p) return vacio1(); if (p.cols !== W || p.filas !== H) { aviso('Ese mapa es enorme y no cabe en el editor. Empiezas con uno en blanco.'); return vacio1(); }
+    const p = TABLEROS.plano(J.s?.fondo); if (!p) return vacio1(); [W, H] = [p.cols, p.filas];
     const g = p.g.map(r => r.map(c => c === '=' ? ':' : c === 'c' ? '#' : c === 'o' ? '.' : c)), DE = { cofre: 'C', tesoro: 'C', mesa: 'M', columna: 'L', hoguera: 'H', estatua: 'E' };
     for (const [q, x, y] of p.cosas) if (DE[q] && g[y]?.[x]) g[y][x] = DE[q];
     p.h.forEach((r, y) => r.forEach((v, x) => { if (v && g[y][x] === '.') g[y][x] = v > 1 ? 'j' : 'h'; }));
@@ -24,12 +24,12 @@ window.TALLER = K => {
     if (SIGNO[q]) { c.fillStyle = '#fff'; c.font = `700 ${l * .55}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(SIGNO[q], (x + .5) * l, (y + .55) * l); }
     c.strokeStyle = '#00000030'; c.lineWidth = 1; c.strokeRect(x * l + .5, y * l + .5, l, l);
   }
-  function pintaTodo() { const e = $('#taller canvas'); if (!e) return; const r = Math.min(2, devicePixelRatio || 1); e.width = W * O.l * r; e.height = H * O.l * r; e.style.width = W * O.l + 'px'; const c = e.getContext('2d'); c.scale(r, r); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) celda(c, x, y); O.c = c; }
+  function pintaTodo() { const e = $('#taller canvas'); if (!e) return; const r = Math.min(2, devicePixelRatio || 1, 5000 / (W * O.l)); e.width = W * O.l * r; e.height = H * O.l * r; e.style.width = W * O.l + 'px'; const c = e.getContext('2d'); c.scale(r, r); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) celda(c, x, y); O.c = c; }
   function pon(x, y, q = O.pincel) { if (x < 0 || y < 0 || x >= W || y >= H || O.g[y][x] === q) return; O.g[y][x] = q; celda(O.c, x, y); }
   const brocha = (x, y) => { const n = /[.#:athj]/.test(O.pincel) ? O.ancho : 1, m = Math.floor((n - 1) / 2); for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) pon(x - m + a, y - m + b); };
   function linea([x0, y0], [x1, y1]) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) brocha(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n)); }
   function abre(m) {
-    cierraTodo(); $('#taller')?.remove();
+    cierraTodo(); $('#taller')?.remove(); [W, H] = m?.mide || [TABLEROS.W, TABLEROS.H];
     Object.assign(O, { k: m?.k || '', n: m?.n || '', tema: m?.tema || 'pradera', g: m?.g || vacio1(), atras: [], pincel: '#', ancho: 1 });
     const e = document.createElement('div'); e.id = 'taller';
     e.innerHTML = h`<header><button type="button" class="redondo" data-a="tl_sale" aria-label="Salir sin guardar">${ico('atras')}</button><input name="nombre" maxlength="40" value="${O.n}" placeholder="Nombre del mapa" aria-label="Nombre del mapa">${elige('tema', TABLEROS.TEMAS, O.tema)}<button type="button" class="redondo" data-a="tl_zoom" data-n="-5" aria-label="Alejar">−</button><button type="button" class="redondo" data-a="tl_zoom" data-n="5" aria-label="Acercar">+</button></header><div class="t-lienzo"><canvas></canvas></div>
@@ -69,14 +69,14 @@ window.TALLER = K => {
         const x = fichas[base] ||= await pide('mesa_ficha', { ident: camp, nombre: base });
         for (let j = 1; j <= cuantos; j++) {
           ancho.n = K.talla({ id: 1, n, f: base, q: String(x.que || '').slice(0, 60) });
-          const q = { id: nuevoId(), t: 'n', n: cuantos > 1 ? `${n} ${j}` : n, f: base, q: String(x.que || '').slice(0, 60), k, v: 1, xy: sitio(Math.round(d * (W - 1)) + (j % 2 ? 0 : 2), Math.round(H / 2) - 1 + (j - (cuantos + 1) / 2) * 3) }, v = mas.v || 1;
+          const q = { id: nuevoId(), t: 'n', n: cuantos > 1 ? `${n} ${j}` : n, f: base, q: String(x.que || '').slice(0, 60), k, v: 1, xy: sitio(Math.round(d * (p.cols - 1)) + (j % 2 ? 0 : 2), Math.round(p.filas / 2) - 1 + (j - (cuantos + 1) / 2) * 3) }, v = mas.v || 1;
           y.pers[q.id] = { pg: x.pg * v, max: x.pg * v, ca: x.ca, vel: x.vel, at: x.ataques, ini: x.car?.find(z => z[0] === 'DES')?.[3] || 0 };
           if (mas.jefe) { q.jefe = 1; y.pers[q.id].jefe = { v, fases: true, ayuda: mas.jefe, van: 1 }; y.jefe = { id: q.id, lema: mas.lema }; }
           if (mas.tienda) y.tiendas[q.id] = N.surtido(mas.tienda);
           (mas.oculta ? y.oc : y.fs).push(q);
         }
       }
-      ancho.n = 1; for (let j = 0; j < (s.tr || 0); j++) y.tr.push({ xy: sitio(W * (.3 + j * .13), 4 + j * 5 % 14), t: (i + j * 2) % 6 });
+      ancho.n = 1; for (let j = 0; j < (s.tr || 0); j++) y.tr.push({ xy: sitio(p.cols * (.3 + j * .13), (4 + j * 5 % 14) * p.filas / 22), t: (i + j * 2) % 6 });
       await f.setDoc(M1(c, 'vivo', `escena-${av.k}${i + 1}`), { j: JSON.stringify(y) });
     }
     for (const t of av.misiones) await pide('diario_poner', { ident: camp, que: 'misiones', d: { t, est: 'a' } });
@@ -106,8 +106,9 @@ window.TALLER = K => {
       capa(h`<p>${plural(M2.xs.length, 'escena lista', 'escenas listas')}. Están en el tablero, en «Más», «Mis escenas».</p><p class="nota">Arriba, en la barra del tablero, verás si cada combate es fácil o peligroso para tu grupo.</p>`, { titulo: 'Hecho', clase: 'chica', pie: h`${boton('cerrar', '', 'Luego', 'suave')}${boton('es_empieza', 'espada', 'Abrir la primera')}` });
     },
     async es_empieza() { cierraTodo(); if (!J.abierta) { if (['juego', 'prepara'].includes(J.s?.fase)) await K.acciones().pt_vuelve(); else await K.acciones().pt_prepara(); } for (let i = 0; i < 20 && !T().escenas.mia1; i++) await new Promise(s => setTimeout(s, 150)); K.acciones().pt_escena_abre({ k: 'mia1' }); },
-    tl_nuevo() { abre(); }, tl_desde() { abre({ g: desdeEste(), tema: TABLEROS.temaDe(J.s.fondo), n: (TABLEROS.plano(J.s.fondo).n + ' (mío)').slice(0, 40) }); },
-    tl_edita(d) { const y = mapa1(d.k), g = deTexto(TABLEROS.descifra(y.id).g); for (const t of y.tr) g[t.xy[1]][t.xy[0]] = 'T'; abre({ k: d.k, n: y.n, tema: TABLEROS.descifra(y.id).tema, g }); },
+    tl_nuevo() { cierraTodo(); capa(h`<div class="opciones">${TABLEROS.TAMANOS.map(([k, n, w, h1, para]) => opcion('tl_nuevo_ok', 'campanas', `${n.slice(0, -1)}: ${w} × ${h1} cuadros`, para, { t: k }))}</div>`, { titulo: '¿De qué tamaño?', clase: 'chica' }); },
+    tl_nuevo_ok(d) { abre({ mide: TABLEROS.TAMANOS.find(y => y[0] === d.t).slice(2, 4) }); }, tl_desde() { abre({ g: desdeEste(), mide: [W, H], tema: TABLEROS.temaDe(J.s.fondo), n: (TABLEROS.plano(J.s.fondo).n + ' (mío)').slice(0, 40) }); },
+    tl_edita(d) { const y = mapa1(d.k), d1 = TABLEROS.descifra(y.id); [W, H] = d1.mide; const g = deTexto(d1.g); for (const t of y.tr) g[t.xy[1]][t.xy[0]] = 'T'; abre({ k: d.k, n: y.n, tema: d1.tema, g, mide: d1.mide }); },
     async tl_borra(d) { if (!await pregunta('¿Borrar el mapa?', mapa1(d.k).n + '.', 'Borrar', true)) return; const { f, M1 } = D(); await f.deleteDoc(M1(J.c, 'vivo', 'mapa-' + d.k)); delete T().mapas[d.k]; K.lugares(); },
     async tl_sale() { if (O.atras.length && !await pregunta('¿Salir sin guardar?', 'Se pierde lo que has dibujado.', 'Salir', true)) return; $('#taller')?.remove(); },
     tl_pincel(d) { O.pincel = d.k; marca1(); }, tl_ancho(d) { O.ancho = +d.n; marca1(); },

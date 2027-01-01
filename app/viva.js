@@ -18,7 +18,7 @@ window.VIVA = K => {
     if (vista.clave !== clave) { const xs = new Set(); for (const f of hs) for (const k of TABLEROS.ve(J.s.fondo, J.s.cols, J.s.filas, f.xy, 9, cerrada)) xs.add(k); vista = { clave, xs }; }
     return vista.xs;
   }
-  const tapada = f => hayNiebla() && !K.manda() && f.t !== 'h' && !veAhora().has(f.xy[1] * J.s.cols + f.xy[0]);
+  const tapada = f => hayNiebla() && !K.manda() && f.t !== 'h' && !K.celdasDe(f).some(([x, y]) => veAhora().has(y * J.s.cols + x));
   function apuntaVisto() { if (!hayNiebla()) return; const n = J.s.cols * J.s.filas, v = (J.s.visto?.length === n ? J.s.visto : '0'.repeat(n)).split(''); for (const k of veAhora()) v[k] = '1'; J.s.visto = v.join(''); }
   const conocido = (x, y) => !hayNiebla() || K.manda() || J.s.visto?.[y * J.s.cols + x] === '1' || veAhora().has(y * J.s.cols + x);
   function pintaNiebla2() {
@@ -77,7 +77,7 @@ window.VIVA = K => {
     let r = rivales()[0];
     if (!r) return;
     const tiros = p.at.filter(t => K.LEJOS.test(t.split(':')[0])), golpes = p.at.filter(t => !tiros.includes(t)), malherido = p.pg / p.max < .25 && Math.random() < .3, sitios = Object.keys(K.alcanza(f)).map(k => k.split(',').map(Number));
-    const a = ([x, y], q) => Math.max(Math.abs(x - q.xy[0]), Math.abs(y - q.xy[1]));
+    const a = (xy, q) => lejos({ ...f, xy }, q);
     let meta = null;
     if (malherido) { meta = sitios.sort((x, y) => a(y, r) - a(x, r))[0]; suceso('@habla *', '', `${f.n} intenta huir.`); }
     else if (golpes.length ? lejos(f, r) > 1 : lejos(f, r) < 3) { const andando = TABLEROS.alcance(J.s.fondo, J.s.cols, J.s.filas, r.xy, 60, cerrada); meta = sitios.filter(([x, y]) => golpes.length || a([x, y], r) >= 3).sort((x, y) => golpes.length ? (andando[x.join()] ?? 99) - (andando[y.join()] ?? 99) : a(y, r) - a(x, r))[0]; }
@@ -156,7 +156,7 @@ window.VIVA = K => {
     if (que === '@abre' && suya(d.i)) { const f = ficha1(d.i); if (f && !caido(f)) abre(f, d); return true; }
     return que === '@salta' || que === '@botin';
   }
-  function cambiaPuerta(k) { const c = P().puertas[k], ps = { ...J.s.puertas }; if (ps[k]) { if (todas().some(f => c.some(q => q.join() === f.xy.join()))) return; delete ps[k]; } else ps[k] = 1; J.s.puertas = ps; guarda(); }
+  function cambiaPuerta(k) { const c = P().puertas[k], ps = { ...J.s.puertas }; if (ps[k]) { if (todas().some(f => K.celdasDe(f).some(z => c.some(q => q.join() === z.join())))) return; delete ps[k]; } else ps[k] = 1; J.s.puertas = ps; guarda(); }
   function anima(que, d, ev) {
     if (que === '@salta') { const f = ficha1(d.a); if (f) { const q = K.medio(f), c = K.ELEMENTOS[d.e] || '#ffd9a0'; K.pon1('fx-bola', q, 900, { '--c': c }); K.chispas(q, c, 18); K.tiembla(true); K.banda(`¡${ev.x}!`); } return true; }
     if (que === '@botin') { if (Array.isArray(d.p)) { const q = K.medio({ xy: d.p }); K.pon1('fx-tesoro', q, 1500, {}, '<i></i>'.repeat(12)); suena('critico'); if (heroeDe(d.a)) K.banda(`${heroeDe(d.a).x.nombre} encuentra ${ev.x}`); } return true; }
@@ -184,10 +184,10 @@ window.VIVA = K => {
     // escenas preparadas: el mapa con sus personajes, para abrirlas con un toque
     pt_escenas() { const xs = Object.entries(T().escenas).sort((a, b) => `${a[1].av || ''}${a[1].n}`.localeCompare(`${b[1].av || ''}${b[1].n}`, 'es', { numeric: true })); cierraTodo(); capa(h`<p>Prepara un sitio con sus enemigos y sus trampas, guárdalo y ábrelo cuando haga falta. Los héroes aparecen en la entrada.</p>${boton('av_lista', 'campanas', 'Aventuras listas para jugar', 'suave')}<div class="con-boton">${campo('Nombre de esta', entrada('n', P()?.n || 'Mi escena', 'maxlength="60"'))}${boton('pt_escena_guarda', 'ok', 'Guardar esta escena')}</div>${xs.length > 0 && h`<h3>Guardadas</h3><div class="j-mapas">${xs.map(([k, y]) => h`<div class="j-escena"><button type="button" data-a="pt_escena_abre" data-k="${k}"><span data-mapa2="${y.fondo}"></span><b>${y.n}</b><small>${y.av && `${y.av}. `}${plural(y.fs.length + y.oc.length, 'personaje', 'personajes')}</small></button>${boton('pt_escena_borra', 'borrar', 'Borrar', 'suave chico', { k })}</div>`)}</div>`}`, { titulo: 'Mis escenas', clase: 'alta j-ancha' }); $$('[data-mapa2]').forEach((s, i) => { if (TABLEROS.hay(s.dataset.mapa2)) setTimeout(() => s.isConnected && s.append(TABLEROS.dibuja(s.dataset.mapa2, .16)), 30 + i * 40); }); },
     async pt_escena_guarda(d, b) { const n = lee(b.closest('.capa'), 'n').trim() || 'Mi escena', s = J.s, fs = s.fs.filter(f => f.t !== 'h'), k = nuevoId(), { f, M1 } = D(); if (Object.keys(T().escenas).length >= 30) throw new Error('Ya hay 30 escenas. Borra alguna antes.'); const y = { n, fondo: s.fondo, cols: s.cols, filas: s.filas, niebla: !!s.niebla, fs, oc: J.m.ocultas, pers: Object.fromEntries([...fs, ...J.m.ocultas].map(q => [q.id, J.m.pers[q.id]])), tr: J.m.trampas || [] }; await f.setDoc(M1(J.c, 'vivo', 'escena-' + k), { j: JSON.stringify(y) }); T().escenas[k] = y; cierraTodo(); aviso(`Escena guardada: ${n}.`); },
-    pt_escena_abre(d) { const y = JSON.parse(JSON.stringify(T().escenas[d.k])), s = J.s, hs = K.dejaSitio(), van = new Set(hs.map(f => f.id)); Object.assign(s, { fondo: y.fondo, cols: y.cols, filas: y.filas, niebla: y.niebla, visto: '', puertas: {}, abiertos: {}, saltadas: [], turno: null, dial: null, fs: y.fs.filter(f => !van.has(f.id)) }); J.m.ocultas = y.oc; J.m.pers = { ...J.m.pers, ...Object.fromEntries(Object.entries(y.pers).filter(([id]) => !van.has(id))) }; J.m.trampas = y.tr; s.tiendas = { ...s.tiendas, ...y.tiendas }; for (const f of hs) { f.xy = [-9, -9]; s.fs.push(f); f.xy = K.hueco(...K.llegada()); } J.elegida = hs[0]?.id || ''; J.modo = null; cierraTodo(); guarda(); K.guion(d.k); },
+    pt_escena_abre(d) { const y = JSON.parse(JSON.stringify(T().escenas[d.k])), s = J.s, hs = K.dejaSitio(), van = new Set(hs.map(f => f.id)); Object.assign(s, { fondo: y.fondo, cols: y.cols, filas: y.filas, niebla: y.niebla, visto: '', puertas: {}, abiertos: {}, saltadas: [], cosas: {}, turno: null, dial: null, fs: y.fs.filter(f => !van.has(f.id)) }); J.m.ocultas = y.oc; J.m.pers = { ...J.m.pers, ...Object.fromEntries(Object.entries(y.pers).filter(([id]) => !van.has(id))) }; J.m.trampas = y.tr; s.tiendas = { ...s.tiendas, ...y.tiendas }; for (const f of hs) { f.xy = [-9, -9]; s.fs.push(f); f.xy = K.hueco(...K.llegada()); } J.elegida = hs[0]?.id || ''; J.modo = null; cierraTodo(); guarda(); K.guion(d.k); },
     async pt_escena_borra(d) { if (!await pregunta('¿Borrar la escena?', T().escenas[d.k].n + '.', 'Borrar', true)) return; const { f, M1 } = D(); await f.deleteDoc(M1(J.c, 'vivo', 'escena-' + d.k)); delete T().escenas[d.k]; A.pt_escenas(); },
   };
   function cambiaMisiones(ms) { const antes = { ...J.s }; J.s.misiones = ms.slice(-20); cierraTodo(); llega(antes, J.s); guarda(); }
   async function traeMisiones() { const c = campana(D().mesa(J.c)?.camp); if (!c || J.s.misiones) return; const d = await pide('diario', { ident: c.id }); J.s.misiones = d.misiones.filter(m => m.est === 'a').slice(-12).map(m => ({ id: nuevoId(), t: m.t, e: 'a', o: m.id })); }
-  return { A, cerrada, tapada, conocido, apuntaVisto, quieto, dados20, tiene, pone, empiezaTurno, insignias, HECHIZO, ESTADO, pisa, cuenta, pinta, llega, versus, cartel, resumen, haceResumen, alDiario, cumple, anima, traeMisiones, hayNiebla };
+  return { daBotin, A, cerrada, tapada, conocido, apuntaVisto, quieto, dados20, tiene, pone, empiezaTurno, insignias, HECHIZO, ESTADO, pisa, cuenta, pinta, llega, versus, cartel, resumen, haceResumen, alDiario, cumple, anima, traeMisiones, hayNiebla };
 };

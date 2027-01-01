@@ -62,11 +62,12 @@ window.TALLER = K => {
   async function monta(c, camp, av) { // deja sus escenas en la partida y sus misiones en el diario
     const { f, M1 } = D(), fichas = {};
     for (const [i, s] of av.escenas.entries()) {
-      const p = TABLEROS.plano(s.m), zona = [...p.zona].map(q => [q % W, Math.floor(q / W)]), usa = new Set([p.entrada.join()]), y = { n: `${i + 1}. ${s.n}`, fondo: s.m, cols: W, filas: H, niebla: !!s.niebla, fs: [], oc: [], pers: {}, tr: [], tiendas: {}, lee: s.lee, guia: s.guia, av: av.n };
-      const sitio = (x, y1) => { const q = zona.filter(z => !usa.has(z.join())).sort((a, b) => Math.hypot(a[0] - x, a[1] - y1) - Math.hypot(b[0] - x, b[1] - y1))[0]; usa.add(q.join()); return q; };
+      const p = TABLEROS.plano(s.m), zona = [...p.zona].map(q => [q % W, Math.floor(q / W)]), usa = new Set([p.entrada.join()]), ancho = { n: 1 }, y = { n: `${i + 1}. ${s.n}`, fondo: s.m, cols: W, filas: H, niebla: !!s.niebla, fs: [], oc: [], pers: {}, tr: [], tiendas: {}, lee: s.lee, guia: s.guia, av: av.n };
+      const sitio = (x, y1) => { const suyos = z => Array.from({ length: ancho.n ** 2 }, (_, i) => [z[0] + i % ancho.n, z[1] + Math.floor(i / ancho.n)]), cabe = z => suyos(z).every(([a, b]) => p.zona.has(b * W + a) && !usa.has(`${a},${b}`)); let q; for (; !q; ancho.n--) { q = zona.filter(cabe).sort((a, b) => Math.hypot(a[0] - x, a[1] - y1) - Math.hypot(b[0] - x, b[1] - y1))[0]; if (q) break; } suyos(q).forEach(z => usa.add(z.join())); return q; }; // las criaturas grandes necesitan más sitio
       for (const [n, base, k, cuantos, d, mas = {}] of s.g) {
         const x = fichas[base] ||= await pide('mesa_ficha', { ident: camp, nombre: base });
         for (let j = 1; j <= cuantos; j++) {
+          ancho.n = K.talla({ id: 1, n, f: base, q: String(x.que || '').slice(0, 60) });
           const q = { id: nuevoId(), t: 'n', n: cuantos > 1 ? `${n} ${j}` : n, f: base, q: String(x.que || '').slice(0, 60), k, v: 1, xy: sitio(Math.round(d * (W - 1)) + (j % 2 ? 0 : 2), Math.round(H / 2) - 1 + (j - (cuantos + 1) / 2) * 3) }, v = mas.v || 1;
           y.pers[q.id] = { pg: x.pg * v, max: x.pg * v, ca: x.ca, vel: x.vel, at: x.ataques, ini: x.car?.find(z => z[0] === 'DES')?.[3] || 0 };
           if (mas.jefe) { q.jefe = 1; y.pers[q.id].jefe = { v, fases: true, ayuda: mas.jefe, van: 1 }; y.jefe = { id: q.id, lema: mas.lema }; }
@@ -74,12 +75,36 @@ window.TALLER = K => {
           (mas.oculta ? y.oc : y.fs).push(q);
         }
       }
-      for (let j = 0; j < (s.tr || 0); j++) y.tr.push({ xy: sitio(W * (.3 + j * .13), 4 + j * 5 % 14), t: (i + j * 2) % 6 });
+      ancho.n = 1; for (let j = 0; j < (s.tr || 0); j++) y.tr.push({ xy: sitio(W * (.3 + j * .13), 4 + j * 5 % 14), t: (i + j * 2) % 6 });
       await f.setDoc(M1(c, 'vivo', `escena-${av.k}${i + 1}`), { j: JSON.stringify(y) });
     }
     for (const t of av.misiones) await pide('diario_poner', { ident: camp, que: 'misiones', d: { t, est: 'a' } });
   }
+  // ------------------------------------------------------------ las escenas de una campaña propia
+  const M2 = { c: null, fichas: [], xs: [] };
+  async function propone() {
+    const x = D().mesa(T().ver), ca = x && campana(x.camp); if (!ca) throw new Error('Esta partida no tiene una campaña en este aparato.');
+    M2.c = await pide('campana', { ident: ca.id }); M2.fichas = await pide('mesa_fichas', { ident: ca.id }); M2.xs = MONTADOR.propone(M2.c, M2.fichas, T().heroes.length);
+  }
+  const apunta2 = e => { const lim = t => t.trim(); M2.xs = M2.xs.map((y, i) => ({ ...y, n: lim(lee(e, 'n' + i)) || y.n, m: lee(e, 'm' + i), lee: lim(lee(e, 'l' + i)).slice(0, 190), g: MONTADOR.cambia(y, lee(e, 'e' + i), M2.fichas, +M2.c.nivel || 1) })); };
+  function ventana() {
+    const ops = TABLEROS.LISTA.flatMap(([g, xs]) => xs.map(([k, t]) => [k, `${g} · ${t}`]));
+    const e = capa(h`<p>Lo he sacado de los lugares, la gente y los enemigos de «${M2.c.nombre}». Cambia lo que quieras: al guardarlo, cada escena lleva su mapa, sus fichas y su combate.</p>${M2.xs.map((y, i) => h`<section class="panel es-una"><div class="es-mapa"><span data-mapa="${y.m}"></span></div><div>${campo(`Escena ${i + 1}`, entrada('n' + i, y.n, 'maxlength="50"'))}${campo('Mapa', elige('m' + i, ops, y.m))}${campo('Enemigos', entrada('e' + i, MONTADOR.aTexto(y.g), 'maxlength="200" placeholder="Goblin x3, Ogro"'), y.g.some(g => g[2] !== 'enemigo') ? `También están: ${y.g.filter(g => g[2] !== 'enemigo').map(g => g[0]).join(', ')}.` : 'Separados por comas.')}${campo('Lo que lees en voz alta', area('l' + i, y.lee, 3))}<div class="fila">${M2.xs.length > 1 && boton('es_quita', 'borrar', 'Quitar esta', 'suave chico', { i })}</div></div></section>`)}${M2.xs.length < 8 && boton('es_otra', 'crear', 'Añadir una escena', 'suave')}`, { titulo: 'Mapas y combates de tu campaña', clase: 'alta j-ancha', pie: h`${boton('es_rehace', 'azar', 'Otra propuesta', 'suave')}${boton('es_guarda', 'ok', 'Guardar las escenas')}` });
+    K.minis(); e.addEventListener('change', ev => { if (/^m\d/.test(ev.target.name)) { const s = $('[data-mapa]', ev.target.closest('.es-una')); const n = document.createElement('span'); n.dataset.mapa = ev.target.value; s.replaceWith(n); K.minis(); } });
+  }
   const A = {
+    async es_abre() { cierraTodo(); await propone(); ventana(); },
+    async es_rehace() { cierraTodo(); await propone(); ventana(); },
+    es_quita(d, b) { apunta2(b.closest('.capa')); M2.xs.splice(+d.i, 1); cierraTodo(); ventana(); },
+    es_otra(d, b) { apunta2(b.closest('.capa')); const y = MONTADOR.propone({ ...M2.c, lugares: ['A', 'B', 'C', 'D'] }, M2.fichas, T().heroes.length)[1]; M2.xs.splice(M2.xs.length - 1, 0, { ...y, n: 'Otra escena' }); cierraTodo(); ventana(); },
+    async es_guarda(d, b) {
+      const e = b.closest('.capa'), c = T().ver, viejas = Object.keys(T().escenas).filter(k => /^mia\d+$/.test(k)); apunta2(e);
+      if (viejas.length && !await pregunta('¿Cambiar las de antes?', `Ya hay ${plural(viejas.length, 'escena', 'escenas')} de tu campaña. Estas las sustituyen. Las que hayas guardado tú no se tocan.`, 'Cambiarlas')) return;
+      b.disabled = true; const { f, M1 } = D(); for (const k of viejas) await f.deleteDoc(M1(c, 'vivo', 'escena-' + k));
+      await monta(c, M2.c.id, { k: 'mia', n: M2.c.nombre, escenas: M2.xs, misiones: [] }); cierraTodo();
+      capa(h`<p>${plural(M2.xs.length, 'escena lista', 'escenas listas')}. Están en el tablero, en «Más», «Mis escenas».</p><p class="nota">Arriba, en la barra del tablero, verás si cada combate es fácil o peligroso para tu grupo.</p>`, { titulo: 'Hecho', clase: 'chica', pie: h`${boton('cerrar', '', 'Luego', 'suave')}${boton('es_empieza', 'espada', 'Abrir la primera')}` });
+    },
+    async es_empieza() { cierraTodo(); if (!J.abierta) { if (['juego', 'prepara'].includes(J.s?.fase)) await K.acciones().pt_vuelve(); else await K.acciones().pt_prepara(); } for (let i = 0; i < 20 && !T().escenas.mia1; i++) await new Promise(s => setTimeout(s, 150)); K.acciones().pt_escena_abre({ k: 'mia1' }); },
     tl_nuevo() { abre(); }, tl_desde() { abre({ g: desdeEste(), tema: TABLEROS.temaDe(J.s.fondo), n: (TABLEROS.plano(J.s.fondo).n + ' (mío)').slice(0, 40) }); },
     tl_edita(d) { const y = mapa1(d.k), g = deTexto(TABLEROS.descifra(y.id).g); for (const t of y.tr) g[t.xy[1]][t.xy[0]] = 'T'; abre({ k: d.k, n: y.n, tema: TABLEROS.descifra(y.id).tema, g }); },
     async tl_borra(d) { if (!await pregunta('¿Borrar el mapa?', mapa1(d.k).n + '.', 'Borrar', true)) return; const { f, M1 } = D(); await f.deleteDoc(M1(J.c, 'vivo', 'mapa-' + d.k)); delete T().mapas[d.k]; K.lugares(); },

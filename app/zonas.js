@@ -17,7 +17,7 @@ window.ZONAS = K => {
     }
     return xs;
   }
-  function pilla(z, de, p) { const xs = new Set(celdas(z, de, p).map(c => c.join())); if (z[0] === 'cubo') xs.delete(de.join()); /* la onda sale de quien la lanza y no le da */ return todas().filter(f => visible(f) && !caido(f) && xs.has(f.xy.join())); }
+  function pilla(z, de, p) { const xs = new Set(celdas(z, de, p).map(c => c.join())); if (z[0] === 'cubo') xs.delete(de.join()); /* la onda sale de quien la lanza y no le da */ return todas().filter(f => visible(f) && !caido(f) && K.celdasDe(f).some(c => xs.has(c.join()))); }
   const quien = m => ficha1(m.id)?.xy || [0, 0];
   const previa = m => m.p ? celdas(m.z, quien(m), m.p) : [];
   function dice(m) {

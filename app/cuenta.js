@@ -1,11 +1,11 @@
 'use strict';
 // Solo va en la web pública: la puerta de entrada, las cuentas (Firebase) y la nube de cada persona.
-// Quien entra por primera vez queda «en espera» hasta que quien lleva la web le deja pasar. Lo que manda de verdad son
+// Entra cualquiera. Quien lleva la web decide quién ve además lo de los libros («dentro») y a quién echa («fuera»). Mandan
 // las reglas de reglas.firestore: esta pantalla solo las enseña.
 window.CUENTA = (() => {
   const VER = '13.5.1', DE = n => import(`https://www.gstatic.com/firebasejs/${VER}/firebase-${n}.js`);
   const MOVIL = !!window.Movil; // en la APK la cuenta es opcional: se abre sin ella y se entra desde Ajustes, con correo y contraseña
-  const C = { web: !MOVIL, bd: null, col: null, yo: null, jefe: false }, RAIZ = MOVIL ? 'https://zzsun06.github.io/forjados/' : '../';
+  const C = { web: !MOVIL, bd: null, col: null, yo: null, jefe: false, libros: false }, RAIZ = MOVIL ? 'https://zzsun06.github.io/forjados/' : '../';
   let au, fs, auth, db, pasa, oye, instala, modo = 'entrar';
   C.esperan = []; C.fallos = [];
   const visto = []; // los últimos errores, por si alguien pulsa «Algo falla»
@@ -45,7 +45,7 @@ window.CUENTA = (() => {
   const val = n => puerta.querySelector(`[name=${n}]`)?.value.trim() || '';
   function pideEntrar() {
     const nueva = modo === 'nueva';
-    marco(`<h1>${nueva ? 'Crear tu cuenta' : 'Entrar'}</h1><p>De momento solo entra la gente invitada. Si es tu primera vez, espera a que te dejen pasar. En este aparato solo tendrás que entrar una vez.</p>${MOVIL ? '<p>Es la misma cuenta que en la web. Si allí entras con Google, escribe tu correo y pulsa «He olvidado la contraseña» para ponerte una.</p>' : ''}
+    marco(`<h1>${nueva ? 'Crear tu cuenta' : 'Entrar'}</h1><p>${nueva ? 'Es gratis y sin anuncios. Con tu cuenta tienes tus héroes en todos tus aparatos y juegas con tus amigos.' : '¿Primera vez? Entra con Google o crea una cuenta: es gratis.'} En este aparato solo tendrás que entrar una vez.</p>${MOVIL ? '<p>Es la misma cuenta que en la web. Si allí entras con Google, escribe tu correo y pulsa «He olvidado la contraseña» para ponerte una.</p>' : ''}
       ${window.CON_GOOGLE && !MOVIL ? '<button type="button" class="google">Seguir con Google</button><p class="o">o con tu correo</p>' : ''}
       <form>${nueva ? '<label>Tu nombre<input name="nombre" maxlength="40" autocomplete="nickname" required></label>' : ''}<label>Correo<input name="correo" type="email" maxlength="200" autocomplete="email" required></label>
       <label>Contraseña<input name="clave" type="password" minlength="8" autocomplete="${nueva ? 'new-password' : 'current-password'}" required></label><button type="submit" class="si">${nueva ? 'Crear la cuenta' : 'Entrar'}</button></form>
@@ -72,38 +72,41 @@ window.CUENTA = (() => {
     alPulsar('.otra', async () => { await au.sendEmailVerification(u); dice('Mandado.', true); });
     alPulsar('.salir', () => au.signOut(auth));
   }
-  function espera(u, estado) {
-    marco(estado === 'fuera' ? `<h1>Sin acceso</h1><p>La cuenta <b>${limpio(u.email)}</b> no puede entrar. Si crees que es un error, habla con quien te invitó.</p><div class="otros"><button type="button" class="salir">Usar otra cuenta</button></div>`
-      : `<h1>Ya casi estás</h1><p>Has pedido entrar con <b>${limpio(u.email)}</b>. Avisa a quien te invitó para que te deje pasar. En cuanto lo haga, esta página se abre sola.</p><div class="otros"><button type="button" class="salir">Usar otra cuenta</button><button type="button" class="quita">Borrar mi petición</button></div>`);
-    alPulsar('.quita', async () => { oye?.(); oye = null; await fs.deleteDoc(fs.doc(db, 'gente', u.uid)); try { await au.deleteUser(u); } catch { await au.signOut(auth); } });
+  function sinAcceso(u) {
+    marco(`<h1>Sin acceso</h1><p>La cuenta <b>${limpio(u.email)}</b> no puede entrar. Si crees que es un error, habla con quien lleva la web.</p><div class="otros"><button type="button" class="salir">Usar otra cuenta</button></div>`);
     alPulsar('.salir', () => au.signOut(auth));
   }
 
   // ------------------------------------------------------------ quién es y si puede pasar
-  const recuerdo = 'forjados-dentro';
+  const recuerdo = 'forjados-dentro', conLibros = 'forjados-libros';
   async function comprueba(u) {
     oye?.(); oye = null;
     if (C.yo) { if (u?.uid !== C.yo.uid) location.reload(); return; } // se ha cambiado de cuenta con la app abierta
     if (!u) return pideEntrar();
     if (!u.emailVerified) return pideCorreo(u);
-    if (!navigator.onLine && localStorage[recuerdo] === u.uid) return entra(u); // sin internet, directamente a lo de este aparato
+    if (!navigator.onLine && localStorage[recuerdo] === u.uid) return entra(u, localStorage[conLibros] === u.uid); // sin internet, directamente a lo de este aparato
     const ficha = fs.doc(db, 'gente', u.uid);
     try {
       C.jefe = (await fs.getDoc(fs.doc(db, 'jefes', u.uid))).exists();
-      if (C.jefe) return entra(u);
+      if (C.jefe) return entra(u, true);
       if (!(await fs.getDoc(ficha)).exists()) await fs.setDoc(ficha, { nombre: (u.displayName || '').slice(0, 40), correo: u.email, estado: 'espera', cuando: fs.serverTimestamp() });
     } catch (e) {
-      if (e.code === 'unavailable' && localStorage[recuerdo] === u.uid) return entra(u); // sin conexión se sigue con lo que hay en este aparato
+      if (e.code === 'unavailable' && localStorage[recuerdo] === u.uid) return entra(u, localStorage[conLibros] === u.uid); // sin conexión se sigue con lo que hay en este aparato
       throw e;
     }
     oye = fs.onSnapshot(ficha, s => {
       const estado = s.data()?.estado;
-      if (estado === 'dentro') { oye?.(); oye = null; entra(u); } else espera(u, estado);
+      if (!estado) return; // se acaba de borrar la cuenta
+      if (estado === 'fuera') { if (C.yo) { delete localStorage[recuerdo]; location.reload(); } else sinAcceso(u); return; }
+      if (!C.yo) return entra(u, estado === 'dentro');
+      if (estado === 'dentro' && !C.libros) { C.libros = true; localStorage[conLibros] = u.uid; bajaLibros().then(() => aviso('Ya tienes el contenido de los libros.', false, { a: 'cuenta_recarga', t: 'Abrirlo' })).catch(e => console.error(e)); }
+      else if (estado !== 'dentro' && C.libros) { C.libros = false; delete localStorage[conLibros]; local.quita('libros'); }
     }, e => dice(enClaro(e)));
   }
-  function entra(u) {
+  function entra(u, libros) {
     if (C.yo) return;
     localStorage[recuerdo] = u.uid;
+    C.libros = !!libros; if (libros) localStorage[conLibros] = u.uid; else delete localStorage[conLibros];
     C.yo = u;
     if (!MOVIL) C.bd = 'forjados-' + u.uid; // cada cuenta, su sitio en este aparato
     const mios = fs.collection(db, 'datos', u.uid, 'docs');
@@ -121,11 +124,15 @@ window.CUENTA = (() => {
 
   // Lo que no va en los ficheros de la web, que los puede bajar cualquiera: los resúmenes de los libros y los héroes de ejemplo.
   // Se pide una vez con la cuenta ya aprobada, se guarda en el aparato y después se renueva por detrás para la próxima vez
+  // Las cuentas sin aprobar no lo piden. En la APK que se reparte (LIBRE) se baja al entrar en la cuenta y sale la próxima vez que se abre
+  const bajaLibros = async () => { const j = (await fs.getDoc(fs.doc(db, 'contenido', 'libros'))).data()?.j; if (j) await local.pon('libros', j); return j; };
   C.trae = async ficheros => {
-    if (MOVIL) return;
-    const baja = async () => { const j = (await fs.getDoc(fs.doc(db, 'contenido', 'libros'))).data()?.j; if (j) await local.pon('libros', j); return j; };
+    if (MOVIL && !window.LIBRE) return;
+    const baja = bajaLibros;
     let j = await local.lee('libros');
-    if (j) baja().catch(e => console.warn(e));
+    if (!MOVIL && !C.libros) { if (j) await local.quita('libros'); return; }
+    if (MOVIL) { if (!j || !localStorage[conLibros]) return; }
+    else if (j) baja().catch(e => console.warn(e));
     else j = await Promise.race([baja().catch(e => console.warn(e)), new Promise(s => setTimeout(s, 12000))]);
     if (!j) return;
     C.extra = JSON.parse(j);
@@ -140,22 +147,23 @@ window.CUENTA = (() => {
       await G.apunta();
     }
     G.conecta(); window.MESAS?.empieza();
+    if (window.LIBRE && C.libros) { const habia = !!C.extra; bajaLibros().then(j => { if (j && !habia) aviso('Ya tienes el contenido de los libros.', false, { a: 'cuenta_recarga', t: 'Abrirlo' }); }).catch(e => console.warn(e)); }
     if (!$('.capa')) await pinta(true);
   }
-  function vigila1() { // a quien lleva la web se le avisa de quién espera y de los fallos que mandan
+  function vigila1() { // a quien lleva la web se le avisa de las cuentas nuevas y de los fallos que mandan
     const repinta = () => { if (S.r && ['inicio', 'ajustes'].includes(S.ruta?.[0]) && !$('.capa')) pinta(true); };
     let primera = true;
-    fs.onSnapshot(fs.query(fs.collection(db, 'gente'), fs.where('estado', '==', 'espera')), s => {
+    fs.onSnapshot(fs.query(fs.collection(db, 'gente'), fs.where('estado', '==', 'espera'), fs.limit(200)), s => {
       const antes = new Set(C.esperan.map(x => x.id));
       C.esperan = s.docs.map(d => ({ ...d.data(), id: d.id }));
       const nuevos = C.esperan.filter(x => !antes.has(x.id));
-      if (!primera && nuevos.length) aviso(`${nuevos.map(x => x.nombre || x.correo).join(', ')} quiere entrar.`, false, { a: 'cuenta_gente', t: 'Ver' });
+      if (!primera && nuevos.length) aviso(`${nuevos.map(x => x.nombre || x.correo).join(', ')} ha creado una cuenta.`, false, { a: 'cuenta_gente', t: 'Ver' });
       primera = false;
       repinta();
     }, e => console.error(e));
     fs.onSnapshot(fs.query(fs.collection(db, 'fallos'), fs.orderBy('cuando', 'desc'), fs.limit(50)), s => { C.fallos = s.docs.map(d => ({ ...d.data(), id: d.id })); repinta(); }, e => console.error(e));
   }
-  C.avisos = () => C.esperan.length > 0 && h`<div class="reclamo"><p><b>${plural(C.esperan.length, 'persona quiere', 'personas quieren')} entrar:</b> ${C.esperan.map(x => x.nombre || x.correo).join(', ')}.</p>${boton('cuenta_gente', 'heroes', 'Ver')}</div>`;
+  C.avisos = () => '';
   const PP = (...x) => fs.collection(db, 'datos', C.yo.uid, 'papelera', ...x);
   C.papelera = {
     mete: ({ id, ...x }) => fs.setDoc(fs.doc(PP(), id), x),
@@ -164,11 +172,11 @@ window.CUENTA = (() => {
   };
 
   // ------------------------------------------------------------ el trozo de Ajustes
-  C.panel = () => !C.yo ? h`<section class="panel"><h2>Tu cuenta</h2><p>Entra para tener tus héroes también en la web y jugar con tus amigos. Lo que ya tienes en este móvil se sube y no se pierde.</p>${boton('cuenta_entra', 'ok', 'Entrar en mi cuenta')}</section>` : h`<section class="panel"><h2>Tu cuenta</h2><p>${C.yo.displayName ? C.yo.displayName + ' · ' : ''}${C.yo.email}</p><div class="fila">${instala && boton('cuenta_instala', 'llevar', 'Instalar en este aparato')}${boton('cuenta_fallo', 'ayuda', 'Algo falla', 'suave')}${boton('cuenta_salir', '', 'Salir', 'suave')}${boton('cuenta_borrar', 'borrar', 'Borrar mi cuenta', 'suave')}</div><p class="nota"><a href="${RAIZ}privacidad.html">Qué guardamos de ti</a></p></section>${C.jefe && h`<section class="panel"><h2>Quién puede entrar</h2><p>Aquí sale quien crea una cuenta. Nadie entra hasta que tú lo dejas pasar.</p><div class="fila">${boton('cuenta_gente', 'heroes', C.esperan.length ? `Ver la gente (${C.esperan.length} esperando)` : 'Ver la gente')}${boton('cuenta_fallos', 'ayuda', `Fallos que han mandado (${C.fallos.length})`, 'suave')}</div></section>`}`;
-  const fila = x => h`<div class="fila entre persona"><span><b>${x.nombre || 'Sin nombre'}</b><br><small>${x.correo}</small></span>${x.estado === 'dentro' ? boton('cuenta_deja', '', 'Quitar el acceso', 'suave chico', { u: x.id, estado: 'fuera' }) : boton('cuenta_deja', 'ok', 'Dejar entrar', 'chico', { u: x.id, estado: 'dentro' })}</div>`;
+  C.panel = () => !C.yo ? h`<section class="panel"><h2>Tu cuenta</h2><p>Entra para tener tus héroes también en la web y jugar con tus amigos. Lo que ya tienes en este móvil se sube y no se pierde.</p>${boton('cuenta_entra', 'ok', 'Entrar en mi cuenta')}</section>` : h`<section class="panel"><h2>Tu cuenta</h2><p>${C.yo.displayName ? C.yo.displayName + ' · ' : ''}${C.yo.email}</p><div class="fila">${instala && boton('cuenta_instala', 'llevar', 'Instalar en este aparato')}${boton('cuenta_fallo', 'ayuda', 'Algo falla', 'suave')}${boton('cuenta_salir', '', 'Salir', 'suave')}${boton('cuenta_borrar', 'borrar', 'Borrar mi cuenta', 'suave')}</div><p class="nota"><a href="${RAIZ}privacidad.html">Qué guardamos de ti</a></p></section>${C.jefe && h`<section class="panel"><h2>Las cuentas</h2><p>Entra quien quiera. Tú decides quién ve además el contenido de los libros de pago, y puedes echar a alguien.</p><div class="fila">${boton('cuenta_gente', 'heroes', C.esperan.length ? `Ver la gente (${C.esperan.length} esperando)` : 'Ver la gente')}${boton('cuenta_fallos', 'ayuda', `Fallos que han mandado (${C.fallos.length})`, 'suave')}</div></section>`}`;
+  const fila = x => h`<div class="fila entre persona"><span><b>${x.nombre || 'Sin nombre'}</b><br><small>${x.correo}</small></span><span class="fila">${x.estado === 'fuera' ? boton('cuenta_deja', 'ok', 'Dejar volver', 'chico', { u: x.id, estado: 'espera' }) : h`${x.estado === 'dentro' ? boton('cuenta_deja', '', 'Quitarle los libros', 'suave chico', { u: x.id, estado: 'espera' }) : boton('cuenta_deja', 'ok', 'Darle los libros', 'chico', { u: x.id, estado: 'dentro' })}${boton('cuenta_deja', '', 'Echar', 'suave chico', { u: x.id, estado: 'fuera' })}`}</span></div>`;
   async function lista() {
-    const xs = (await fs.getDocs(fs.collection(db, 'gente'))).docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (a.cuando?.seconds || 0) - (b.cuando?.seconds || 0));
-    return h`${[['Esperando', 'espera'], ['Dentro', 'dentro'], ['Sin acceso', 'fuera']].map(([t, k]) => { const ys = xs.filter(x => x.estado === k); return ys.length > 0 && h`<h3>${t}</h3>${ys.map(fila)}`; })}${!xs.length && h`<p>Todavía no ha pedido entrar nadie. Pásales la dirección de la web.</p>`}`;
+    const xs = (await fs.getDocs(fs.query(fs.collection(db, 'gente'), fs.orderBy('cuando', 'desc'), fs.limit(300)))).docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (b.cuando?.seconds || 0) - (a.cuando?.seconds || 0));
+    return h`${[['Con cuenta', 'espera'], ['Con los libros', 'dentro'], ['Fuera', 'fuera']].map(([t, k]) => { const ys = xs.filter(x => x.estado === k); return ys.length > 0 && h`<h3>${t}</h3>${ys.map(fila)}`; })}${!xs.length && h`<p>Todavía no hay nadie más. Pásales la dirección de la web.</p>`}`;
   }
   async function otraVez() { // Google y Firebase piden confirmar quién eres antes de borrar una cuenta
     if (C.yo.providerData.some(p => p.providerId === 'google.com')) return au.reauthenticateWithPopup(C.yo, new au.GoogleAuthProvider());
@@ -194,8 +202,8 @@ window.CUENTA = (() => {
     }),
     cuenta_fallos() { capa(C.fallos.length ? h`${C.fallos.map(x => h`<div class="persona"><b>${x.quien}</b> <small>${x.cuando?.toDate?.().toLocaleString('es') || ''} · ${x.donde}</small><p>${x.texto}</p>${x.errores && h`<details><summary>Detalles</summary><pre>${x.errores}\n${x.aparato}</pre></details>`}${boton('cuenta_fallo_quita', 'ok', 'Arreglado', 'suave chico', { id: x.id })}</div>`)}` : h`<p>Nadie ha mandado ninguno.</p>`, { titulo: 'Fallos', clase: 'alta' }); },
     cuenta_fallo_quita: enEspanol(async (d, b) => { await fs.deleteDoc(fs.doc(db, 'fallos', d.id)); b.closest('.persona').remove(); }),
-    cuenta_gente: enEspanol(async () => { const x = await lista(); capa(x, { titulo: 'Quién puede entrar', clase: 'alta gente' }); }),
-    cuenta_deja: enEspanol(async (d, b) => { await fs.updateDoc(fs.doc(db, 'gente', d.u), { estado: d.estado }); b.closest('.cuerpo').innerHTML = (await lista()).t; aviso(d.estado === 'dentro' ? 'Ya puede entrar.' : 'Ya no puede entrar.'); }),
+    cuenta_gente: enEspanol(async () => { const x = await lista(); capa(x, { titulo: 'Las cuentas', clase: 'alta gente' }); }),
+    cuenta_deja: enEspanol(async (d, b) => { await fs.updateDoc(fs.doc(db, 'gente', d.u), { estado: d.estado }); b.closest('.cuerpo').innerHTML = (await lista()).t; aviso({ dentro: 'Ya ve el contenido de los libros.', espera: 'Entra, sin el contenido de los libros.', fuera: 'Ya no puede entrar.' }[d.estado]); }),
     cuenta_salir: enEspanol(async () => {
       const falta = G.pend.size + G.quitados.size, mapas = !MOVIL && ((await local.con('x', 'readonly', t => t.getAllKeys())) || []).some(k => /^(mapa|mundo)-/.test(k)) ? ' Los mapas con tu propia imagen solo están en este aparato: esas imágenes se pierden.' : '';
       if (!await pregunta('¿Salir de tu cuenta?', MOVIL ? 'Tus héroes se quedan en este móvil y en tu cuenta, pero dejan de ponerse al día.' : falta ? 'Hay cambios que todavía no han subido. Si sales ahora, se pierden. Espera a tener conexión.' : 'Tus héroes siguen en tu cuenta. De este aparato se borran.' + mapas, falta && !MOVIL ? 'Salir y perderlos' : 'Salir', falta > 0 && !MOVIL)) return;

@@ -42,15 +42,16 @@ function pintaDado(g, p, m) {
   g.innerHTML = p.caras.map((f, i) => {
     const q = gira(m, f.q);
     if (q[2] < .02) return '';
-    const k = Math.round(120 + 130 * Math.max(0, punto(q, LUZ))), ptos = f.ps.map(x => { const y = gira(m, x); return `${(y[0] * 50).toFixed(1)},${(-y[1] * 50).toFixed(1)}`; }).join(' ');
+    const luz = Math.max(0, punto(q, LUZ)), ptos = f.ps.map(x => { const y = gira(m, x); return `${(y[0] * 50).toFixed(1)},${(-y[1] * 50).toFixed(1)}`; }).join(' ');
     const u = gira(m, f.lado), a = gira(m, f.arriba), o = gira(m, f.m), t = p.n[i], raya = /^[69]+$/.test(t) && p.c > 6 ? ' text-decoration="underline"' : '';
-    return `<polygon points="${ptos}" fill="rgb(${k},${k},${Math.min(255, k + 5)})"/><text transform="matrix(${[u[0], -u[1], -a[0], a[1], o[0] * 50, -o[1] * 50].map(x => x.toFixed(3)).join()})" font-size="${LETRA[p.c] * 50 * (t.length > 1 && p.c < 10 ? .8 : 1)}" dy=".35em"${raya}>${t}</text>`;
+    const pi = p.piel || PIEL.mia(), mt = `matrix(${[u[0], -u[1], -a[0], a[1], o[0] * 50, -o[1] * 50].map(x => x.toFixed(3)).join()})`;
+    return `<polygon points="${ptos}" style="stroke:${pi.l}" fill="${PIEL.cara(pi, q, luz)}"/>${PIEL.grabado(pi, mt, LETRA[p.c] * .95)}<text style="fill:${pi.n}" transform="${mt}" font-size="${LETRA[p.c] * 50 * (t.length > 1 && p.c < 10 ? .8 : 1)}" dy=".35em"${raya}>${t}</text>`;
   }).join('');
 }
-function rodar(caja, dados, hecho) {
+function rodar(caja, dados, hecho, piel = PIEL.mia()) {
   const ps = dados.flatMap(piezasDado), fin = () => { caja.closest('.tirada')?.classList.remove('rodando'); hecho?.(); };
   ps.forEach((p, i) => {
-    p.caras = poliedro(p.c);
+    p.caras = poliedro(p.c); p.piel = piel;
     // la cara que queda delante lleva el resultado; las demás, el resto de números
     const k = Math.floor(Math.random() * p.caras.length), j = p.n.indexOf(p.v), f = p.caras[k];
     [p.n[k], p.n[j]] = [p.n[j], p.n[k]];
@@ -60,8 +61,8 @@ function rodar(caja, dados, hecho) {
     p.t = 850 + i * 70;
     p.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     p.svg.setAttribute('viewBox', '-54 -54 108 108');
-    p.svg.setAttribute('class', `dado3 d${p.c}${p.fuera ? ' fuera' : ''}`);
-    p.svg.innerHTML = '<g></g>';
+    p.svg.setAttribute('class', `dado3 d${p.c}${p.fuera ? ' fuera' : ''}${piel.g ? ' luce' : ''}`); p.svg.style.setProperty('--g', piel.g || 'transparent');
+    p.svg.innerHTML = '<g></g>' + PIEL.adorno(piel);
     caja.append(p.svg);
   });
   const pon = ms => ps.forEach((p, i) => {

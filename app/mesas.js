@@ -62,11 +62,12 @@ window.MESAS = (() => {
     if (!aunque && T.mios[c]?.[i] === j) return;
     if (T.ver !== c) { const d = await f.getDoc(M1(c, 'heroes', i)); if (d.exists()) (T.extra[c] ||= {})[i] = bolsaDe(d.data().ficha); } // puede haberla cambiado otro aparato
     const g = (await pide('ficha', { ident: i })).f, e = (T.extra[c] ||= {})[i] ||= (await local.lee(`bolsa-${c}-${i}`)) || { bolsa: [], monedas: 0, recib: [] };
-    const ficha = JSON.stringify({ nombre: p.nombre, raza: p.raza, clase: p.clase, nivel: p.nivel, pg: p.pg, pgmax: p.pgmax, ca: p.ca, svg: p.svg, color: p.color, ini: g.iniciativa, vel: g.velocidad, mag: g.conjuros_lista.length, pod: (g.poderes || []).filter(y => !/siempre/i.test(y.linea || '')).length, ...e });
+    const ficha = JSON.stringify({ nombre: p.nombre, raza: p.raza, clase: p.clase, nivel: p.nivel, pg: p.pg, pgmax: p.pgmax, ca: p.ca, svg: p.svg, color: p.color, dd: PIEL.mia().t, ini: g.iniciativa, vel: g.velocidad, mag: g.conjuros_lista.length, pod: (g.poderes || []).filter(y => !/siempre/i.test(y.linea || '')).length, ...e });
     if (j.length + ficha.length > 9e5) throw new Error(`${p.nombre} ocupa demasiado para compartirlo. Prueba a quitarle la foto.`);
     await f.setDoc(M1(c, 'heroes', i), { de: yo.uid, quien: quienSoy(), ficha, j, cuando: f.serverTimestamp() });
     (T.mios[c] ||= {})[i] = j;
   }
+  async function piel() { for (const c in T.mios) for (const i in T.mios[c]) if (heroe(i)) await pon(c, i, true).catch(e => console.error(e)); } // han cambiado los dados: que los demás los vean
   const quienSoy = () => (S.r?.nombre || yo.displayName || 'Alguien').slice(0, 40);
   async function manda() {
     if (!M.listo || !S.r || G.estado === 'aqui') return; // hasta que no llega lo de la cuenta, lo de este aparato puede ser viejo o no estar
@@ -179,7 +180,7 @@ window.MESAS = (() => {
   document.addEventListener('change', ev => { if (ev.target.dataset.mz === 'tiradas' && T.ver) localStorage['forjados-tiradas-' + T.ver] = ev.target.checked ? '1' : '0'; });
   const laDeAhora = () => mesa(T.ver);
   return {
-    empieza, cambio, tirada, despierta, V: { z: verZ }, dentro: { T, mesa, dirijo, cara, tono, M1, MC, mios, pon, quienSoy, subeFondo, get f() { return f; }, get yo() { return yo; } }, // para partida.js
+    empieza, cambio, tirada, despierta, V: { z: verZ }, piel, dentro: { T, mesa, dirijo, cara, tono, M1, MC, mios, pon, quienSoy, subeFondo, get f() { return f; }, get yo() { return yo; } }, // para partida.js
     avisos: () => h`${T.xs.map(pendientes)}`,
     seccion() { // las que se juegan; las que se dirigen salen con su campaña
       if (!CUENTA.yo) return '';

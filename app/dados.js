@@ -38,9 +38,10 @@ function muestra(titulo, r, extra) {
   return e;
 }
 const ultimas = () => S.dados.map(d => h`<li><b>${d.n}</b><span>${d.t}</span><small>${d.d}</small></li>`);
-const mesaDados = () => h`<div class="mesa">${[4, 6, 8, 10, 12, 20, 100].map(n => h`<button type="button" data-a="tira" data-t="1d${n}" data-f="1d${n}" class="d${n}">${new Html(dado(n))}<b>d${n}</b></button>`)}</div><section class="panel" id="f-dados">${campo('A tu medida', entrada('formula', S.q.formula || '2d6+3', 'placeholder="2d6+3" enterkeyhint="go"'))}${boton('tira_formula', 'dados', 'Tirar')}</section>${h`<section class="panel"><h2>Últimas tiradas</h2><ol id="ultimas" class="ultimas">${ultimas()}</ol></section>`}`;
+const mesaDados = () => h`<button type="button" class="pi-entrada" data-a="pi_abre">${new Html(PIEL.quieto(PIEL.mia().t))}<span><b>Cambia tus dados</b><small>Oro, gemas, demoníacos… o los que inventes tú</small></span></button><div class="mesa">${[4, 6, 8, 10, 12, 20, 100].map(n => h`<button type="button" data-a="tira" data-t="1d${n}" data-f="1d${n}" class="d${n}">${new Html(dado(n))}<b>d${n}</b></button>`)}</div><section class="panel" id="f-dados">${campo('A tu medida', entrada('formula', S.q.formula || '2d6+3', 'placeholder="2d6+3" enterkeyhint="go"'))}${boton('tira_formula', 'dados', 'Tirar')}</section>${h`<section class="panel"><h2>Últimas tiradas</h2><ol id="ultimas" class="ultimas">${ultimas()}</ol></section>`}`;
 
 const A_DADOS = {
+  ...PIEL.A,
   // tiradas
   tira(d) {
     const r = tirar(d.f);

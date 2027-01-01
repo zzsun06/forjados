@@ -43,7 +43,7 @@ const M = {
     return r.r;
   },
 };
-const hayEjemplos = () => !window.CUENTA?.web || !!CUENTA.extra; // en la web llegan con la cuenta
+const hayEjemplos = () => !(window.CUENTA?.web || window.LIBRE) || !!CUENTA.extra; // en la web y en la app que se reparte llegan con la cuenta
 const pide = (n, d) => M.pide(n, d);
 function progreso(etapa, parte) {
   const x = etapa === 'motor' ? parte * .6 : etapa === 'reglas' ? .62 + parte * .3 : 1;

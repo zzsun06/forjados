@@ -2,100 +2,18 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Forjados en la Taberna: creador de personajes de rol</title>
+<title>Forjados en la Taberna</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#17100b">
-<meta name="description" content="Crea personajes de dragones y mazmorras en español: eliges raza y clase con dibujos, o lo cuentas con tus palabras, y la hoja se hace sola. Sube de nivel con un botón y mételos en tu campaña.">
-<link rel="canonical" href="https://zzsun06.github.io/forjados/">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Forjados en la Taberna">
-<meta property="og:description" content="Crea tu héroe, reúne al grupo y jugad a rol cada uno desde su pantalla.">
-<meta property="og:url" content="https://zzsun06.github.io/forjados/">
-<meta property="og:image" content="https://zzsun06.github.io/forjados/img/portada.webp">
-<meta property="og:locale" content="es_ES">
-<link rel="icon" href="img/i-dados.webp">
-<link rel="stylesheet" href="fuentes.css">
-<link rel="stylesheet" href="portal.css">
+<link rel="canonical" href="https://zzsun06.github.io/forjados_en_la_taberna/">
+<script>
+// La web se ha mudado: cada enlace viejo lleva al mismo sitio de la nueva, con su código de partida
+location.replace(location.pathname.replace(/^\/forjados(\/|$)/, '/forjados_en_la_taberna/') + location.search + location.hash);
+</script>
+<noscript><meta http-equiv="refresh" content="0;url=https://zzsun06.github.io/forjados_en_la_taberna/"></noscript>
+<style>body { margin: 0; min-height: 100vh; display: grid; place-content: center; text-align: center; background: #17100b; color: #f4e9d2; font: 1.1rem/1.5 system-ui, sans-serif; } a { color: #e0a93f; }</style>
 </head>
 <body>
-<header class="cima"><a class="marca" href="#inicio"><img src="img/i-dados.webp" width="176" height="176" alt="">Forjados en la Taberna</a><nav aria-label="Secciones"><a href="#que-hace">Qué hace</a><a href="#como-es">Cómo es</a><a href="#descargar">Descargar</a></nav><a class="bt chico" href="app/">Entrar</a></header>
-<main id="inicio">
-<section class="franja portada">
-  <img src="img/taberna.svg" width="1600" height="900" alt="Una elfa, un enano y un mago planean su aventura alrededor de un mapa, en una taberna con chimenea" fetchpriority="high">
-  <div class="chispas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-  <h1>Forjados en la Taberna</h1>
-  <p>Crea tu héroe, reúne al grupo y jugad a rol cada uno desde su pantalla. En español, gratis y sin anuncios.</p>
-  <div class="dos-puertas"><a class="bt" href="app/#crear">Crear mi personaje</a><a class="bt rojo" href="#descargar">Descargar la app</a></div>
-  <p class="libre">Abierto a todo el mundo: creas tu cuenta y entras.</p>
-</section>
-<section class="franja cifras" aria-label="En números">
-  <div><b>350</b><span>mapas vivos</span></div><div><b>339</b><span>hechizos que se ven</span></div><div><b>61</b><span>dados con aspecto</span></div><div><b>0 €</b><span>y sin anuncios</span></div>
-</section>
-<section class="franja" id="que-hace">
-  <h2>Todo lo que cabe en la mesa</h2>
-  <div class="cosas">
-    <article><img src="img/i-crear.webp" width="176" height="176" alt="" loading="lazy"><h3>Forja a tu héroe</h3><p>Con dibujos, con tus palabras, con un test o al azar. Las cuentas se hacen solas.</p></article>
-    <article><img src="img/i-hechizos.webp" width="176" height="176" alt="" loading="lazy"><h3>Magia que cambia el tablero</h3><p>Luz, inundaciones, meteoros, portales. Ves el alcance y la zona antes de lanzar.</p></article>
-    <article><img src="img/i-campanas.webp" width="176" height="176" alt="" loading="lazy"><h3>Mundos con secretos</h3><p>Pueblos, selvas, desiertos y ruinas con cosas escondidas.</p></article>
-    <article><img src="img/i-combate.webp" width="176" height="176" alt="" loading="lazy"><h3>Rompe lo que quieras</h3><p>Tala un árbol sobre un ogro, tira un muro o quema el puente.</p></article>
-    <article><img src="img/i-master.webp" width="176" height="176" alt="" loading="lazy"><h3>Pantalla del máster</h3><p>Enemigos, diario, tiendas y aventuras listas para jugar.</p></article>
-    <article><img src="img/i-llevar.webp" width="176" height="176" alt="" loading="lazy"><h3>Contigo, sin internet</h3><p>En el móvil y el ordenador. Tus héroes se ponen al día solos.</p></article>
-  </div>
-</section>
-<section class="franja madera" id="como-es">
-  <h2>Así es por dentro</h2>
-  <p>Son capturas de verdad, hechas con la web.</p>
-  <div class="vistas">
-    <article class="vista"><img src="capturas/combate.jpg" width="1280" height="800" alt="Una bola de fuego cae sobre cinco orcos entre unas ruinas, de noche" loading="lazy"><div><h3>Combates que se ven</h3><p>Todos en el mismo tablero, al momento. Mueves tu ficha, lanzas el hechizo y el grupo entero lo ve estallar.</p></div></article>
-    <article class="vista"><img src="capturas/pueblo.jpg" width="1280" height="800" alt="Un pueblo visto desde arriba, con casas, plaza y puntos de interés" loading="lazy"><div><h3>Pueblos con vida</h3><p>Herrería, templo, taberna, cementerio. Entras en las casas, hablas, compras y buscas lo que nadie ve.</p></div></article>
-    <article class="vista"><img src="capturas/crear.jpg" width="1280" height="800" alt="El creador de personajes, con el retrato del héroe y las clases para elegir" loading="lazy"><div><h3>Un héroe en un minuto, o en una tarde</h3><p>Eliges cada detalle y lo ves formarse, o dejas que salga uno entero de la nada.</p></div></article>
-    <article class="vista"><img src="capturas/dados.jpg" width="1280" height="800" alt="Dados demoníacos con cuernos, llamas y brillo rojo" loading="lazy"><div><h3>Tus dados, a tu manera</h3><p>De oro, de hielo, de magma o con cuernos. Cuando tiras en la partida, los demás ven los tuyos.</p></div></article>
-    <article class="vista"><img src="capturas/ficha.jpg" width="1280" height="800" alt="Ficha de un personaje con su vida, su armadura y sus habilidades" loading="lazy"><div><h3>Una ficha pensada para jugar</h3><p>Lo importante se queda siempre arriba. Tocas una habilidad y se tira el dado; tocas un rasgo y te dice qué hace.</p></div></article>
-  </div>
-</section>
-<section class="franja" id="empezar">
-  <h2>En la mesa en tres pasos</h2>
-  <ol class="pasos3">
-    <li><h3>Crea un personaje</h3><p>Entras con Google o con tu correo y lo haces a tu manera. Si no sabes cuál, un test te propone tres.</p></li>
-    <li><h3>Únete a una campaña</h3><p>Quien dirige te manda un enlace. Lo abres, pones a tu héroe y ya estás en el grupo.</p></li>
-    <li><h3>Empieza a jugar</h3><p>El tablero se abre en la pantalla de todos. Lo demás es cosa vuestra y de los dados.</p></li>
-  </ol>
-</section>
-<section class="franja madera" id="descargar">
-  <h2>Llévatela puesta</h2>
-  <p>La misma cuenta vale en todas partes, y tus héroes también.</p>
-  <div class="bajar">
-    <article><h3>En el ordenador o el iPhone</h3><p>No hace falta descargar nada: se usa desde el navegador. Si quieres el icono, en tu cuenta pulsa «Instalar en este aparato», o en el iPhone «Compartir» y «Añadir a pantalla de inicio».</p><a class="bt" href="app/">Abrir la web</a></article>
-    <article id="android"><h3>En Android</h3><p class="que">La app 1.0.0 está casi lista y aparecerá aquí. Mientras tanto, abre la web en Chrome y pulsa «Añadir a pantalla de inicio».</p><a class="bt pronto" href="app/">Usar la web</a></article>
-  </div>
-</section>
-<section class="franja">
-  <h2>¿A quién llevas a la aventura?</h2>
-  <div class="heroes">
-    <figure><img src="img/r-elfo-f.webp" width="340" height="340" alt="Retrato: Elfa" loading="lazy"><figcaption>Elfa</figcaption></figure>
-    <figure><img src="img/r-enano.webp" width="340" height="340" alt="Retrato: Enano" loading="lazy"><figcaption>Enano</figcaption></figure>
-    <figure><img src="img/r-dragon-rojo.webp" width="340" height="340" alt="Retrato: Dracónido" loading="lazy"><figcaption>Dracónido</figcaption></figure>
-    <figure><img src="img/r-tiefling-f.webp" width="340" height="340" alt="Retrato: Tiefling" loading="lazy"><figcaption>Tiefling</figcaption></figure>
-    <figure><img src="img/r-orco.webp" width="340" height="340" alt="Retrato: Orco" loading="lazy"><figcaption>Orco</figcaption></figure>
-    <figure><img src="img/r-gnomo-f.webp" width="340" height="340" alt="Retrato: Gnoma" loading="lazy"><figcaption>Gnoma</figcaption></figure>
-  </div>
-  <a class="bt" href="app/#crear">Crear el mío</a>
-</section>
-</main>
-<script>
-// La app de Android se publica como «release» del repositorio de la web: en cuanto hay una, sale aquí su botón.
-fetch('https://api.github.com/repos/zzsun06/forjados/releases/latest').then(r => r.ok ? r.json() : null).then(x => {
-  const f = x && x.assets.find(y => /\.apk$/.test(y.name) && y.browser_download_url.startsWith('https://github.com/zzsun06/forjados/'));
-  if (!f) return;
-  const e = document.getElementById('android'), b = e.querySelector('.bt');
-  e.querySelector('.que').textContent = 'Descárgala, ábrela y acepta instalarla. Android avisa porque no viene de Play Store. Si ya la tenías, se pone encima y no pierdes nada.';
-  b.href = f.browser_download_url; b.classList.remove('pronto'); b.textContent = 'Descargar para Android (' + Math.round(f.size / 1048576) + ' MB)';
-}).catch(() => {});
-</script>
-<footer class="franja">
-  <p><a href="privacidad.html">Privacidad</a></p>
-  <p>Proyecto de aficionados, sin ánimo de lucro. No es oficial ni tiene el visto bueno de Wizards of the Coast ni de ninguna otra editorial.</p>
-  <p>Incluye material del Documento de referencia del sistema 5.2.1 (SRD 5.2.1) y del SRD 5.1 de Wizards of the Coast LLC, bajo la <a href="https://creativecommons.org/licenses/by/4.0/legalcode">licencia Creative Commons Atribución 4.0</a>. El resto de autores y licencias está dentro de la app, en Créditos. Las ilustraciones están hechas con inteligencia artificial.</p>
-</footer>
+<p>La taberna se ha mudado.<br><a href="https://zzsun06.github.io/forjados_en_la_taberna/">Entrar por la puerta nueva</a></p>
 </body>
 </html>
